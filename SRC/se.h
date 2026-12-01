@@ -43,11 +43,26 @@ struct coord {
 #define CLOSE_ENOUGH0_S(d,x1,y1,x2,y2) (DELTA0(x1,x2) < (d) && DELTA0(y1,y2) < (d))
 
 /*Turbo C's variable arguments: the address of "..." (each argument a word); written so
-  that Turbo C++ 1.00 steps the pointer first, as Origin's code does*/
+  that Turbo C++ 1.00 steps the pointer first, as Origin's code does. The host's are stdarg's,
+  each argument read as the int (or pointer) the caller passed (Ultima VI's u6port.h)*/
+#ifdef __TURBOC__
 #define VA_LIST void **
 #define VA_START(ap, last) ap = ...
 #define VA_INT(ap) (((int16 *)++(ap))[-1])
 #define VA_CHAR(ap) (((char *)++(ap))[-2])
 #define VA_STR(ap) (((char **)++(ap))[-1])
+#else
+#include <stdarg.h>
+#define VA_LIST va_list
+#define VA_START(ap, last) va_start(ap, last)
+#define VA_INT(ap) ((int16)va_arg(ap, int))
+#define VA_CHAR(ap) ((char)va_arg(ap, int))
+#define VA_STR(ap) va_arg(ap, char *)
+#endif
+
+/*the port only: a prototype of every game function (tools/se/mkprotos.py)*/
+#ifndef __TURBOC__
+#include "portprot.h"
+#endif
 
 #endif

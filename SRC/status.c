@@ -28,25 +28,25 @@ struct tClipInfo/*size:9*/ {
 };
 
 /*console*/
-extern int16 CON_mouseOffAt(int16, int16, int16, int16);/*CON_mouseOffAt(x0, y0, x1, y1): hide the mouse if over the rectangle*/
+extern CON_mouseOffAt(int16, int16, int16, int16);/*CON_mouseOffAt(x0, y0, x1, y1): hide the mouse if over the rectangle*/
 extern CON_mouseOn(int16);/*CON_mouseOn: show the mouse again (CON_mouseOffAt's result)*/
 extern DrawInvObject(int16, int16, int16);/*DrawInvObject(objNum, x, y)*/
 extern DrawSlotTile(int16, int16, int16, int16);/*DrawSlotTile(tile, background tile, x, y)*/
 extern CON_setClip(struct tClipInfo *);/*CON_setClip*/
 extern CON_gotoxy(int16, int16);/*CON_gotoxy*/
-extern cdecl CON_printf(char far *, ...);/*CON_printf*/
+extern cdecl CON_printf(unsigned char far *format, ...);/*CON_printf*/
 /*object*/
-extern int16 OBJ_MakeDirFrame(int16, int16);/*the frame of an NPC type facing a direction (U6: OBJ_MakeDirFrame)*/
-extern int16 FindInv(int16);/*FindInv: first object of an inventory*/
-extern int16 NextInv(void);/*NextInv*/
-extern int16 AddInvObj(int16, int16, int16, int16);/*add an object (type and frame, position, quantity, owner) to an inventory; -1 if no room (U6: AddInvObj)*/
+extern OBJ_MakeDirFrame(int16, int16);/*the frame of an NPC type facing a direction (U6: OBJ_MakeDirFrame)*/
+extern FindInv(int16);/*FindInv: first object of an inventory*/
+extern NextInv(void);/*NextInv*/
+extern AddInvObj(int16, int16, int16, int16);/*add an object (type and frame, position, quantity, owner) to an inventory; -1 if no room (U6: AddInvObj)*/
 extern DeleteObj(int16);/*DeleteObj*/
-extern int16 OBJ_IsInside(int16, int16);/*OBJ_IsInside(objNum, container)*/
-extern int16 QuanType(int16);/*QuanType: 4 quantity on 16 bits, 2 on 8 bits, else 0*/
+extern OBJ_IsInside(int16, int16);/*OBJ_IsInside(objNum, container)*/
+extern QuanType(int16);/*QuanType: 4 quantity on 16 bits, 2 on 8 bits, else 0*/
 extern char *GetObjectString(int16);/*GetObjectString*/
 /*other modules*/
-extern int16 MaxHP(int16);/*MaxHP*/
-extern int16 IsContainerType(int16);/*IsContainerType*/
+extern MaxHP(int16);/*MaxHP*/
+extern IsContainerType(int16);/*IsContainerType*/
 extern DrawSkyBar(void);/*draws the sky bar above the party list (U6: DrawSkyBar)*/
 extern DrawPortrait(int16, int16, int16);/*draws an NPC's portrait (npcNum, x, y) (U6: DrawPortrait)*/
 extern DrawPaperDoll(int16, int16, int16);/*draws the figure of the equipment view (x, y, npcNum) (U6: DrawPaperDoll)*/

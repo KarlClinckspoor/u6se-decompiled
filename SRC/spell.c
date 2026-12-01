@@ -59,32 +59,32 @@ extern union tHandler D_ED10;/*GrDriver*/
 extern DisplayTick();/*DisplayTick*/
 extern PassTime(int16);/*PassTime*/
 extern RefreshStatus();/*RefreshStatus*/
-extern int16 CON_mouseOffAt(int16, int16, int16, int16);/*CON_mouseOffAt*/
+extern CON_mouseOffAt(int16, int16, int16, int16);/*CON_mouseOffAt*/
 extern CON_mouseOn(int16);/*CON_mouseOn*/
 extern DrawSlotCursor(int16);/*DrawSlotCursor*/
-extern int16 CON_getch();/*CON_getch*/
+extern CON_getch();/*CON_getch*/
 extern CON_putch(int16);/*CON_putch*/
-extern cdecl CON_printf(char far *, ...);/*CON_printf*/
+extern cdecl CON_printf(unsigned char far *format, ...);/*CON_printf*/
 extern VIS_UpdateView();/*VIS_UpdateView*/
-extern int16 NextLoc();/*NextLoc*/
-extern int16 FindLoc(int16, int16, int16);/*FindLoc(x, y, z)*/
-extern int16 OBJ_PartHeadType(int16);/*head type of a creature made of several objects, 0 if none*/
+extern NextLoc();/*NextLoc*/
+extern FindLoc(int16, int16, int16);/*FindLoc(x, y, z)*/
+extern OBJ_PartHeadType(int16);/*head type of a creature made of several objects, 0 if none*/
 extern DeleteObj(int16);/*DeleteObj*/
-extern int16 OBJ_ReviveFromBody(int16);/*OBJ_ReviveFromBody*/
-extern int16 OBJ_IsInside(int16, int16);/*OBJ_IsInside(objNum, container)*/
+extern OBJ_ReviveFromBody(int16);/*OBJ_ReviveFromBody*/
+extern OBJ_IsInside(int16, int16);/*OBJ_IsInside(objNum, container)*/
 extern MoveObj(int16, int16, int16, int16);/*MoveObj*/
 extern ShowObject(int16, int16, int16, int16);/*ShowObject(tile, x, y, mode)*/
 extern ShowObjects();/*ShowObjects*/
 extern char *GetObjectString(int16);/*GetObjectString*/
 extern STAT_DrawInventory();/*STAT_DrawInventory*/
 extern STAT_ShowInventory(int16);/*STAT_ShowInventory*/
-extern int16 JoinParty(int16);/*JoinParty*/
-extern int16 IsSingleTileCreature(int16);
-extern int16 CanMoveTo(int16, int16, int16);/*can objNum move to (x, y)?*/
-extern int16 COMBAT_ResistsSpell(int16, int16);/*COMBAT_ResistsSpell?*/
-extern int16 MaxHP(int16);/*MaxHP*/
-extern int16 GetPartyObjOrVehicle(int16);/*GetPartyObjOrVehicle*/
-extern int16 EGG_generate(int16, int16, int16, int16);/*EGG_generate*/
+extern JoinParty(int16);/*JoinParty*/
+extern IsSingleTileCreature(int16);
+extern CanMoveTo(int16, int16, int16);/*can objNum move to (x, y)?*/
+extern COMBAT_ResistsSpell(int16, int16);/*COMBAT_ResistsSpell?*/
+extern MaxHP(int16);/*MaxHP*/
+extern GetPartyObjOrVehicle(int16);/*GetPartyObjOrVehicle*/
+extern EGG_generate(int16, int16, int16, int16);/*EGG_generate*/
 extern MUS_PlaySfx(int16);/*MUS_PlaySfx*/
 extern MagicalHalo(int16, int16);/*MagicalHalo*/
 extern DrawPortrait(int16, int16, int16);/*DrawPortrait*/

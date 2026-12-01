@@ -37,29 +37,29 @@ extern PaletteAnimation();/*PaletteAnimation*/
 extern DrawMapWindow(int16);/*DrawMapWindow*/
 extern DisplayTick();/*DisplayTick*/
 extern PassTime(int16);/*PassTime(minutes)*/
-extern int16 CON_mouseOffAt(int16, int16, int16, int16);/*CON_mouseOffAt(x0, y0, x1, y1)*/
+extern CON_mouseOffAt(int16, int16, int16, int16);/*CON_mouseOffAt(x0, y0, x1, y1)*/
 extern CON_mouseOn(int16);/*CON_mouseOn*/
-extern int16 CON_getch();/*CON_getch*/
+extern CON_getch();/*CON_getch*/
 extern CON_gets(char *, int16);/*CON_gets(buffer, max length)*/
 extern CON_setClip(struct tClipInfo *);/*CON_setClip*/
 extern CON_gotoxy(int16, int16);/*CON_gotoxy*/
-extern cdecl CON_printf(char far *, ...);/*CON_printf*/
+extern cdecl CON_printf(unsigned char far *format, ...);/*CON_printf*/
 extern MAP_LoadAround();/*MAP_LoadAround*/
 extern VIS_UpdateView();/*VIS_UpdateView*/
-extern int16 OBJ_FindTypeAt(int16, int16, int16);/*OBJ_FindTypeAt(type, x, y)*/
-extern int16 AddMapObj(int16, int16, int16, int16, int16, int16);/*AddMapObj(type, status, quantity, x, y, z)*/
+extern OBJ_FindTypeAt(int16, int16, int16);/*OBJ_FindTypeAt(type, x, y)*/
+extern AddMapObj(int16, int16, int16, int16, int16, int16);/*AddMapObj(type, status, quantity, x, y, z)*/
 extern DeleteObj(int16);/*DeleteObj*/
-extern int16 OBJ_IsInside(int16, int16);/*OBJ_IsInside(objNum, container)*/
+extern OBJ_IsInside(int16, int16);/*OBJ_IsInside(objNum, container)*/
 extern TakeObj(int16, int16, int16);/*TakeObj(objNum, type, quantity)*/
 extern ShowObjects();/*ShowObjects*/
 extern STAT_DrawInventory();/*STAT_DrawInventory*/
-extern char *TALK_GetNpcName(int16);/*TALK_GetNpcName*/
+extern unsigned char * TALK_GetNpcName(int16);/*TALK_GetNpcName*/
 extern UpdateMoveFrame(int16, int16);/*turns an NPC to a direction (U6: UpdateMoveFrame)*/
-extern int16 TryMoveTo(int16, int16, int16);/*TryMoveTo(npc, x, y): 0 if moved*/
-extern int16 MaxHP(int16);/*MaxHP*/
+extern TryMoveTo(int16, int16, int16);/*TryMoveTo(npc, x, y): 0 if moved*/
+extern MaxHP(int16);/*MaxHP*/
 extern SetTypeUnconscious(int16);/*puts an NPC to sleep (U6: SetTypeUnconscious?)*/
-extern int16 COMBAT_canSee(int16, int16);/*(U6: COMBAT_canSee)*/
-extern ShowPortrait(int16);
+extern COMBAT_canSee(int16, int16);/*(U6: COMBAT_canSee)*/
+extern void ShowPortrait(int16);
 extern MUS_MorningSong();/*plays the morning song*/
 extern ClearMapWindow(int16);
 extern char far NotOnShipMsg[];/*NotOnShipMsg*/

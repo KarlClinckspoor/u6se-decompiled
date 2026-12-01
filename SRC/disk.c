@@ -43,18 +43,18 @@ extern union tHandler OSI_ErrorHandler;/*OSI_ErrorHandler: far callback invoked 
 extern OSI_callback();/*OSI_callback: an error handler that does nothing*/
 extern int16 OSI_open(char *path);/*OSI_open*/
 extern int16 OSI_close(int16 handle);/*OSI_close*/
-extern FileErrorHandler();/*FileErrorHandler (main)*/
+extern void FileErrorHandler();/*FileErrorHandler (main)*/
 extern OSI_selectDrive(int16 driveLetter);/*OSI_selectDrive*/
 extern int16 OSI_getDrive();/*OSI_getDrive: the current drive's letter*/
 extern void (*DriveErrorCallback)();/*DriveErrorCallback: called by OSI_selectDrive when selection fails*/
 extern cdecl MOUSE_SERVE();/*MOUSE_SERVE*/
 
 /*console*/
-extern int16 CON_prompt();/*CON_prompt: a key if one is waiting (animating meanwhile), else 0*/
-extern int16 CON_getch();/*CON_getch*/
+extern CON_prompt();/*CON_prompt: a key if one is waiting (animating meanwhile), else 0*/
+extern CON_getch();/*CON_getch*/
 extern CON_setClip(struct tClipInfo *);/*CON_setClip*/
 extern CON_putch0(int16);/*CON_putch0*/
-extern cdecl CON_printf(char far *, ...);/*CON_printf*/
+extern cdecl CON_printf(unsigned char far *format, ...);/*CON_printf*/
 extern char far InsertDiskMsg[];/*"\nPlease insert %s." (far messages, like C_ names: outside DGROUP)*/
 
 extern unsigned char MouseOn;/*MouseOn*/

@@ -98,29 +98,29 @@ extern cdecl MOUSE_HIDE();/*MOUSE_HIDE*/
 extern int16 OSI_rand(int16, int16);/*OSI_rand(lo, hi)*/
 
 /*other game modules*/
-extern LoadFileGr();/*LoadFileGr*/
+extern LoadFileGr(char far *fn, void far *pBuffer, int16 isZ);/*LoadFileGr*/
 extern PaletteAnimation();/*PaletteAnimation*/
 extern DrawMapWindow(int16);/*DrawMapWindow*/
 extern DisplayTick();/*DisplayTick*/
-extern int16 CON_mouseOffAt(int16, int16, int16, int16);/*CON_mouseOffAt*/
+extern CON_mouseOffAt(int16, int16, int16, int16);/*CON_mouseOffAt*/
 extern CON_mouseOn(int16);/*CON_mouseOn*/
-extern int16 CON_getch();/*CON_getch*/
+extern CON_getch();/*CON_getch*/
 extern CON_gotoxy(int16, int16);/*(text window: cursor to x,y?)*/
-extern cdecl CON_printf(char far *, ...);/*CON_printf*/
+extern cdecl CON_printf(unsigned char far *format, ...);/*CON_printf*/
 extern MAP_BuildArea();/*MAP_BuildArea*/
 extern unsigned char GetTileAtXYZ(int16, int16, int16);/*GetTileAtXYZ*/
 extern VIS_FloodFill(int16, int16, int16, int16);/*VIS_FloodFill*/
 extern VIS_UpdateView();/*VIS_UpdateView*/
-extern int16 NextLoc();/*NextLoc*/
-extern int16 FindLoc(int16, int16, int16);/*FindLoc(x, y, z)*/
-extern int16 NextArea();/*NextArea*/
-extern int16 SearchArea(int16, int16, int16, int16);/*SearchArea(x1, y1, x2, y2)*/
+extern NextLoc();/*NextLoc*/
+extern FindLoc(int16, int16, int16);/*FindLoc(x, y, z)*/
+extern NextArea();/*NextArea*/
+extern SearchArea(int16, int16, int16, int16);/*SearchArea(x1, y1, x2, y2)*/
 extern ShowObject(int16, int16, int16, int16);/*ShowObject(tile, x, y, ?)*/
 extern ShowObjects();/*ShowObjects*/
-extern int16 COMBAT_GetTargetAt(int16, int16, int16);/*COMBAT_GetTargetAt(shooter, x, y)*/
-extern int16 IsCliffTile(int16);/*(tile class test, peer map)*/
-extern int16 LoseHP(int16, int16);/*LoseHP(objNum, hp): experience earned*/
-extern ShowPortrait(int16);/*(ShowMidgame: per-picture event)*/
+extern COMBAT_GetTargetAt(int16, int16, int16);/*COMBAT_GetTargetAt(shooter, x, y)*/
+extern IsCliffTile(int16);/*(tile class test, peer map)*/
+extern LoseHP(int16, int16);/*LoseHP(objNum, hp): experience earned*/
+extern void ShowPortrait(int16);/*(ShowMidgame: per-picture event)*/
 extern MUS_PlaySfx(int16);/*(ShakeScreen: sound?)*/
 extern DISK_confirm(int16);/*DISK_confirm*/
 

@@ -97,23 +97,23 @@ extern CON_UpdateMousePointer();/*CON_UpdateMousePointer*/
 extern GAME_Restore();/*GAME_Restore*/
 extern GAME_Save();/*GAME_Save*/
 extern DrawSlotCursor(int16);/*DrawSlotCursor*/
-extern int16 CON_getch();/*CON_getch*/
+extern CON_getch();/*CON_getch*/
 extern CON_gets(char *, int16);/*CON_gets*/
-extern cdecl CON_printf(char far *, ...);/*CON_printf*/
+extern cdecl CON_printf(unsigned char far *format, ...);/*CON_printf*/
 /*map, visible*/
 extern MAP_LoadAround();
 extern PartyTeleport(int16, int16, int16, int16);
 extern unsigned char GetTileAtXYZ(int16, int16, int16);
 extern VIS_UpdateView();
 /*object*/
-extern int16 OBJ_IsLocLoaded(int16, int16, int16);/*OBJ_ISLOCLOADED(x, y, z)*/
-extern int16 NextLoc();/*NextLoc*/
-extern int16 FindLoc(int16, int16, int16);/*FindLoc(x, y, z)*/
-extern int16 OBJ_FindTypeAt(int16, int16, int16);/*OBJ_FindTypeAt(type, x, y)*/
-extern int16 FindInv(int16);/*FindInv*/
-extern int16 NextInv();/*NextInv*/
-extern int16 FindInvType(int16, int16, int16);/*FindInvType(owner, type, quality)*/
-extern int16 AddMapObj(int16, int16, int16, int16, int16, int16);/*AddMapObj(type and frame, quantity, owner, x, y, z)*/
+extern OBJ_IsLocLoaded(int16, int16, int16);/*OBJ_ISLOCLOADED(x, y, z)*/
+extern NextLoc();/*NextLoc*/
+extern FindLoc(int16, int16, int16);/*FindLoc(x, y, z)*/
+extern OBJ_FindTypeAt(int16, int16, int16);/*OBJ_FindTypeAt(type, x, y)*/
+extern FindInv(int16);/*FindInv*/
+extern NextInv();/*NextInv*/
+extern FindInvType(int16, int16, int16);/*FindInvType(owner, type, quality)*/
+extern AddMapObj(int16, int16, int16, int16, int16, int16);/*AddMapObj(type and frame, quantity, owner, x, y, z)*/
 extern DeleteObj(int16);/*DeleteObj*/
 extern MoveObj(int16, int16, int16, int16);/*MoveObj(objNum, x, y, z)*/
 extern ShowObjects();/*ShowObjects*/
@@ -126,7 +126,7 @@ extern STAT_ShowInventory(int16);
 extern TALK_talkTo(int16, int16, int16);
 extern char *TALK_GetCharName(int16);/*TALK_GetCharName*/
 /*npctrack*/
-extern int16 CanMoveTo(int16, int16, int16);/*can objNum move to (x, y)?*/
+extern CanMoveTo(int16, int16, int16);/*can objNum move to (x, y)?*/
 extern MoveFollowers(int16, int16);/*MoveFollowers*/
 extern PartyAdvance(int16);/*PartyAdvance*/
 extern PTH_SearchPaths();/*PTH_SearchPaths*/
@@ -137,20 +137,20 @@ extern UpdateSchedules();/*UpdateSchedules*/
 extern COMBAT_stopCharm(int16);/*COMBAT_stopCharm*/
 extern COMBAT_begin();/*COMBAT_begin*/
 extern COMBAT_breakOff();/*COMBAT_breakOff*/
-extern int16 GetStr(int16);/*GetDex*/
+extern GetStr(int16);/*GetDex*/
 extern LoseHP(int16, int16);/*LoseHP(objNum, points)*/
 extern COMBAT_attack();/*COMBAT_attack*/
 /*objcmd*/
-extern int16 IsLavaTile(int16);/*is the tile a fire (burns)?*/
-extern ShowPortrait(int16);/*shows an NPC's portrait and inventory*/
-extern CmdLook();/*CmdLook*/
-extern CmdDrop();/*CmdDrop*/
-extern CmdGet();/*CmdGet*/
-extern CmdMove();/*CmdMove*/
-extern Detonate(int16);/*Detonate*/
-extern CmdUse();/*CmdUse*/
+extern IsLavaTile(int16);/*is the tile a fire (burns)?*/
+extern void ShowPortrait(int16);/*shows an NPC's portrait and inventory*/
+extern void CmdLook();/*CmdLook*/
+extern void CmdDrop();/*CmdDrop*/
+extern void CmdGet();/*CmdGet*/
+extern void CmdMove();/*CmdMove*/
+extern void Detonate(int16);/*Detonate*/
+extern void CmdUse();/*CmdUse*/
 /*egg, music, gfx, rest*/
-extern int16 GetMonsterClass(int16);/*GetMonsterClass*/
+extern GetMonsterClass(int16);/*GetMonsterClass*/
 extern MUS_PlaySong(int16);
 extern MUS_PlayAreaSong();/*MUS_PlayAreaSong?*/
 extern MUS_CombatOutcomeSong();

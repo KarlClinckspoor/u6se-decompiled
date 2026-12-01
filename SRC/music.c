@@ -62,7 +62,7 @@ extern PaletteAnimation();/*PaletteAnimation*/
 extern DisplayTick();/*DisplayTick*/
 extern RefreshStatus();
 extern CON_putch0(int16);/*CON_putch0*/
-extern cdecl CON_printf(char far *, ...);/*CON_printf*/
+extern cdecl CON_printf(unsigned char far *format, ...);/*CON_printf*/
 extern PartyResurrect();
 extern ResetMapView();
 extern DISK_confirm(int16);/*DISK_confirm*/

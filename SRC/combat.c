@@ -134,32 +134,32 @@ extern union tHandler D_ED10;/*GrDriver*/
 extern AnimateTilesAndActors(void);/*AnimateTilesAndActors*/
 extern DrawMapWindow(int16);/*DrawMapWindow*/
 extern DisplayTick(void);/*DisplayTick*/
-extern int16 RedrawMapWithObjects(int16);
+extern RedrawMapWithObjects(int16);
 extern PassTime(int16);/*PassTime*/
 extern RefreshStatus(void);/*RefreshStatus*/
 extern SetPartyMode(void);/*SetPartyMode*/
-extern int16 CON_mouseOffAt(int16, int16, int16, int16);/*CON_mouseOffAt*/
+extern CON_mouseOffAt(int16, int16, int16, int16);/*CON_mouseOffAt*/
 extern CON_mouseOn(int16);/*CON_mouseOn*/
 extern CON_UpdateMousePointer(void);/*CON_UpdateMousePointer*/
-extern int16 CON_getch(void);/*CON_getch*/
+extern CON_getch(void);/*CON_getch*/
 extern CON_setClip(struct tClipInfo *);/*CON_setClip*/
 extern CON_gotoxy(int16, int16);/*CON_gotoxy*/
-extern cdecl CON_printf(char far *, ...);/*CON_printf*/
+extern cdecl CON_printf(unsigned char far *format, ...);/*CON_printf*/
 extern unsigned char GetTileAtXYZ(int16, int16, int16);/*GetTileAtXYZ*/
 extern VIS_UpdateView(void);/*VIS_UpdateView*/
-extern int16 NextLoc(void);/*NextLoc*/
-extern int16 FindLoc(int16, int16, int16);/*FindLoc*/
-extern int16 OBJ_FindTypeAt(int16, int16, int16);/*OBJ_FindTypeAt(type, x, y)*/
-extern int16 FindInv(int16);/*FindInv*/
-extern int16 NextInv(void);/*NextInv*/
-extern int16 FindInvOfType(int16, int16);/*an object of a type, not equipped, inside an object*/
-extern int16 OBJ_PartHeadType(int16);/*OBJ_PartHeadType: type of the head of a multi-tile creature part, 0 if none*/
-extern int16 AddMapObj(int16, int16, int16, int16, int16, int16);/*AddMapObj(shape, status, amount, x, y, z)*/
-extern int16 AddInvObj(int16, int16, int16, int16);/*AddInvObj(shapeType, status, amount, owner)*/
+extern NextLoc(void);/*NextLoc*/
+extern FindLoc(int16, int16, int16);/*FindLoc*/
+extern OBJ_FindTypeAt(int16, int16, int16);/*OBJ_FindTypeAt(type, x, y)*/
+extern FindInv(int16);/*FindInv*/
+extern NextInv(void);/*NextInv*/
+extern FindInvOfType(int16, int16);/*an object of a type, not equipped, inside an object*/
+extern OBJ_PartHeadType(int16);/*OBJ_PartHeadType: type of the head of a multi-tile creature part, 0 if none*/
+extern AddMapObj(int16, int16, int16, int16, int16, int16);/*AddMapObj(shape, status, amount, x, y, z)*/
+extern AddInvObj(int16, int16, int16, int16);/*AddInvObj(shapeType, status, amount, owner)*/
 extern DeleteObj(int16);/*DeleteObj*/
 extern OBJ_MakeDeadBody(int16);/*OBJ_MakeDeadBody*/
 extern MoveObj(int16, int16, int16, int16);/*MoveObj*/
-extern int16 QuanType(int16);/*QuanType*/
+extern QuanType(int16);/*QuanType*/
 extern ShowObject(int16, int16, int16, int16);/*ShowObject(tile, x, y, mode)*/
 extern ShowObjects(void);/*ShowObjects*/
 extern char *GetTileString(int16);/*GetTileString*/
@@ -168,34 +168,34 @@ extern STAT_ShowParty(int16);/*STAT_ShowParty*/
 extern STAT_refreshComMode(void);/*STAT_refreshComMode*/
 extern STAT_DrawInventory(void);/*STAT_DrawInventory*/
 extern STAT_ShowInventory(int16);/*STAT_ShowInventory*/
-extern int16 IsTwoTileCreature(int16);
-extern int16 IsPteranodon(int16);
-extern int16 IsThreeTileCreature(int16);
-extern int16 IsGorilla(int16);
-extern int16 IsTyrannosaurus(int16);
-extern int16 IsSingleTileCreature(int16);
-extern int16 CanMoveTo(int16, int16, int16);/*CanMoveTo*/
-extern int16 HasThreeStepFrames(int16);
+extern IsTwoTileCreature(int16);
+extern IsPteranodon(int16);
+extern IsThreeTileCreature(int16);
+extern IsGorilla(int16);
+extern IsTyrannosaurus(int16);
+extern IsSingleTileCreature(int16);
+extern CanMoveTo(int16, int16, int16);/*CanMoveTo*/
+extern HasThreeStepFrames(int16);
 extern SubMov(int16, int16);/*SubMov*/
-extern int16 TryStraightMove(int16, int16, int16);/*TryStraightMove(npc, dir, ?)*/
-extern int16 TryMoveTo(int16, int16, int16);/*TryMoveTo(npc, x, y): 0 if not moved*/
+extern TryStraightMove(int16, int16, int16);/*TryStraightMove(npc, dir, ?)*/
+extern TryMoveTo(int16, int16, int16);/*TryMoveTo(npc, x, y): 0 if not moved*/
 extern WanderRandomly(int16);/*WanderRandomly*/
 extern CheckActiveMember(void);
-extern Cutscene3(void);
+extern void Cutscene3(void);
 extern Cutscene5(void);
-extern int16 IsTreeTile(int16);
-extern int16 IsObjLostAt(int16, int16);
-extern AfterExplosion(int16, int16);
-extern int16 FindTypeAt(int16, int16, int16, int16);
-extern LoadFlintlock(int16, int16);
-extern FireSpread(int16, int16, int16);
-extern DismountTurtle(int16);
-extern int16 GetMonsterClass(int16);/*GetMonsterClass*/
+extern IsTreeTile(int16);
+extern IsObjLostAt(int16, int16);
+extern void AfterExplosion(int16, int16);
+extern FindTypeAt(int16, int16, int16, int16);
+extern void LoadFlintlock(int16, int16);
+extern void FireSpread(int16, int16, int16);
+extern void DismountTurtle(int16);
+extern GetMonsterClass(int16);/*GetMonsterClass*/
 extern MUS_AttackedSong(void);
 extern MUS_CombatEndSong(int16);
 extern MUS_CombatSong(void);
 extern MUS_PlaySfx(int16);/*MUS_PlaySfx*/
-extern int16 Missiles(int16, int16, int16, int16 *, int16 *, int16, int16, int16);/*Missiles*/
+extern Missiles(int16, int16, int16, int16 *, int16 *, int16, int16, int16);/*Missiles*/
 extern int16 far *Explosion(int16, int16, int16);/*Explosion(x, y, tile): list of the objects hit, -1 terminated*/
 extern int16 OSI_rand(int16, int16);/*OSI_rand(lo, hi)*/
 

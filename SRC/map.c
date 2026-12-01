@@ -96,13 +96,13 @@ extern int16 ViewX, ViewY;
 extern DisplayTick();/*DisplayTick*/
 extern PassTime(int16);/*PassTime*/
 extern SetPartyMode();/*SetPartyMode*/
-extern int16 CON_mouseOffAt(int16, int16, int16, int16);
+extern CON_mouseOffAt(int16, int16, int16, int16);
 extern CON_mouseOn(int16);
-extern cdecl CON_printf(char far *, ...);/*CON_printf*/
+extern cdecl CON_printf(unsigned char far *format, ...);/*CON_printf*/
 extern VIS_UpdateView();
-extern int16 OBJ_FindTypeAt(int16, int16, int16);/*OBJ_FindTypeAt(type, x, y)*/
-extern int16 FindInvType(int16, int16, int16);
-extern int16 AddMapObj(int16, int16, int16, int16, int16, int16);/*AddObj?*/
+extern OBJ_FindTypeAt(int16, int16, int16);/*OBJ_FindTypeAt(type, x, y)*/
+extern FindInvType(int16, int16, int16);
+extern AddMapObj(int16, int16, int16, int16, int16, int16);/*AddObj?*/
 extern DeleteObj(int16);/*DeleteObj*/
 extern OBJ_PurgeFarLocals(int16, int16, int16);/*OBJ_PurgeFarLocals*/
 extern OBJ_ReviveFromBody(int16);/*OBJ_ReviveFromBody*/
@@ -114,10 +114,10 @@ extern STAT_DrawInventory();
 extern SPELL_ReviveNPC(int16);/*SPELL_ReviveNPC*/
 extern MoveFollowers(int16, int16);/*MoveFollowers*/
 extern TryStraightMove(int16, int16, int16);/*TryStraightMove*/
-extern int16 TryMoveTo(int16, int16, int16);/*TryMoveTo*/
-extern int16 COMBAT_TileDistance(int16, int16, int16);/*COMBAT_TileDistance*/
+extern TryMoveTo(int16, int16, int16);/*TryMoveTo*/
+extern COMBAT_TileDistance(int16, int16, int16);/*COMBAT_TileDistance*/
 extern COMBAT_breakOff();/*COMBAT_breakOff*/
-extern int16 MaxHP(int16);/*MaxHP*/
+extern MaxHP(int16);/*MaxHP*/
 extern EGG_hatchArea();/*EGG_hatchArea*/
 extern MUS_PlayAreaSong();/*MUS_PlayAreaSong?*/
 extern MUS_PlaySfx(int16);/*MUS_PlaySfx?*/

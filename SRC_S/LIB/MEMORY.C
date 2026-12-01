@@ -88,7 +88,12 @@ extern int32 HEAP_largestFree(void);
 /* free what MEM_alloc allocated (an EMS pointer has segment C000h-FFFFh) */
 /*C_0BC5_0126*/void MEM_free(void far *p)
 {
+#ifdef __TURBOC__
 	if ((((unsigned)((uint32)p >> 16)) & 0xC000) == 0xC000)
+#else
+	/* the host: the pointer's segment in the DOS arena (the port's EMS frame is at C000h up) */
+	if ((FP_SEG(p) & 0xC000) == 0xC000)
+#endif
 		EMS_free(p);
 	else
 		HEAP_free(p);

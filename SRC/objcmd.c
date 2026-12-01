@@ -33,18 +33,18 @@ extern PassTime(int16);
 extern TerrainDamage(int16, int16);
 extern RefreshStatus(void);
 /*console*/
-extern int16 MkDirection(int16, int16);
+extern MkDirection(int16, int16);
 extern CON_UpdateMousePointer(void);
-extern int16 mkMouseDir(void);
+extern mkMouseDir(void);
 extern CON_ReadCommand(void);/*reads a command (U6: CON_ReadCommand)*/
 extern DrawSlotCursor(int16);
-extern int16 CON_getch(void);
+extern CON_getch(void);
 extern CON_gets(char *, int16);
 extern CON_putch(int16);
 extern CON_setClip(struct tClipInfo *);
 extern CON_gotoxy(int16, int16);
 extern CON_itoa(uint16, char far *, int16, int16);
-extern cdecl CON_printf(char far *, ...);
+extern cdecl CON_printf(unsigned char far *format, ...);
 extern int16 cdecl MOUSE_SHOW(void);/*MOUSE_SHOW*/
 extern int16 cdecl MOUSE_HIDE(void);/*MOUSE_HIDE*/
 /*map*/
@@ -56,49 +56,49 @@ extern unsigned char GetTileAtXYZ(int16, int16, int16);
 extern VIS_UpdateView(void);
 extern DisplayTick(void);
 /*object*/
-extern int16 NextLoc(void);
-extern int16 NextInv(void);
-extern int16 SearchArea(int16, int16, int16, int16);
-extern int16 NextArea(void);
-extern int16 FindLoc(int16, int16, int16);
-extern int16 OBJ_MakeDirFrame(int16, int16);
-extern int16 FindInv(int16);
-extern int16 OBJ_GetHolderNPC(int16);
-extern int16 OBJ_IsOnScreen(int16);/*is the object in the 11x9 tiles around the party?*/
+extern NextLoc(void);
+extern NextInv(void);
+extern SearchArea(int16, int16, int16, int16);
+extern NextArea(void);
+extern FindLoc(int16, int16, int16);
+extern OBJ_MakeDirFrame(int16, int16);
+extern FindInv(int16);
+extern OBJ_GetHolderNPC(int16);
+extern OBJ_IsOnScreen(int16);/*is the object in the 11x9 tiles around the party?*/
 extern ShowObject(int16, int16, int16, int16);/*the NPC holding an object, -1 if none*/
-extern int16 OBJ_FindTypeAt(int16, int16, int16);
-extern int16 FindInvType(int16, int16, int16);
-extern int16 AddMapObj(int16, int16, int16, int16, int16, int16);
-extern int16 AddObj(int16, struct coord, int16, int16, int16);
-extern int16 AddInvObj(int16, int16, int16, int16);
-extern int16 InsertObj(int16, int16, int16);
-extern int16 OBJ_CountInv(int16);/*number of objects directly inside an object*/
-extern int16 FindInvOfType(int16, int16);/*an object of type objTyp carried by objNum, -1 if none*/
+extern OBJ_FindTypeAt(int16, int16, int16);
+extern FindInvType(int16, int16, int16);
+extern AddMapObj(int16, int16, int16, int16, int16, int16);
+extern AddObj(int16, struct coord, int16, int16, int16);
+extern AddInvObj(int16, int16, int16, int16);
+extern InsertObj(int16, int16, int16);
+extern OBJ_CountInv(int16);/*number of objects directly inside an object*/
+extern FindInvOfType(int16, int16);/*an object of type objTyp carried by objNum, -1 if none*/
 extern DeleteObj(int16);
-extern int16 OBJ_IsInside(int16, int16);
+extern OBJ_IsInside(int16, int16);
 extern MoveObj(int16, int16, int16, int16);
 extern OBJ_DeleteTmpBlocks(void);
-extern int16 QuanType(int16);
+extern QuanType(int16);
 extern char *GetObjectString(int16);
 extern char *GetTileString(int16);
-extern int16 TestObj(int16, int16);
+extern TestObj(int16, int16);
 extern TakeObj(int16, int16, int16);
 extern ShowObjects(void);
 /*status*/
 extern STAT_DrawInventory(void);
 extern STAT_ShowParty(int16);
-extern int16 IsWeightPer10Type(int16);
-extern int16 GetWeight(int16);
-extern int16 Encumbrance(int16);
-extern int16 STAT_GetEquipSlot(int16);
+extern IsWeightPer10Type(int16);
+extern GetWeight(int16);
+extern Encumbrance(int16);
+extern STAT_GetEquipSlot(int16);
 extern STAT_ComputeWeights(int16);
 extern STAT_RefreshInventory(int16);
-extern int16 STAT_FindEquipSlot(int16);
-extern int16 STAT_CheckUnready(int16, int16);
+extern STAT_FindEquipSlot(int16);
+extern STAT_CheckUnready(int16, int16);
 extern STAT_StopEquipEffect(int16, int16);
 /*talkdr*/
 extern char *TALK_GetCharName(int16);
-extern int16 IsNpcOnScreen(int16);
+extern IsNpcOnScreen(int16);
 /*talk*/
 extern TALK_talkTo(int16, int16, int16);
 extern JoinParty(int16);
@@ -106,28 +106,28 @@ extern JoinParty(int16);
 extern MoveFollowers(int16, int16);/*MoveFollowers*/
 extern UpdateMoveFrame(int16, int16);
 extern SubMov(int16, int16);
-extern int16 IsRaftAtShore(int16);/*is there land next to the vehicle?*/
+extern IsRaftAtShore(int16);/*is there land next to the vehicle?*/
 extern Board(int16);
-extern int16 Unboard(int16);
-extern int16 CanMoveTo(int16, int16, int16);
+extern Unboard(int16);
+extern CanMoveTo(int16, int16, int16);
 /*spell*/
 extern SPELL_Invoke(int16);
 /*combat*/
 extern COMBAT_begin(void);/*COMBAT_begin*/
-extern int16 GetStr(int16);
+extern GetStr(int16);
 extern LoseHP(int16, int16);
 extern COMBAT_displaySeverity(int16);
-extern int16 IsCliffTile(int16);/*is a tile ...?*/
-extern int16 COMBAT_getHead(int16);
-extern int16 COMBAT_Missile(int16, int16 *, int16 *, int16, int16);
+extern IsCliffTile(int16);/*is a tile ...?*/
+extern COMBAT_getHead(int16);
+extern COMBAT_Missile(int16, int16 *, int16 *, int16, int16);
 extern PushBoulder(int16, int16, int16);/*pushes the boulder obj away from (x, y)*/
 extern GrenadeBlast(int16, int16);/*a grenade explodes at (x, y)*/
 extern DeviceBlast(int16, int16);/*a device explodes at (x, y)*/
-extern int16 MaxHP(int16);/*MaxHP*/
+extern MaxHP(int16);/*MaxHP*/
 extern COMBAT_Kill(int16);
 /*egg*/
 extern EGG_hatchArea(void);
-extern int16 EGG_generate(int16, int16, int16, int16);
+extern EGG_generate(int16, int16, int16, int16);
 /*music*/
 extern MUS_PlaySong(int16);
 extern MUS_PlayAreaSong(void);
@@ -309,7 +309,7 @@ extern union tHandler D_ED10;/*GrDriver*/
 #define ShowMouse if(MouseOn) MOUSE_SHOW();
 
 /*this module*/
-int16 FindTypeAt(int16, int16, int16, int16);
+FindTypeAt(int16, int16, int16, int16);
 void FireSpreadQ1(int16, int16, int16);
 
 /*the text window under the map, cleared, for a cut scene*/

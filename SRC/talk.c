@@ -18,9 +18,9 @@ struct tClipInfo/*size:9*/ {
 	unsigned char attrFlags;
 };
 
-extern int16 CON_mouseOffAt(int16, int16, int16, int16);/*console: saves something for the screen area (0,0)-(319,199), returns a handle for CON_mouseOn*/
+extern CON_mouseOffAt(int16, int16, int16, int16);/*console: saves something for the screen area (0,0)-(319,199), returns a handle for CON_mouseOn*/
 extern CON_mouseOn(int16);/*console: restores what CON_mouseOffAt saved*/
-extern cdecl CON_printf(char far *, ...);/*CON_printf*/
+extern cdecl CON_printf(unsigned char far *format, ...);/*CON_printf*/
 extern TalkDriver(int16 talker, int16 objNum);/*TalkDriver: runs the conversation script of objNum*/
 extern char *TALK_GetCharName(int16 objNum);/*TALK_GetCharName*/
 extern char *GetObjectString(int16 objNum);/*GetObjectString*/

@@ -55,10 +55,16 @@ extern int32 pascal DOS_seek(int handle, int32 pos, int whence);
 		goto fail;
 	/* the type is the offset's high byte (written with the pseudo-registers:
 	   xor ah,ah, and AH stored back as the 0) */
+#ifdef __TURBOC__
 	_AL = ((unsigned char *)&start)[3];
 	_AH ^= _AH;
 	type = _AX;
 	((unsigned char *)&start)[3] = _AH;
+#else
+	/* the host, which has no pseudo-registers: the same, AH being 0 */
+	type = ((unsigned char *)&start)[3];
+	((unsigned char *)&start)[3] = 0;
+#endif
 	f->last = 0;
 	if (count - 1 == index) {
 		end = filesize;

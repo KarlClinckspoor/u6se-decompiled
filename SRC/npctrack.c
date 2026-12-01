@@ -57,32 +57,32 @@ typedef struct {
 } t40x40;
 
 /*console*/
-extern cdecl CON_printf(char far *, ...);/*CON_printf*/
+extern cdecl CON_printf(unsigned char far *format, ...);/*CON_printf*/
 /*map*/
 extern MAP_LoadAround();/*MAP_LoadAround*/
 extern PartyEnter(int16);/*PartyEnter*/
 extern PartyExit(int16, int16, int16, int16);/*PartyExit*/
 extern unsigned char GetTileAtXYZ(int16, int16, int16);/*GetTileAtXYZ*/
 /*object*/
-extern int16 OBJ_IsLocLoaded(int16, int16, int16);/*OBJ_IsLocLoaded(x, y, z)*/
-extern int16 NextLoc();/*NextLoc*/
-extern int16 FindLoc(int16, int16, int16);/*FindLoc(x, y, z)*/
-extern int16 OBJ_GetCreatureParts(int16, int16 *, int16 *);/*the parts of a creature made of several objects (frame shifts, types); 0 if none*/
-extern int16 OBJ_PartHeadType(int16);/*OBJ_PartHeadType: type of the head of a multi-tile creature part, 0 if none*/
-extern int16 AddMapObj(int16, int16, int16, int16, int16, int16);/*AddMapObj(type and frame, status, amount, x, y, z)*/
+extern OBJ_IsLocLoaded(int16, int16, int16);/*OBJ_IsLocLoaded(x, y, z)*/
+extern NextLoc();/*NextLoc*/
+extern FindLoc(int16, int16, int16);/*FindLoc(x, y, z)*/
+extern OBJ_GetCreatureParts(int16, int16 *, int16 *);/*the parts of a creature made of several objects (frame shifts, types); 0 if none*/
+extern OBJ_PartHeadType(int16);/*OBJ_PartHeadType: type of the head of a multi-tile creature part, 0 if none*/
+extern AddMapObj(int16, int16, int16, int16, int16, int16);/*AddMapObj(type and frame, status, amount, x, y, z)*/
 extern DeleteObj(int16);/*DeleteObj*/
-extern int16 MoveObj(int16, int16, int16, int16);/*MoveObj(objNum, x, y, z)*/
+extern MoveObj(int16, int16, int16, int16);/*MoveObj(objNum, x, y, z)*/
 extern InsertObj(int16, int16, int16);/*InsertObj(objNum, destNum, objLoc)*/
 extern ShowObjects();/*ShowObjects*/
 /*combat*/
 extern COMBAT_breakOff();/*COMBAT_breakOff*/
-extern int16 COMBAT_TileDistance(int16, int16, int16);/*COMBAT_TileDistance(objNum, x, y)*/
+extern COMBAT_TileDistance(int16, int16, int16);/*COMBAT_TileDistance(objNum, x, y)*/
 extern COMBAT_stopCharm(int16);/*COMBAT_stopCharm*/
 extern SetTypeUnconscious(int16);/*(an NPC going to sleep, U6 nearest: SearchObj)*/
-extern int16 COMBAT_canSee(int16, int16);/*COMBAT_canSee(objNum, target)*/
+extern COMBAT_canSee(int16, int16);/*COMBAT_canSee(objNum, target)*/
 extern CloneObject(int16, int16);/*copies NPC src's data into NPC dst (U6: CloneObject)*/
 extern COMBAT_showHit(int16);/*COMBAT_showHit*/
-extern int16 COMBAT_pickOpponent(int16);/*COMBAT_pickOpponent*/
+extern COMBAT_pickOpponent(int16);/*COMBAT_pickOpponent*/
 extern COMBAT_AI_Assault(int16);/*A.I. of modes 0x08 and 0x9b (U6: COMBAT_AI_Assault)*/
 extern COMBAT_AI_Range(int16);/*A.I. of mode 0x04 (U6 nearest: COMBAT_AI_Assault)*/
 extern COMBAT_AI_Berserk(int16);/*A.I. of mode 0x06 and of the creatures with ObjStatus 0x80 (U6: COMBAT_AI_Berserk)*/
@@ -96,7 +96,7 @@ extern FlushViewIfDirty();/*FlushViewIfDirty*/
 extern SetActive(int16);/*SetActive(partyIdx)*/
 extern SetPartyMode();/*SetPartyMode*/
 extern NextArea();/*NextArea*/
-extern int16 SearchArea(int16, int16, int16, int16);/*SearchArea(x1, y1, x2, y2)*/
+extern SearchArea(int16, int16, int16, int16);/*SearchArea(x1, y1, x2, y2)*/
 extern PartyUnconscious();/*the Avatar is knocked out (U6: PartyDeath)*/
 extern TALK_talkTo(int16, int16, int16);/*TALK_talkTo(partyId, objNum, showName)*/
 extern PassTime(int16);/*PassTime(minutes)*/
@@ -106,8 +106,8 @@ extern STAT_ShowParty(int16);/*STAT_ShowParty*/
 extern MUS_PlayAreaSong();/*MUS_PlayAreaSong*/
 extern DrawSkyBar();/*DrawSkyBar*/
 extern char far MustBePartyModeMsg[];/*MustBePartyModeMsg: "You must be in party mode to enter.\n"*/
-extern int16 IsShoreTile(int16);/*is the tile a shore tile?*/
-extern int16 GetMonsterClass(int16);/*GetMonsterClass*/
+extern IsShoreTile(int16);/*is the tile a shore tile?*/
+extern GetMonsterClass(int16);/*GetMonsterClass*/
 extern int16 OSI_rand(int16, int16);/*OSI_rand(lo, hi)*/
 extern int16 far MonsterFlags[];
 

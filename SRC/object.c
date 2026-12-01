@@ -111,17 +111,17 @@ extern int16 D_E66A;/*WeightInven*/
 extern int16 D_EADE;
 
 extern ApplyTerrainEffects(int16);/*ApplyTerrainEffects*/
-extern cdecl CON_printf(char far *, ...);/*CON_printf*/
-extern int16 GetWeight(int16);/*GetWeight*/
-extern int16 GetTypeWeight(int16, int16);/*GetTypeWeight*/
+extern cdecl CON_printf(unsigned char far *format, ...);/*CON_printf*/
+extern GetWeight(int16);/*GetWeight*/
+extern GetTypeWeight(int16, int16);/*GetTypeWeight*/
 extern STAT_ComputeWeights(int16);/*STAT_ComputeWeights*/
 extern STAT_RefreshInventory(int16);/*STAT_RefreshInventory*/
-extern int16 IsThreeTileCreature(int16);
-extern int16 IsTyrannosaurus(int16);
-extern int16 IsOutOfArea(int16);
+extern IsThreeTileCreature(int16);
+extern IsTyrannosaurus(int16);
+extern IsOutOfArea(int16);
 extern SubMov(int16, int16);
-extern int16 MaxHP(int16);/*MaxHP*/
-extern int16 IsContainerType(int16);/*IsContainerType*/
+extern MaxHP(int16);/*MaxHP*/
+extern IsContainerType(int16);/*IsContainerType*/
 extern DISK_confirm(int16);/*DISK_confirm*/
 
 #define ObjStatus D_329C
@@ -163,15 +163,15 @@ extern DISK_confirm(int16);/*DISK_confirm*/
 
 
 /*this module*/
-int16 OBJ_GetCreatureParts(int16, int16 *, int16 *);
-int16 OBJ_PartHeadType(int16);
-int16 AddMapObj(int16, int16, int16, int16, int16, int16);
-int16 AddInvObj(int16, int16, int16, int16);
+OBJ_GetCreatureParts(int16, int16 *, int16 *);
+OBJ_PartHeadType(int16);
+AddMapObj(int16, int16, int16, int16, int16, int16);
+AddInvObj(int16, int16, int16, int16);
 DeleteObj(int16);
-int16 OBJ_IsInside(int16, int16);
-int16 MoveObj(int16, int16, int16, int16);
-int16 InsertObj(int16, int16, int16);
-int16 QuanType(int16);
+OBJ_IsInside(int16, int16);
+MoveObj(int16, int16, int16, int16);
+InsertObj(int16, int16, int16);
+QuanType(int16);
 
 #define LOCXYZ 0
 #define CONTAINED 8
@@ -229,7 +229,13 @@ int16 QuanType(int16);
 #define IsTileBa(tile) (TileFlag2[tile] & 0x20)
 #define IsTerrainWall(tile) (TerrainType[tile] & 0x04)
 
+/*a pointer advanced by one byte through a cast lvalue (Turbo C accepts it, ISO C does not:
+  the host's form is Ultima VI's u6port.h's)*/
+#ifdef __TURBOC__
 #define CHARPTR_POSTINC(p) (((char far *)p)++)
+#else
+#define CHARPTR_POSTINC(p) ((*(char **)&(p))++)
+#endif
 
 /*only cleared by ShowObjects (U6: the musician was near the party)*/
 /*070C*/static int16 MusicianWasNear = 0;

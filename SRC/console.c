@@ -97,9 +97,9 @@ extern MAP_LoadChunkIndexes(int16, int16, int16);/*MAP_LoadChunkIndexes*/
 extern MAP_InitChunkCache();/*MAP_InitChunkCache*/
 extern MAP_LoadAround();/*MAP_LoadAround*/
 extern VIS_UpdateView();/*VIS_UpdateView*/
-extern int16 OBJ_MakeDirFrame(int16, int16);/*OBJ_MakeDirFrame(type, direction)*/
+extern OBJ_MakeDirFrame(int16, int16);/*OBJ_MakeDirFrame(type, direction)*/
 extern MoveObj(int16, int16, int16, int16);/*MoveObj*/
-extern int16 QuanType(int16);/*QuanType: 4 quantity on 16 bits, 2 on 8 bits, else 0*/
+extern QuanType(int16);/*QuanType: 4 quantity on 16 bits, 2 on 8 bits, else 0*/
 extern OBJ_DeleteTmpBlocks();/*OBJ_DeleteTmpBlocks*/
 extern LoadNewRegions(int16, int16, int16);/*LoadNewRegions*/
 extern OBJ_CommitBlocks();/*OBJ_CommitBlocks*/
@@ -107,16 +107,16 @@ extern OBJ_InitLists();/*OBJ_InitLists*/
 extern OBJ_RelinkNPCs();/*OBJ_RelinkNPCs*/
 extern STAT_refreshComMode();/*STAT_refreshComMode*/
 extern STAT_RefreshInventory(int16);/*STAT_RefreshInventory*/
-extern int16 STAT_PickInvenSlot();/*STAT_PickInvenSlot*/
-extern int16 STAT_PickEquipSlot();/*STAT_PickEquipSlot*/
+extern STAT_PickInvenSlot();/*STAT_PickInvenSlot*/
+extern STAT_PickEquipSlot();/*STAT_PickEquipSlot*/
 extern STAT_Ready();/*STAT_Ready*/
 extern STAT_Unready();/*STAT_Unready*/
 extern TALK_talkTo(int16, int16, int16);/*TALK_talkTo(partyId, objNum, showName)*/
 extern InitNPCTracker();/*InitNPCTracker*/
-extern int16 COMBAT_TileDistance(int16, int16, int16);/*COMBAT_TileDistance(objNum, x, y)*/
+extern COMBAT_TileDistance(int16, int16, int16);/*COMBAT_TileDistance(objNum, x, y)*/
 extern COMBAT_breakOff();/*COMBAT_breakOff*/
-extern int16 COMBAT_GetTargetAt(int16, int16, int16);/*COMBAT_GetTargetAt(objNum, x, y)*/
-extern int16 IsContainerType(int16);/*IsContainerType*/
+extern COMBAT_GetTargetAt(int16, int16, int16);/*COMBAT_GetTargetAt(objNum, x, y)*/
+extern IsContainerType(int16);/*IsContainerType*/
 extern MUS_PlayAreaSong();/*MUS_PlayAreaSong?*/
 extern DISK_confirm(int16);/*DISK_confirm*/
 
@@ -272,16 +272,26 @@ extern union tHandler D_ED10;/*GrDriver*/
 #define IN_VEHICLE (Active == PartySize)
 
 /*isalpha with the ctype table read unsigned (Turbo C++ 1.00's ctype.h has it signed)*/
+#ifdef __TURBOC__
 #undef isalpha
 #define isalpha(c) (((unsigned char *)_ctype)[(c) + 1] & (_IS_UPP | _IS_LOW))
+#else
+/*the host: Turbo C++'s table classes only 0..127 as letters, so does this. Not yet the same: a
+  negative c (a byte above 127 in a signed char) reads DOS's table at c + 1, before its start
+  (DGROUP's bytes there); the port will need those bytes to give DOS's answer*/
+#undef isalpha
+#define isalpha(c) ((unsigned)(c) < 0x80 && ((c) | 0x20) >= 'a' && ((c) | 0x20) <= 'z')
+#endif
 
-/*Turbo C++ 1.00 increments the argument pointer first for these*/
+/*Turbo C++ 1.00 increments the argument pointer first for these (the host's are se.h's)*/
+#ifdef __TURBOC__
 #undef VA_INT
 #undef VA_CHAR
 #undef VA_STR
 #define VA_INT(ap) (((int16 *)++(ap))[-1])
 #define VA_CHAR(ap) (((char *)++(ap))[-2])
 #define VA_STR(ap) (((char **)++(ap))[-1])
+#endif
 
 #define LEFT_CLICK (MouseButtons & 1)
 #define RIGHT_CLICK (MouseButtons & 2)
@@ -400,10 +410,10 @@ void CON_ScrollUpCb(int16 x, int16 y, int16 w, int16 h);
 /*0490*/unsigned char LineAcceptSpace = 1;/*0: skip spaces (at the start of a wrapped line)*/
 /*0491*/unsigned char PendingEscape = 0;/*pending CON_putch() escape char or 0*/
 
-int16 CON_putch0(int16 ch);
-int16 CON_getch(void);
-int16 GAME_Load(void);
-static int16 setDefaultCommand(int16 cmd);
+CON_putch0(int16 ch);
+CON_getch(void);
+GAME_Load(void);
+static setDefaultCommand(int16 cmd);/*the same type as the definition's (implicit int)*/
 
 /*hide the mouse pointer if it is inside the screen rectangle
   (x0,y0)-(x1,y1), before drawing there.

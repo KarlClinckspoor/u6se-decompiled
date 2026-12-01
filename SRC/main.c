@@ -100,10 +100,10 @@ extern char AvatarPortrait;/*AvatarPortrait: 0 = no character*/
 extern GameLoop();/*GameLoop*/
 extern far CON_UpdateMousePointer();/*CON_UpdateMousePointer*/
 extern GAME_Load();/*GAME_Load*/
-extern int16 CON_getch();/*CON_getch*/
+extern CON_getch();/*CON_getch*/
 extern CON_createClip(struct tClipInfo *, int16, int16, int16, int16);/*CON_createClip*/
 extern CON_setClip(struct tClipInfo *);/*CON_setClip*/
-extern cdecl CON_printf(char far *, ...);/*CON_printf*/
+extern cdecl CON_printf(unsigned char far *format, ...);/*CON_printf*/
 extern MAP_InitChunkCache();/*MAP_InitChunkCache*/
 extern OBJ_DeleteTmpBlocks();/*OBJ_DeleteTmpBlocks*/
 extern OBJ_InitLists();/*OBJ_InitLists*/

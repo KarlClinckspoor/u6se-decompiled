@@ -150,43 +150,43 @@ struct tClipInfo/*size:9*/ {
 };
 
 /*other modules*/
-extern int16 MkDirection(int16, int16);/*MkDirection(x, y): direction of the screen point from the party, or -1*/
-extern int16 CON_getch();/*CON_getch*/
+extern MkDirection(int16, int16);/*MkDirection(x, y): direction of the screen point from the party, or -1*/
+extern CON_getch();/*CON_getch*/
 extern CON_gets(char *, int16);/*CON_gets(buffer, max length)*/
 extern CON_setClip(struct tClipInfo *);/*CON_setClip*/
 extern CON_gotoxy(int16, int16);/*CON_gotoxy*/
 extern CON_putch(int16);/*CON_putch*/
-extern cdecl CON_printf(char far *, ...);/*CON_printf*/
+extern cdecl CON_printf(unsigned char far *format, ...);/*CON_printf*/
 extern DrawMapWindow(int16);/*redraws the map window (U6: DrawMapWindow?)*/
 extern DisplayTick();/*DisplayTick: one animation frame*/
 extern VIS_UpdateView();/*VIS_UpdateView*/
-extern int16 OBJ_IsOnScreen(int16);/*is the object on screen (within 5x4 tiles of the party)?*/
-extern int16 OBJ_FindTypeAt(int16, int16, int16);/*OBJ_FindTypeAt(type, x, y)?*/
-extern int16 FindInv(int16);/*FindInv: first object of an inventory*/
-extern int16 NextInv();/*NextInv*/
-extern int16 FindInvType(int16, int16, int16);/*FindInvType(npc, type, quality)*/
-extern int16 AddMapObj(int16, int16, int16, int16, int16, int16);/*AddMapObj*/
+extern OBJ_IsOnScreen(int16);/*is the object on screen (within 5x4 tiles of the party)?*/
+extern OBJ_FindTypeAt(int16, int16, int16);/*OBJ_FindTypeAt(type, x, y)?*/
+extern FindInv(int16);/*FindInv: first object of an inventory*/
+extern NextInv();/*NextInv*/
+extern FindInvType(int16, int16, int16);/*FindInvType(npc, type, quality)*/
+extern AddMapObj(int16, int16, int16, int16, int16, int16);/*AddMapObj*/
 extern DeleteObj(int16);/*DeleteObj*/
 extern MoveObj(int16, int16, int16, int16);/*MoveObj(obj, x, y, z)*/
 extern InsertObj(int16, int16, int16);/*InsertObj(obj, owner, how)*/
-extern int16 GiveObj(int16, int16, int16);/*GiveObj(npc, type, quality/quantity): -1 on failure*/
+extern GiveObj(int16, int16, int16);/*GiveObj(npc, type, quality/quantity): -1 on failure*/
 extern TakeObj(int16, int16, int16);/*TakeObj(npc, type, quality/quantity)*/
-extern int16 TestObj(int16, int16);/*TestObj(npc, type)*/
+extern TestObj(int16, int16);/*TestObj(npc, type)*/
 extern OBJ_DeleteTmpBlocks();/*OBJ_DeleteTmpBlocks*/
-extern int16 IsWeightPer10Type(int16);/*IsWeightPer10Type*/
+extern IsWeightPer10Type(int16);/*IsWeightPer10Type*/
 extern STAT_ComputeEquipment(int16);/*STAT_ComputeWeights*/
-extern int16 OBJ_FindInContainer(int16, int16, int16);/*OBJ_FindInContainer(npc, type, quality)*/
-extern int16 SPELL_ReviveNPC(int16);/*SPELL_ReviveNPC(dead body): the NPC, or < 0*/
-extern int16 CanMoveTo(int16, int16, int16);/*(npc, x, y): may a creature appear there?*/
+extern OBJ_FindInContainer(int16, int16, int16);/*OBJ_FindInContainer(npc, type, quality)*/
+extern SPELL_ReviveNPC(int16);/*SPELL_ReviveNPC(dead body): the NPC, or < 0*/
+extern CanMoveTo(int16, int16, int16);/*(npc, x, y): may a creature appear there?*/
 extern UpdateMoveFrame(int16, int16);/*UpdateMoveFrame(npc, direction)*/
-extern int16 MaxHP(int16);/*MaxHP*/
+extern MaxHP(int16);/*MaxHP*/
 extern SetTypeUnconscious(int16);/*an NPC falls asleep (shape)*/
-extern SetOkToGet(int16);/*SetOkToGet*/
-extern int16 ParseNumberInput(char *, int16);/*ParseNumberInput*/
-extern ShowPortrait(int16);/*ShowPortraitAndInventory*/
-extern int16 EGG_generate(int16, int16, int16, int16);/*(type, x, y, z): creates a creature*/
-extern LoadConversation(int16, unsigned char far *);/*LoadConversation(npc, buffer)*/
-extern int16 HasConversation(int16);/*has the npc a conversation script?*/
+extern void SetOkToGet(int16);/*SetOkToGet*/
+extern ParseNumberInput(unsigned char *str, int16 coordMode);/*ParseNumberInput*/
+extern void ShowPortrait(int16);/*ShowPortraitAndInventory*/
+extern EGG_generate(int16, int16, int16, int16);/*(type, x, y, z): creates a creature*/
+extern LoadConversation(int16 objNum, void far *dest);/*LoadConversation(npc, buffer)*/
+extern HasConversation(int16);/*has the npc a conversation script?*/
 extern ClearMapWindow(int16);
 extern int16 OSI_rand(int16, int16);/*OSI_rand(lo, hi)*/
 extern cdecl MEM_shutdown(int16);

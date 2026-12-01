@@ -61,24 +61,24 @@ extern int16 D_EC72[3];/*parts of a multi-tile creature: log2 of the number of f
 extern int16 D_EC78[3];/*parts of a multi-tile creature: object types (-1 ends)*/
 extern struct coord D_EC7E;/*position of a new part*/
 
-extern int16 MkDirection(int16, int16);/*MkDirection*/
-extern cdecl CON_printf(char far *, ...);/*CON_printf*/
+extern MkDirection(int16, int16);/*MkDirection*/
+extern cdecl CON_printf(unsigned char far *format, ...);/*CON_printf*/
 extern unsigned char GetTileAtXYZ(int16, int16, int16);
-extern int16 FindInv(int16);/*FindInv*/
-extern int16 NextInv(void);/*NextInv*/
-extern int16 NextArea(void);/*NextArea*/
-extern int16 SearchArea(int16, int16, int16, int16);/*SearchArea*/
+extern FindInv(int16);/*FindInv*/
+extern NextInv(void);/*NextInv*/
+extern NextArea(void);/*NextArea*/
+extern SearchArea(int16, int16, int16, int16);/*SearchArea*/
 extern OBJ_GetCreatureParts(int16, int16 *, int16 *);/*the parts of a multi-tile type*/
-extern int16 OBJ_PartHeadType(int16);/*head type of a creature made of several objects, 0 if none*/
-extern int16 AddObj(int16, struct coord, int16, int16, int16);/*AddObj*/
-extern int16 AddMapObj(int16, int16, int16, int16, int16, int16);/*AddMapObj*/
-extern int16 AddInvObj(int16, int16, int16, int16);/*AddInvObj*/
-extern int16 AddMonster(int16, int16, int16, int16);/*AddMonster*/
+extern OBJ_PartHeadType(int16);/*head type of a creature made of several objects, 0 if none*/
+extern AddObj(int16, struct coord, int16, int16, int16);/*AddObj*/
+extern AddMapObj(int16, int16, int16, int16, int16, int16);/*AddMapObj*/
+extern AddInvObj(int16, int16, int16, int16);/*AddInvObj*/
+extern AddMonster(int16, int16, int16, int16);/*AddMonster*/
 extern DeleteObj(int16);/*DeleteObj*/
-extern int16 QuanType(int16);/*QuanType*/
-extern int16 IsTwoTileCreature(int16);
-extern int16 COMBAT_TryTeleport(int16, int16);/*COMBAT_TryTeleport*/
-extern int16 IsObjLostAt(int16, int16);
+extern QuanType(int16);/*QuanType*/
+extern IsTwoTileCreature(int16);
+extern COMBAT_TryTeleport(int16, int16);/*COMBAT_TryTeleport*/
+extern IsObjLostAt(int16, int16);
 extern MUS_EventJingle();
 extern int16 OSI_rand(int16, int16);/*OSI_rand(lo, hi)*/
 
