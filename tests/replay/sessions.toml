@@ -88,6 +88,33 @@ feed = 40
 setup = "debug"
 keys = "space space space space t:weatherproof enter space space space space t:bye enter space altnum+214 t:197 enter t:142 enter t:0 enter b space space space space space space space space space space space space space space space space space space space space space space space space space space space space space space space space space space space space space space space space b altnum+213 space"
 
+# Magic (spell.c): Triolo casts when a totem he carries is invoked (Use; F2 shows his inventory,
+# Tab moves to it) with an offering (then Tab and the offering's slot): the totem gives the circle,
+# the offering (pinde, chocolatl, yopo) the spell, and one offering is used up. The slot cursor
+# keeps its place between commands; a spell's message can fill the window, whose "more" takes
+# only space, Enter or Esc (others are dropped): Enter, which at the prompt only says "what?",
+# follows each spell in magic-combat.
+
+# Heluzz: F2, Tab to Triolo's magic pouch (his fourth slot) and Enter opens it (yopo, pinde,
+# chocolatl, Aphazz; Motazz, Heluzz). Heluzz with pinde: Triolo looks down on the map (PeerMap;
+# two keys close it, and the pouch's view with it, so it is opened again); with chocolatl: light;
+# with yopo: sense danger. Then Heluzz with the totem of Motazz as offering: "Offering refused";
+# Motazz outside combat: "Motazz aids only those who are in mortal combat"
+[magic-heluzz]
+feed = 40
+keys = "space space space space t:weatherproof enter space space space space t:bye enter space f2 tab right right right enter u tab down left left enter tab up enter space space tab right right enter u tab down left left enter tab up right enter u tab down left enter tab up left enter u tab down right enter tab left enter u tab enter"
+
+# Aphazz and Motazz in combat (setup magic: the pouch's contents carried by Triolo himself, so
+# they stay in view when the status panel follows the turn: arrows, bow, two pouches; yopo,
+# pinde, chocolatl, Aphazz; Motazz, Heluzz). Beside the Myrmidex egg (as [combat]), combat, two
+# turns while the drones come, then each with F2 first: Aphazz+chocolatl charm (two drones
+# charmed), Motazz+pinde curse, Aphazz+yopo protect, Aphazz+pinde heal, Motazz+yopo wild (the
+# party's combat mode), Motazz+chocolatl help (a creature called: "Success!"); turns pass
+[magic-combat]
+feed = 40
+setup = "debug magic"
+keys = "space space space space t:weatherproof enter space space space space t:bye enter space altnum+214 t:197 enter t:142 enter t:0 enter b space space f2 u tab down right right right enter tab left enter enter enter enter f2 u tab down left left enter tab up right enter enter enter enter f2 u tab right right enter tab left left left enter enter enter enter f2 u tab right right right enter tab left left enter enter enter enter f2 u tab down left enter tab up enter enter enter enter f2 u tab down enter tab up right right enter enter enter enter space space space altnum+213 space"
+
 [_chargen]
 # SAVAGE.EXE X (no title, no introduction) from a fresh copy of the game, typed by KEYFEED.COM
 # (mode dos: Turbo C's kbhit and getch, which SAVAGE.EXE reads keys with):

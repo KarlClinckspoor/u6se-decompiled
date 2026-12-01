@@ -250,9 +250,15 @@ def rec_setup(rec):
 #   weight255    the meat (type 6Eh, weight 5) on the map at 1DE,189, OBJBLKDD's record 13, made a
 #                stack of 51: 255 tenths of a stone, what the original takes for "immovable"
 #                (fix SE-005, weight-255); a record's quantity is its byte 6, after a 2-byte count
+#   magic        Triolo's magic pouch's contents (OBJBLKDC's records 160-165: yopo, pinde,
+#                chocolatl, the totems of Aphazz, Motazz and Heluzz; status 08h, in the pouch,
+#                record 159) carried by Triolo himself (status 10h, holder NPC 9: bytes 1-3 09 00
+#                00, as his bow's), so they stay in his inventory's view when the turn changes
 # each: [(file in SAVEGAME, offset, 'or' or 'set', value)]
 SETUPS = {'debug': [('OBJLIST', 0x18F2, 'or', 0x40)], 'inprogress': [('OBJLIST', 0x1912, 'or', 0x01)],
-          'weight255': [('OBJBLKDD', 2 + 8 * 13 + 6, 'set', 51)]}
+          'weight255': [('OBJBLKDD', 2 + 8 * 13 + 6, 'set', 51)],
+          'magic': [('OBJBLKDC', 2 + 8 * k + i, 'set', v) for k in range(160, 166)
+                    for i, v in enumerate((0x10, 0x09, 0x00, 0x00))]}
 
 
 def stage_for(setup):
