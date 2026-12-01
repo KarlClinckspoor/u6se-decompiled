@@ -274,7 +274,7 @@ extern union tHandler D_ED10;/*GrDriver*/
 			CON_printf(OSI_ErrorFile);
 			CON_printf("\n");
 			/*wait for a key (flushing the keyboard buffer)*/
-			while(!(key = KBD_GetKey(1)));
+			while(!(key = KEY(1)));/*KBD_GetKey(1) (hookgame.h)*/
 		}
 		CON_setClip(savedClip);
 	}
@@ -442,6 +442,25 @@ extern union tHandler D_ED10;/*GrDriver*/
 	*dst = 0;
 }
 
+/*set by OSI_lowInit (LOW.ASM) from outside the program, recorded in main
+  (RECORD_VAR, hookgame.h) in the replay build and the port*/
+#if !defined(__TURBOC__) || defined(REPLAY)
+extern uint16 CpuSpeed;/*D_2B46: the delay loop calibration, timed on int 1Ch*/
+extern uint16 D_2B48;/*int 12h: the memory size in KB, read nowhere*/
+#endif
+
+#ifdef REPLAY
+/*the replay build: what main does at its end (below), which Exhume's replay.c
+  calls when a recording or a replay stops (RP_SHUTDOWN, rpgame.h)*/
+rp_se_shutdown() {
+	MUS_PlaySong(0);
+	OBJ_DeleteTmpBlocks();
+	GR_SHUTDOWN();
+	ShutdownSound();
+	MEM_shutdown(8);
+}
+#endif
+
 /*parse a configuration string (CONFIG.SE or a command line argument):
   V/E/T graphic adapter, M/K mouse or keyboard, N/A/R/P music (none, AdLib,
   Roland, none), '$' see GrDriverOption*/
@@ -473,6 +492,8 @@ extern union tHandler D_ED10;/*GrDriver*/
 
 	/*seed the random generator from the time of day*/
 	gettime((struct time *)now);
+	RECORD_VAR(RV_TIME_HM, now[0]);/*the replay build and the port (hookgame.h)*/
+	RECORD_VAR(RV_SEED, now[1]);
 	MEM_init(8);
 	OSI_randomize(now[1]);
 	for(i = 0; i < now[1]; i++)
@@ -499,6 +520,8 @@ extern union tHandler D_ED10;/*GrDriver*/
 
 	DISK_init();
 	OSI_lowInit();
+	RECORD_VAR(RV_CPUSPEED, CpuSpeed);/*the replay build and the port (hookgame.h)*/
+	RECORD_VAR(RV_MEMSIZE, D_2B48);
 	/*install the file error handler*/
 	OSI_ErrorHandler.f = FileErrorHandler;
 	/*the surfaces (scanline offset tables) are only used by the mouse code:
@@ -654,6 +677,7 @@ extern union tHandler D_ED10;/*GrDriver*/
 		CON_printf("You must first create a character. ");
 		AnimateAtPrompt = 0;
 		CON_getch();
+		HOOK_EXEC();/*the replay build and the port: a session ends here (hookgame.h)*/
 		DISK_confirm(1);
 		GR_SHUTDOWN();
 		ShutdownSound();

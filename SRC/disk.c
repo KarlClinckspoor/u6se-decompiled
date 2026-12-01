@@ -239,8 +239,10 @@ extern unsigned char D_ED1E, D_ED1F;/*DosVerMajor, DosVerMinor*/
 	/*get dos version*/
 	regs.h.ah = 0x30;
 	intdos(&regs, &regs);
-	D_ED1E = regs.h.al;
-	D_ED1F = regs.h.ah;
+	/*each value read from DOS or the BIOS goes through RECORDED16: the original
+	  tokens in the DOS build, recorded or replayed in the replay build (hookgame.h)*/
+	D_ED1E = RECORDED16(RV_DOSVER_MAJOR, regs.h.al);
+	D_ED1F = RECORDED16(RV_DOSVER_MINOR, regs.h.ah);
 
 	if(D_ED1E >= 3) {
 		for(drive = 0; drive < 26; drive++) {
@@ -249,9 +251,9 @@ extern unsigned char D_ED1E, D_ED1F;/*DosVerMajor, DosVerMinor*/
 			regs.h.al = 8;
 			regs.h.bl = drive + 1;
 			intdos(&regs, &regs);
-			if(regs.x.cflag != 0)
+			if(RECORDED16(RV_DRV_ERROR, regs.x.cflag) != 0)
 				continue;
-			if(regs.x.ax)
+			if(RECORDED16(RV_DRV_FIXED, regs.x.ax))
 				DriveType[drive] = 1;
 			else
 				DriveType[drive] = 2;
@@ -263,7 +265,7 @@ extern unsigned char D_ED1E, D_ED1F;/*DosVerMajor, DosVerMinor*/
 				regs.h.al = 0xe;
 				regs.h.bl = drive + 1;
 				intdos(&regs, &regs);
-				if(regs.h.al && regs.h.al != drive + 1)
+				if(RECORDED16(RV_DRV_ALIAS, regs.h.al) && RECORDED16(RV_DRV_ALIAS, regs.h.al) != drive + 1)
 					DriveType[drive] = 0;
 			}
 		}
@@ -273,20 +275,20 @@ extern unsigned char D_ED1E, D_ED1F;/*DosVerMajor, DosVerMinor*/
 	  considered fixed if it is not A: or B:*/
 	if(D_ED1E < 3 || (D_ED1E == 3 && D_ED1F < 20)) {
 		int86(0x11, &regs, &regs);
-		if(regs.x.ax & 1) {
+		if(RECORDED16(RV_EQUIPMENT, regs.x.ax) & 1) {
 			DriveType[0] = 2;
-			if(regs.x.ax & 0xc0)
+			if(RECORDED16(RV_EQUIPMENT, regs.x.ax) & 0xc0)
 				DriveType[1] = 2;
 		} else {
 			DriveType[0] =
 			DriveType[1] = 0;
 		}
-		drive = OSI_getDrive();
+		drive = RECORDED16(RV_CUR_DRIVE, OSI_getDrive());
 		if(drive > 'B')
 			DriveType[drive - 'A'] = 1;
 	}
 
 	CurrentDisk = 1;
-	DiskDrive[1] = OSI_getDrive() + 1 - 'A';
+	DiskDrive[1] = RECORDED16(RV_CUR_DRIVE, OSI_getDrive()) + 1 - 'A';
 	DISK_ScanDrive(1);
 }

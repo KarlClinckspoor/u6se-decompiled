@@ -798,7 +798,7 @@ or 0 if none*/
 		CON_putch0(0);/*line full: new line*/
 	promptX = CurClip->curX + CurClip->originX;
 	promptY = CurClip->curY + CurClip->originY;
-	ch = KBD_GetKey(KbdKeepLastOnly);
+	ch = KEY(KbdKeepLastOnly);/*KBD_GetKey, through the replay hook (hookgame.h)*/
 	if(ch == 0) {/*animated cursor*/
 		(*CON_PutCharFn)(((PromptCnt ++) & 3) + PromptCh, promptX, promptY);
 		IdleAnimTick = 1;

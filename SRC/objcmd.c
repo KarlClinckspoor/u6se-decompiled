@@ -521,6 +521,7 @@ void FireSpreadQ1(int16, int16, int16);
 	else
 		flag[0] = 0;
 	BuildConfigString(config);
+	HOOK_EXEC();/*the replay build and the port: a session ends here (hookgame.h)*/
 	OBJ_DeleteTmpBlocks();
 	DISK_confirm(1);
 	GR_SHUTDOWN();
