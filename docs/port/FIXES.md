@@ -30,8 +30,8 @@ Ultima VI's port (u6-decompiled's docs/port/FIXES.md).
 Ultima VI's other faults were checked against Savage Empire's code:
 - **Fixed by Origin in Savage Empire:** CR-005, the healer's body (SE searches the healer's own inventory).
 - **Not in Savage Empire's code:** CR-022, drop-stack (SE's Drop does not take from the first stack of a type).
+- **Cannot happen in Savage Empire:** CR-019, the region cache (see below).
 - **Things Savage Empire does not have:** the vortex cube, fountains, shrines, the lens, the Seance, spells, the wrapping world map.
-- **Still to look at:** CR-019 (the region cache).
 
 ### SE-001 in detail
 
@@ -120,5 +120,18 @@ Ultima VI's other faults were checked against Savage Empire's code:
   the party member instead, and `InvenScroll` is only ever set to 0 or lowered from 4 or more.
   So it stays 0 and the skip loop the fix guards never runs. The fix is kept: it costs nothing
   and matches Ultima VI's.
+- **The region cache (U6 CR-019): cannot happen, so there is no fix.** In Ultima VI the 2x2
+  window of loaded areas shifts when the party comes within 5 tiles of its edge (offsets 5 and
+  FBh). The 40x40 area's origin, `(MapX - 10h) & ~7`, changes only every 8 tiles. So the window
+  could load new objects while the origin, and with it the object cache (`MapObjPtr`), stayed
+  put. Savage Empire's LoadNewRegions shifts at offsets 10h and F0h instead (`SRC/object.c`).
+  Both are multiples of 8, and the window's edges are multiples of 80h, so a move across one
+  always changes the area's origin too. MAP_BuildArea, called right after LoadNewRegions
+  (MAP_LoadAround), then rebuilds the cache. Every other caller rebuilds the cache itself (the
+  save's OBJ_CommitBlocks) or changes level, which moves the origin as well. A port build that
+  logged each load confirmed it, walking east from 16F,230 across the window edge at 170
+  (96 objects just across it): the area's origin had moved at every load. Ultima VI's fix was
+  tried and never fired, so it was left out.
 
-Still to look at from Ultima VI's review: the region cache (CR-019).
+With CR-013, CR-007 and CR-019, every one of Ultima VI's faults that was still to look at has
+been checked against Savage Empire's code.
