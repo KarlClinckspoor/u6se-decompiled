@@ -53,8 +53,9 @@ def modules():
     return own, sh
 
 
-def c_publics(path):
-    """names of the non-static functions and variables a C file defines (gen_u.py's)"""
+def c_publics(path, variables_only=False, with_static=False):
+    """names of the non-static functions and variables a C file defines (gen_u.py's); with
+    variables_only, its variables only, and with with_static its statics too"""
     toks = [t for t in ctok.tokenize(read(path)) if t[0] not in ('ws', 'nl', 'comment', 'pp')]
     names, depth, stmt = [], 0, []
     kw = {'int16', 'uint16', 'int32', 'uint32', 'char', 'unsigned', 'signed', 'int', 'long', 'short',
@@ -70,7 +71,7 @@ def c_publics(path):
                     name = stmt[j]
                 else:
                     name = stmt[i - 1]
-                if 'static' not in stmt[:i]:
+                if 'static' not in stmt[:i] and not variables_only:
                     names.append(name)
                 stmt = []
             depth += 1
@@ -81,16 +82,45 @@ def c_publics(path):
         if depth:
             continue
         if t == ';':
+            if stmt and with_static and stmt[0] == 'static':
+                stmt = stmt[1:]
             if stmt and stmt[0] not in ('extern', 'typedef', 'static') and not (
                     stmt[0] in ('struct', 'union', 'enum') and len(stmt) <= 2):
-                body = re.sub(r'=.*', '', ' '.join(stmt))
-                if '(' not in body or re.search(r'\(\s*(far\s+)?\*', body):
-                    for n, decl in enumerate(body.split(',')):
-                        m = [x for x in re.findall(r'[A-Za-z_]\w*', decl) if x not in kw]
-                        if stmt[0] in ('struct', 'union') and n == 0:
-                            m = m[1:]
-                        if m:
-                            names.append(m[0])
+                # the declarators: split at the commas outside (), [] and {}, each cut at its
+                # own '='; a declarator's name is the identifier after '(' '*' (a function
+                # pointer), else its last identifier outside [] (so typedef'd types work)
+                parts, cur, dep = [], [], 0
+                for tok in stmt:
+                    if tok in '([{':
+                        dep += 1
+                    elif tok in ')]}':
+                        dep -= 1
+                    if tok == ',' and dep == 0:
+                        parts.append(cur)
+                        cur = []
+                    else:
+                        cur.append(tok)
+                parts.append(cur)
+                head = ' '.join(stmt)
+                if '(' in re.sub(r'=.*', '', head) and not re.search(r'\(\s*(far\s+|huge\s+|near\s+)?\*', head):
+                    stmt = []
+                    continue          # a function's declaration
+                for part in parts:
+                    if '=' in part:
+                        part = part[:part.index('=')]
+                    name, dep2 = None, 0
+                    for k, tok in enumerate(part):
+                        if tok == '[':
+                            dep2 += 1
+                        elif tok == ']':
+                            dep2 -= 1
+                        elif dep2 == 0 and re.match(r'[A-Za-z_]\w*$', tok) and tok not in kw:
+                            name = tok
+                    m = re.search(r'\(\s*(?:far\s+|huge\s+|near\s+)?\*\s*([A-Za-z_]\w*)', ' '.join(part))
+                    if m:
+                        name = m.group(1)
+                    if name:
+                        names.append(name)
             stmt = []
             continue
         stmt.append(t)
@@ -262,10 +292,74 @@ def gen_bss(renamed, own):
     return len(mine), len(objs), host, warn
 
 
+KEEP_DIR = os.path.join(OUT, 'keep')
+
+
+def gen_keep(own):
+    """port/savage/keep/stu_NAME.c for each of SAVAGE.EXE's own C files (SRC_S's, and the port's C
+    of its assembly in port/savage/osilib, whose globals are its DOS data): the file itself
+    (#include), then skeep_NAME(restore), which keeps every variable the file defines, statics
+    included (0) and gives them back (1); port/savage/skeep.c calls them all. So SAVAGE.EXE, run
+    again in the same process (the ending, after GAME.EXE), starts with its data as DOS loads it.
+    Function-scope statics are not kept (SAVAGE.EXE's sources have none but the osilib ports'
+    log-once flags). keep/keep.cmake lists the wrappers and the sources they replace, for the
+    build: SRC_S's with the game's options, the osilib ports' with the port's"""
+    os.makedirs(KEEP_DIR, exist_ok=True)
+    srcs = [p for p in own if p.lower().endswith('.c')]
+    srcs += sorted(os.path.join(OUT, 'osilib', f) for f in os.listdir(os.path.join(OUT, 'osilib'))
+                   if f.endswith('.c'))
+    tus, total = [], 0
+    for p in srcs:
+        names = []
+        for n in c_publics(p, variables_only=True, with_static=True):
+            if n not in names:
+                names.append(n)
+        if not names:
+            continue
+        tu = re.sub(r'\W', '_', os.path.splitext(os.path.relpath(p, ROOT))[0]).lower()
+        rel = os.path.relpath(p, KEEP_DIR).replace('\\', '/')
+        out = ['/* Generated by port/tools/gen_savage.py: %s, and its variables kept for a run of' % rel,
+               ' * SAVAGE.EXE after another program in the same process (skeep.c). Do not edit. */',
+               '#include "%s"' % rel, '',
+               '#define KEEP_(v) { static unsigned char s_[sizeof(v)]; if (restore) memcpy((void *)&(v), s_, sizeof(v)); '
+               'else memcpy(s_, (const void *)&(v), sizeof(v)); }',
+               'void *memcpy(void *, const void *, __SIZE_TYPE__);',
+               'void skeep_%s(int restore)' % tu, '{']
+        out += ['\tKEEP_(%s)' % n for n in names]
+        out += ['}', '']
+        open(os.path.join(KEEP_DIR, 'stu_%s.c' % tu), 'w', newline='\n').write('\n'.join(out))
+        tus.append((tu, os.path.relpath(p, ROOT).replace('\\', '/')))
+        total += len(names)
+    for f in os.listdir(KEEP_DIR):
+        if f.startswith('stu_') and f[4:-2] not in [t for t, _ in tus]:
+            os.remove(os.path.join(KEEP_DIR, f))
+    out = ['/* Generated by port/tools/gen_savage.py: SAVAGE.EXE\'s initialised data as DOS loads it,',
+           ' * for a run after another program in the same process (port/sys/portmain.c\'s program_data):',
+           ' * kept before the first program runs (0), given back at an exec (1). Do not edit. */', '']
+    out += ['void skeep_%s(int restore);   /* %s */' % (t, p) for t, p in tus]
+    out += ['', 'void s_program_data(int restore)', '{']
+    out += ['\tskeep_%s(restore);' % t for t, _ in tus]
+    out += ['}', '']
+    open(os.path.join(OUT, 'skeep.c'), 'w', newline='\n').write('\n'.join(out))
+    lists = {'GAME': ([], []), 'PORT': ([], [])}
+    for t, p in tus:
+        k = 'PORT' if p.startswith('port/') else 'GAME'
+        lists[k][0].append('${CMAKE_CURRENT_SOURCE_DIR}/savage/keep/stu_%s.c' % t)
+        lists[k][1].append('${CMAKE_CURRENT_SOURCE_DIR}/../%s' % p)
+    out = ['# Generated by port/tools/gen_savage.py: the sources compiled through keep/stu_*.c (gen_keep)']
+    for k, (w, o) in lists.items():
+        out.append('set(SAVAGE_KEEP_%s\n\t%s)' % (k, '\n\t'.join(w)))
+        out.append('set(SAVAGE_KEEP_%s_ORIG\n\t%s)' % (k, '\n\t'.join(o)))
+    open(os.path.join(KEEP_DIR, 'keep.cmake'), 'w', newline='\n').write('\n'.join(out) + '\n')
+    return len(tus), total
+
+
 def main():
     os.makedirs(OUT, exist_ok=True)
     renamed, own, keep = public_names()
     gen_rename(renamed)
+    k_tus, k_vars = gen_keep(own)
+    print('keep/: %d sources, %d variables kept; skeep.c' % (k_tus, k_vars))
     n, total, size, warn = gen_bss(renamed, own)
     print('srename.h: %d names; sbss.c: %d of BSS.ASM\'s %d globals (the rest shared), %d bytes' % (
         len(renamed), n, total, size))

@@ -31,6 +31,17 @@ void se_writable(char *buf, const char *init, unsigned n);
 #define WRITABLE_STR(s) ({ static char writable_[] = s; se_writable(writable_, s, sizeof writable_); writable_; })
 #endif
 
+/*a near pointer kept in an integer (16 bits in DOS): the conversation interpreter keeps string
+  pointers on its value stack (talkdr.c's OP_VARSTR), whose elements are longs in DOS; on the host
+  they hold the whole pointer. Ultima VI's u6port.h's*/
+#ifdef __TURBOC__
+typedef int32 NEARLONG;
+#define PTR2INT16(p) (int16)p
+#else
+typedef int64_t NEARLONG;
+#define PTR2INT16(p) (intptr_t)(p)
+#endif
+
 /*SE_FIX(f): whether the port's fix f of the original's faults is on (port/sys/fixes.h,
   docs/port/FIXES.md). Used only in lines under #ifndef __TURBOC__, so that neither DOS build sees
   a fix (GAME.EXE's bytes, the gate, and the replay build's size, which every recording depends

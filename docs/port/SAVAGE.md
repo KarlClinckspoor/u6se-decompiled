@@ -44,12 +44,22 @@ program asked for with its command line. Each program starts as DOS loads it:
 - a fresh DOS arena;
 - farcoreleft() as DOS gives it: `GAME.EXE`'s 5A430h as measured, `SAVAGE.EXE`'s 87080h (it
   loads 2CC50h bytes less);
-- its BSS zeroed;
-- the shared library's data as it was before the first program (`music_program_data`,
-  `lzc_program_data`, `heap_program_data`, and the resets of `ems.c`, `pit.c`, `dosfile.c`).
+- its data, initialised and not, as it was before the first program ran:
+  - **GAME.EXE's:** its whole DGROUP, kept over the replay dumps' table
+    (`port/game/rpport.c`'s `se_dg_keep`): every global, the statics, the shared library's data,
+    and the literals it writes into.
+  - **SAVAGE.EXE's:** every variable its C files and its assembly's ports define, statics
+    included (`port/savage/skeep.c`, compiled through `port/savage/keep/stu_*.c`; all three from
+    `port/tools/gen_savage.py`).
+  - **Both:** BSS zeroed, plus the shared library's module data and the port's C of its assembly
+    (`music_program_data`, `lzc_program_data`, `heap_program_data`, and the resets of `ems.c`,
+    `pit.c`, `dosfile.c`).
 
 What stands for the machine stays as the program before left it: the EMM's pages, the interrupt
-vectors and the AdLib chip.
+vectors and the AdLib chip. Every exec reaches the port's handler (`port/sys/dosint.c`), the
+second and later ones too. `rp.py port-switch` checks two switches in one run (GAME.EXE →
+SAVAGE.EXE → GAME.EXE). GAME.EXE's no-character exec leaves its EMS handle allocated, as in DOS,
+so the GAME.EXE after it finds no free EMS and plays without music, as DOSBox-X's does.
 
 ## Checked
 
@@ -75,6 +85,7 @@ identical to the originals.
   | `_chargen` | character creation | 18 |
   | `_menu` | The Story So Far, the credits, ^Q | 14 |
   | `_ending` | the whole ending, Aiela's | 13 |
+  | `_inprogress` | Create with a game in progress (the original's message whose `%s` has no argument: DOS prints nothing there, the port passes `""`) | 3 |
 
   This includes the dithered backgrounds made with the seeded random generator.
 - **Found by it:** `main.c`'s `Credits` sums the credits' heights into a local it never clears

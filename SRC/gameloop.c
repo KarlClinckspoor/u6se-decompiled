@@ -1455,8 +1455,12 @@ Exits on <ALT+X>/<CTRL+Q>/<CTRL+E> confirmed (ch == 0x12D).*/
 						case 0xe8:/*show an NPC*/
 							CON_printf("NPC: ");
 							npc = ReadHexNumber(2);
+#ifdef __TURBOC__
 							num = (int16)TALK_GetCharName(npc);/*the name goes through num*/
 							CON_printf("%s\n", num);
+#else
+							CON_printf("%s\n", TALK_GetCharName(npc));/*the host: a pointer is wider than num*/
+#endif
 							ShowPortrait(npc);
 						break;
 						case 0xd6:/*go to coordinate (hexadecimal x,y,z)*/
@@ -1489,8 +1493,12 @@ Exits on <ALT+X>/<CTRL+Q>/<CTRL+E> confirmed (ch == 0x12D).*/
 							CON_printf("\nNPC: ");
 							npc = ReadHexNumber(2);
 							if(!(NPCStatus[npc] & 0x10) && npc <= 0x98) {
+#ifdef __TURBOC__
 								num = (int16)TALK_GetCharName(npc);
 								CON_printf("%s\n", num);
+#else
+								CON_printf("%s\n", TALK_GetCharName(npc));/*the host: as above*/
+#endif
 								PartyTeleport(GetX(npc) + 1, GetY(npc) + 1, GetZ(npc), 0);
 								MUS_PlayAreaSong();
 							} else {

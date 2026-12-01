@@ -73,11 +73,22 @@ extern char far * pascal NormalizePtr(char far *p);
 		/* near memory first (tested and freed as near pointers) */
 		buf1 = (char *)malloc(0x3020);
 		buf2 = (char *)malloc(0x410);
+#ifndef __TURBOC__
+		/* the host: malloc's failure is NULL. FP_OFF of a host block outside the DOS arena is its
+		   offset in a window of its own, 0 for some, which the test below took for a failure:
+		   the game heap's MEM_alloc then, where DOS uses the near heap, and buf1 leaked */
+		if (buf1 == 0 || buf2 == 0) {
+			if (buf1 != 0)
+				free((char *)buf1);
+			if (buf2 != 0)
+				free((char *)buf2);
+#else
 		if (FP_OFF(buf1) == 0 || FP_OFF(buf2) == 0) {
 			if (FP_OFF(buf1) != 0)
 				free((char *)buf1);
 			if (FP_OFF(buf2) != 0)
 				free((char *)buf2);
+#endif
 			allocated = 1;
 			buf1 = MEM_alloc(0x3000L, 0x22);
 			if (buf1 == 0) {

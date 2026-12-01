@@ -90,6 +90,18 @@ set(SAVAGE_C ${LIB_SRC}/main.c ${LIB_SRC}/title.c ${LIB_SRC}/sprites.c ${LIB_SRC
 file(GLOB SAVAGE_OSI_C ${LIB_SRC}/OSILIB/*.C)
 set_source_files_properties(${SAVAGE_OSI_C} PROPERTIES LANGUAGE C COMPILE_OPTIONS "-xc")
 file(GLOB SAVAGE_PORT_C savage/*.c savage/osilib/*.c)
+# the sources whose variables SAVAGE.EXE's next run gets back (savage/skeep.c) are compiled
+# through savage/keep/stu_*.c instead (port/tools/gen_savage.py): out of the lists by name
+include(${CMAKE_CURRENT_SOURCE_DIR}/savage/keep/keep.cmake)
+foreach(orig ${SAVAGE_KEEP_GAME_ORIG} ${SAVAGE_KEEP_PORT_ORIG})
+	get_filename_component(n ${orig} NAME)
+	string(REPLACE "." "\\." n ${n})
+	list(FILTER SAVAGE_C EXCLUDE REGEX "/${n}$")
+	list(FILTER SAVAGE_OSI_C EXCLUDE REGEX "/${n}$")
+	list(FILTER SAVAGE_PORT_C EXCLUDE REGEX "/${n}$")
+endforeach()
+list(APPEND SAVAGE_C ${SAVAGE_KEEP_GAME})
+list(APPEND SAVAGE_PORT_C ${SAVAGE_KEEP_PORT})
 set(SAVAGE_INC ${CMAKE_CURRENT_SOURCE_DIR}/savage ${CMAKE_CURRENT_SOURCE_DIR}/savage/osilib ${LIB_SRC}
 	${CMAKE_CURRENT_SOURCE_DIR}/include ${RT_INCLUDE} ${EXHUME_INC} ${RT_DIR}/sys ${CMAKE_CURRENT_SOURCE_DIR}/sys
 	${CMAKE_CURRENT_SOURCE_DIR}/gfx

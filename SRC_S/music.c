@@ -746,7 +746,13 @@ PlaySong(void far *);
 	curSong = 0;
 	musicFlags |= 1;
 	for (ch = 1; ch <= 16; ch++) {
+#ifndef __TURBOC__
+		/*the host: chanUser has 13 entries; DOS reads 13..16 from what follows it, tickTime's
+		  four bytes (little-endian on both), which the host's layout does not put there*/
+		if ((ch < 13 ? chanUser[ch] : ((unsigned char *)&tickTime)[ch - 13]) == 1)
+#else
 		if (chanUser[ch] == 1)
+#endif
 			(*D_34F6)(ch, 0x7b, 0);
 	}
 }

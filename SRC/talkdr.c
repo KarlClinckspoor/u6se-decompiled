@@ -495,7 +495,16 @@ Constants are pushed; an operator pops its operands from the top of
 lstack and leaves its result in the lowest operand's slot.*/
 /*C_0F8D_0543*/static parse_factor() {
 	register int16 sidx;/*stack index*/
-	int32 lstack[10];/*local "stack"*/
+#ifdef __TURBOC__
+	NEARLONG lstack[10];/*local "stack"*/
+#else
+	/*the host: wide enough for OP_VARSTR's pointers. And, as Ultima VI's port (its CR-009): a
+	  string LET from an array reaches OP_DATA with one operand, which reads and writes
+	  lstack[-1]; in DOS the caller's saved registers, read only to be written back. The host
+	  gives lstack[-1] a slot of its own (zero), so the read and the write stay in this frame*/
+	NEARLONG lstack_[11] = {0};
+#define lstack (lstack_ + 1)
+#endif
 	int32 arrayAddr;
 	int16 i, j, opcode, cmpLen;
 	unsigned char cparam0, cparam1, varIdx;
@@ -503,7 +512,7 @@ lstack and leaves its result in the lowest operand's slot.*/
 	register int16 iparam0;
 	int16 iparam1, iparam2;
 	unsigned char scratch[80];
-	int16 inputStr;
+	NEARPTR inputStr;
 
 	sidx = 0;
 	i = 0;
@@ -736,7 +745,7 @@ lstack and leaves its result in the lowest operand's slot.*/
 				break;
 				case OP_VARSTR:/*$ string: pushes a pointer*/
 					varIdx = lstack[sidx - 1];
-					lstack[sidx - 1] = (int16)VarStr[varIdx];
+					lstack[sidx - 1] = PTR2INT16(VarStr[varIdx]);
 					/*from now on, OP_EQU compares strings*/
 					isString = 1;
 					sidx --;
@@ -830,7 +839,7 @@ lstack and leaves its result in the lowest operand's slot.*/
 					or the number of entries if none*/
 					varIdx = lstack[sidx - 1];/*string variable*/
 					arrayAddr = lstack[sidx - 2];/*array variable*/
-					inputStr = (int16)VarStr[varIdx];
+					inputStr = PTR2INT16(VarStr[varIdx]);
 					TalkSavedPC = Talk_PC;
 					Talk_PC = TALK_OFFSET(arrayAddr);
 					for(i = 0; (opcode = PARSE_U8) != OP_ENDSEARCH; ) {
@@ -883,6 +892,9 @@ lstack and leaves its result in the lowest operand's slot.*/
 		CON_printf("Error occured.\n");
 	return lstack[0];
 }
+#ifndef __TURBOC__
+#undef lstack
+#endif
 
 /*resolve an OP_ADDRESS operand (Talk_PC points just after OP_ADDRESS):
 reads the U32 address; if OP_NOINDEX follows it is a plain address,

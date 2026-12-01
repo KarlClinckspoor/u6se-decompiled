@@ -65,6 +65,18 @@ time = "12:00:00"
 gap = 30
 keys = "s space space space space space space space space space space a space/150 ctrl+q"
 
+[_inprogress]
+# SAVAGE.EXE X from the character's saved game, marked as played (inprogress: OBJLIST byte 1912h
+# bit 0): Create says a game is in progress (main.c's message whose %s has no argument), a key
+# back to the menu, then ^Q
+args = "X"
+saved = "stage"
+inprogress = true
+date = "1990-06-01"
+time = "12:00:00"
+gap = 30
+keys = "c space ctrl+q"
+
 [_ending]
 # SAVAGE.EXE as GAME.EXE runs it at the end (objcmd.c's Cutscene5): the configuration, the days,
 # months and years taken, Aiela's ending (LA). Its thirteen texts, then it quits. From the

@@ -283,8 +283,15 @@ found in one of the removable drives*/
 						drive = i;
 						diskDrive[d] = drive;
 						for(i = 1; i <= 9; i++)
+#ifndef __TURBOC__
+							/*the host: diskDrive has 9 entries; DOS's [9] is driveKind[0], which
+							  follows it (DS:05BB), and the host's layout does not put there*/
+							if(i != d && (i < 9 ? diskDrive[i] : driveKind[0]) == drive)
+								*(i < 9 ? &diskDrive[i] : &driveKind[0]) = -1;
+#else
 							if(i != d && diskDrive[i] == drive)
 								diskDrive[i] = -1;
+#endif
 						SelectDiskDrive(d);
 						break;
 					}
@@ -1172,7 +1179,13 @@ put the cursor back); an extended key gives 0x100 + its code, in a char*/
 		TXT_sprintf("You must first run the INSTALL program.\n\nCheck your reference card for details.%P");
 		WaitKeyPrompt();
 	} else if(D_34EC == -1) {
+#ifdef __TURBOC__
 		TXT_sprintf("A saved game is already in progress. To create a new character, you must first run the INSTALL program.%s%P");
+#else
+		/*the host: the original passes no string for its %s (DOS prints what the next stack word
+		  points at); "" here, where the host would read a stray register*/
+		TXT_sprintf("A saved game is already in progress. To create a new character, you must first run the INSTALL program.%s%P", "");
+#endif
 		WaitKeyPrompt();
 	} else if(Awakening()) {
 		D_2BCF = playerName;

@@ -433,6 +433,41 @@ def port_chargen(out, timeout=300):
     return 0
 
 
+def port_switch(out, timeout=300):
+    """two program switches in one run of the port: GAME.EXE from the game folder's saved game (no
+    character) runs SAVAGE.EXE X (its key typed by --feed), whose character creation ([_chargen]'s
+    date, time and keys, --feed-dos) runs GAME.EXE again; the run ends at that second exec
+    (--exec-limit 2), which must reach the port's handler. The character must be DOS's
+    (rp.py chargen's OBJLIST)"""
+    s = session('_chargen', private=True)
+    exe = port_build()
+    dos = os.path.join(chargen(), 'SAVEGAME', 'OBJLIST')
+    out = os.path.abspath(out)
+    home = os.path.join(out, 'home')
+    shutil.rmtree(home, ignore_errors=True)
+    os.makedirs(home)
+    sg = [n for n in os.listdir(gamedata()) if n.upper() == 'SAVEGAME']
+    if sg:
+        shutil.copytree(os.path.join(gamedata(), sg[0]), os.path.join(home, 'SAVEGAME'))
+    feed = ' '.join('%d:%x' % (g, v) for g, v in keyfeed.parse_keys(s['keys'], s.get('gap', 30)))
+    a = ['--data', gamedata(), '--home', home, '--hidden', '--game', '--date', '%s %s' % (s['date'], s['time']),
+         '--feed', '60:1c0d', '--feed-dos', feed, '--exec-limit', '2']
+    print('rp: GAME.EXE -> SAVAGE.EXE -> GAME.EXE in one run of the port (%s)' % exe)
+    t0 = time.time()
+    r = run_port(exe, a, timeout)
+    log = r.stdout + r.stderr
+    plog = os.path.join(home, 'seport.log')
+    if os.path.exists(plog):
+        log += open(plog, errors='replace').read()
+    open(os.path.join(out, 'port.log'), 'w').write(log)
+    ok = 'running SAVAGE.EXE' in log and 'exec 2: GAME.EXE' in log
+    made = os.path.join(home, 'SAVEGAME', 'OBJLIST')
+    same = os.path.exists(made) and open(made, 'rb').read() == open(dos, 'rb').read()
+    print('rp: %.0f s; the second exec %s; the character %s' % (
+        time.time() - t0, 'reached the port' if ok else 'was LOST', 'is DOS\'s' if same else 'DIFFERS from DOS\'s'))
+    return 0 if ok and same else 1
+
+
 FRAME = 64000 + 768     # a SCREENS.BIN frame: A000:0000, then the DAC (6 bits each)
 
 
@@ -466,6 +501,18 @@ def savage_screens(out, name='_chargen', timeout=600):
     shutil.rmtree(out, ignore_errors=True)
     os.makedirs(out)
     stage = chargen() if s.get('saved') == 'stage' else None
+
+    def mark_in_progress(root):
+        """inprogress = true: the saved game marked as played (OBJLIST byte 1912h, bit 0, which
+        GAME.EXE sets; SAVAGE.EXE's GameInProgress reads it)"""
+        if not s.get('inprogress'):
+            return
+        n = names_in(root)
+        sgd = os.path.join(root, n['SAVEGAME'])
+        ol = os.path.join(sgd, names_in(sgd)['OBJLIST'])
+        b = bytearray(open(ol, 'rb').read())
+        b[0x1912] |= 1
+        open(ol, 'wb').write(b)
     # DOS
     tmp = tempfile.mkdtemp(prefix='sescr-', dir=tmp_base())
     try:
@@ -473,6 +520,7 @@ def savage_screens(out, name='_chargen', timeout=600):
         shutil.copytree(gamedata(), g)
         if stage:
             shutil.copytree(stage, g, dirs_exist_ok=True)
+        mark_in_progress(g)
         open(os.path.join(g, 'KEYFEED.COM'), 'wb').write(com)
         open(os.path.join(g, 'GAME.EXE'), 'wb').write(STUB_EXE)
         print('rp: %s in DOS: SAVAGE.EXE %s, %d keys, the screen at each' % (name, args, len(keys)))
@@ -492,6 +540,7 @@ def savage_screens(out, name='_chargen', timeout=600):
         shutil.copytree(os.path.join(gamedata(), sg[0]), os.path.join(home, 'SAVEGAME'))
     if stage:
         shutil.copytree(stage, home, dirs_exist_ok=True)
+    mark_in_progress(home)
     pbin = os.path.join(out, 'port.bin')
     open(pbin, 'wb').close()
     a = ['--data', gamedata(), '--home', home, '--hidden', '--game-args', args,
@@ -610,6 +659,7 @@ def main():
     p.add_argument('--fixes', help="the port's fixes on (all, or names): where none is reached, still DOS's run")
     sub.add_parser('port-dgroup')
     p = sub.add_parser('port-chargen'); p.add_argument('out'); p.add_argument('--timeout', type=int, default=300)
+    p = sub.add_parser('port-switch'); p.add_argument('out'); p.add_argument('--timeout', type=int, default=300)
     p = sub.add_parser('savage-screens'); p.add_argument('out'); p.add_argument('--session', default='_chargen')
     p.add_argument('--timeout', type=int, default=600)
     p = sub.add_parser('compare'); p.add_argument('a'); p.add_argument('b')
@@ -643,6 +693,8 @@ def main():
         return port_dgroup()
     if a.cmd == 'port-chargen':
         return port_chargen(a.out, a.timeout)
+    if a.cmd == 'port-switch':
+        return port_switch(a.out, a.timeout)
     if a.cmd == 'savage-screens':
         return savage_screens(a.out, a.session, a.timeout)
     if a.cmd == 'compare':

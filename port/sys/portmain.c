@@ -105,13 +105,17 @@ static char next_args[8][128];
 static char *next_argv[9];
 static int session_only_game;          /* --dos-replay, --record: GAME.EXE alone */
 static int exit_on_exec;               /* --exit-on-exec: an exec ends the run (tests) */
+static int exec_limit, exec_count;     /* --exec-limit N: the Nth exec ends the run (tests) */
 void kbd_set_feed(const char *script); /* port/sys/kbd.c: KEYFEED's mode bios (GAME's KBD_GetKey) */
 void s_set_feed(const char *script);   /* port/savage/srun.c: its mode dos (SAVAGE's kbhit, getch) */
 void s_set_dump(const char *path);     /* port/savage/srun.c: the screen at each fed key */
 
-/* Each program starts with its data as DOS loads it: its BSS zeroed (C0's start-up), and the data
- * of the library both programs link (music.c, LZC.C, HEAP.C, and the port's C of its assembly) as
- * it was before the first program ran. 0 keeps that data at the start, 1 gives it back at an exec.
+/* Each program starts with its data as DOS loads it, as it was before the first program ran:
+ * GAME.EXE's whole DGROUP (port/game/rpport.c's se_dg_keep, over the replay dumps' table: its
+ * initialised data, its BSS and the shared library's), SAVAGE.EXE's own variables (skeep.c, from
+ * port/tools/gen_savage.py), both BSS blocks zeroed (C0's start-up), the shared library's module
+ * data (music.c, LZC.C, HEAP.C) and the port's C of its assembly (ems.c, pit.c, dosfile.c).
+ * 0 keeps that data at the start, 1 gives it back at an exec.
  * What stands for the machine stays as the program before left it: the EMM's pages, the interrupt
  * vectors, the AdLib chip, the files (DOS closes a program's files: SAVAGE.EXE closes its own). */
 extern uint8_t se_bss[], s_bss[];
@@ -123,8 +127,13 @@ void ems_program_reset(void);
 void pit_program_reset(void);
 void dosfile_program_reset(void);
 
+void se_dg_keep(int restore);          /* port/game/rpport.c: GAME.EXE's DGROUP (its whole table) */
+void s_program_data(int restore);      /* port/savage/skeep.c: SAVAGE.EXE's own variables */
+
 static void program_data(int restore)
 {
+	se_dg_keep(restore);
+	s_program_data(restore);
 	music_program_data(restore);
 	lzc_program_data(restore);
 	heap_program_data(restore);
@@ -161,20 +170,31 @@ static void on_exec(const char *path, int argc, const char *const *argv)
 		plat_log("the game asked to run %s, which the port does not have: it fails as in DOS", path);
 		return;
 	}
+	if (exec_limit && ++exec_count >= exec_limit) {
+		plat_log("exec %d: %s, the run ends (--exec-limit)", exec_count, prog == PROG_GAME ? "GAME.EXE" : "SAVAGE.EXE");
+		port_exit(0);
+	}
 	if (session_only_game || exit_on_exec) {
 		plat_log("the game asked to run %s: a recording or a replay ends there", path);
 		port_exit(0);
 	}
 	/* argv: execl's arg0 or execv's argv[0] (the caller's name: DOS gives the program its own
 	 * path as argv[0] anyway), then the arguments */
-	snprintf(next_args[0], sizeof next_args[0], "%s", prog == PROG_GAME ? "GAME.EXE" : "SAVAGE.EXE");
-	next_argv[0] = next_args[0];
-	for (i = 1; i < argc && i < 8 && argv[i]; i++) {
-		snprintf(next_args[i], sizeof next_args[i], "%s", argv[i]);
-		next_argv[i] = next_args[i];
+	{
+		/* through a copy: SAVAGE.EXE's execv passes its own argv, which is next_argv */
+		static char tmp[8][128];
+		int n = 1;
+		for (i = 1; i < argc && i < 8 && argv[i]; i++, n++)
+			snprintf(tmp[i], sizeof tmp[i], "%s", argv[i]);
+		snprintf(next_args[0], sizeof next_args[0], "%s", prog == PROG_GAME ? "GAME.EXE" : "SAVAGE.EXE");
+		next_argv[0] = next_args[0];
+		for (i = 1; i < n; i++) {
+			memcpy(next_args[i], tmp[i], sizeof next_args[i]);
+			next_argv[i] = next_args[i];
+		}
+		next_argc = n;
+		next_argv[next_argc] = 0;
 	}
-	next_argc = i;
-	next_argv[next_argc] = 0;
 	next_prog = prog;
 	longjmp(prog_jmp, 1);
 }
@@ -330,6 +350,7 @@ static void usage(void)
 		"  --feed SCRIPT       keys typed at GAME.EXE's polls, KEYFEED's mode bios: \"GAP:AX ...\" (tests)\n"
 		"  --feed-dos SCRIPT   keys typed at SAVAGE.EXE's polls, its mode dos: \"GAP:BYTE ...\" (tests)\n"
 		"  --exit-on-exec      end the run where one program would run the other (tests)\n"
+		"  --exec-limit N      end the run at the Nth time one program runs the other (tests)\n"
 		"  --dump-screens FILE the screen and DAC at each key of --feed-dos, appended to FILE (tests)\n"
 		"  --game-args ARGS    the first program's command line (GAME.EXE's in tests: a recording's;\n"
 		"                      N, no music card; SAVAGE.EXE's: X, no introduction)\n"
@@ -388,6 +409,7 @@ int main(int argc, char **argv)
 		else if (!strcmp(a, "--feed")) kbd_set_feed(ARG);
 		else if (!strcmp(a, "--feed-dos")) s_set_feed(ARG);
 		else if (!strcmp(a, "--exit-on-exec")) exit_on_exec = 1;
+		else if (!strcmp(a, "--exec-limit")) exec_limit = atoi(ARG);
 		else if (!strcmp(a, "--dump-screens")) s_set_dump(ARG);
 		else if (!strcmp(a, "--date")) {
 			const char *d = ARG;
@@ -513,7 +535,14 @@ int main(int argc, char **argv)
 	 * loads 2CC50h bytes less (both EXE headers: load image 11E70h against 3EAC0h, no extra
 	 * paragraphs, the stack at the image's end), so 2CC50h more is free: 87080h */
 	dos_farcore_cap = next_prog == PROG_GAME ? 0x5A430 : 0x87080;
-	plat_log("running %s", next_argv[0]);
+	{
+		char line[600];
+		int k;
+		snprintf(line, sizeof line, "running %s", next_argv[0]);
+		for (k = 1; k < next_argc; k++)
+			snprintf(line + strlen(line), sizeof line - strlen(line), " %s", next_argv[k]);
+		plat_log("%s", line);
+	}
 	if (next_prog == PROG_GAME)
 		port_exit(game_main(next_argc, next_argv));
 	port_exit(S_main(next_argc, next_argv));

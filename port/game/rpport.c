@@ -480,3 +480,67 @@ const uint8_t *se_rp_dgroup(void)
 	}
 	return dg_img;
 }
+
+/* GAME.EXE's DGROUP as DOS loads it, for a run of GAME.EXE after another program in the same
+ * process (port/sys/portmain.c's program_data): every entry of the table above, each object as
+ * the host keeps it, kept before the first program runs (0) and given back at an exec (1). The
+ * literals the game writes into get their text back; the random generator its state (main
+ * seeds it anew anyway) */
+void osi_rand_state(uint16_t *lo, uint16_t *hi);
+void osi_rand_set_state(uint16_t lo, uint16_t hi);
+
+static size_t dg_keep_size(const struct dg_ent *e, const void **from)
+{
+	switch (e->kind) {
+	case K_BYTES:
+		*from = e->p;
+		return e->p ? e->len : 0;
+	case K_FAR: case K_NEAR: case K_CODE: case K_HGR:
+		*from = e->p;
+		return e->p ? sizeof(void *) : 0;
+	case K_SBYTES: case K_SNEAR: case K_SFAR:
+		*from = e->ref ? e->ref->p : 0;
+		return e->ref && e->ref->p ? e->ref->n : 0;
+	}
+	*from = 0;
+	return 0;
+}
+
+void se_dg_keep(int restore)
+{
+	static uint8_t *saved;
+	static uint16_t rlo, rhi;
+	size_t total = 0, at = 0, n;
+	const void *from;
+	unsigned i, j;
+
+	for (i = 0; i < se_dg_nents; i++)
+		total += dg_keep_size(&se_dg_ents[i], &from);
+	if (!restore) {
+		free(saved);
+		saved = malloc(total ? total : 1);
+		if (!saved)
+			return;
+		for (i = 0; i < se_dg_nents; i++)
+			if ((n = dg_keep_size(&se_dg_ents[i], &from)) != 0) {
+				memcpy(saved + at, from, n);
+				at += n;
+			}
+		osi_rand_state(&rlo, &rhi);
+		return;
+	}
+	if (!saved)
+		return;
+	for (i = 0; i < se_dg_nents; i++)
+		if ((n = dg_keep_size(&se_dg_ents[i], &from)) != 0) {
+			memcpy((void *)from, saved + at, n);
+			at += n;
+		}
+	osi_rand_set_state(rlo, rhi);
+	for (i = 0; i < dg_nwstr; i++)
+		for (j = 0; se_dg_wstrs[j].init; j++)
+			if (se_dg_wstrs[j].off == dg_wstr[i].off) {
+				memcpy(dg_wstr[i].buf, se_dg_wstrs[j].init, dg_wstr[i].n);
+				break;
+			}
+}

@@ -4,6 +4,7 @@
 #include "osi.h"
 #include "plat.h"
 #include "../gfx/vgadac.h"
+#include "../gfx/mcga.h"
 
 #include <errno.h>
 #include <stdarg.h>
@@ -205,6 +206,18 @@ static void int10(union REGS *r, struct SREGS *s)
 {
 	unsigned i;
 
+	if (r->h.ah == 0) {
+		/* set the video mode (SAVAGE.EXE's VID_setMode): mode 13h clears the screen (unless AL's
+		 * bit 7 asks to keep it) and loads the BIOS's palette, as the VGA BIOS does; the text
+		 * modes leave the arena's A000 and the DAC to the next graphics mode */
+		if ((r->h.al & 0x7f) == 0x13) {
+			if (!(r->h.al & 0x80))
+				memset(dos_mk_fp(0xA000, 0), 0, 0x10000);
+			mcga_bios_palette();
+			plat_video_dirty();
+		}
+		return;
+	}
 	switch (r->x.ax) {
 	case 0x1010:   /* set one DAC register BX to DH, CH, CL */
 		vga_dac_write_index((uint8_t)r->x.bx);
@@ -375,6 +388,10 @@ int dos_execl_list(int n, const char *const *args)
 
 	while (argc + 1 < n && args[argc + 1])
 		argc++;
+	/* every exec goes to the handler (portmain.c's on_exec), which runs the program asked for
+	 * (it jumps back to main, or ends the run) and returns only for a program the port does not
+	 * have: SAVAGE.EXE runs GAME.EXE, which runs SAVAGE.EXE again at the end, all in one process.
+	 * Such a call fails as in DOS, and the game's retries then wait for the user (logged once) */
 	if (exec_calls++ == 0) {
 		char line[512];
 		int i;
@@ -388,9 +405,10 @@ int dos_execl_list(int n, const char *const *args)
 		l = strlen(line);
 		snprintf(line + l, sizeof line - l, ")%s", exec_handler ? "" : ": cannot run DOS programs, failing as DOS would");
 		plat_log("%s", line);
-		if (exec_handler)
-			exec_handler(args[0], argc, args + 1);
-	} else {
+	}
+	if (exec_handler)
+		exec_handler(args[0], argc, args + 1);
+	if (exec_calls > 1) {
 		/* the game retries forever: wait for the user to end it (a replay ends at its last
 		 * input) */
 		plat_pump();
