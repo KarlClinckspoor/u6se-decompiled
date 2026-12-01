@@ -257,6 +257,19 @@ extern union tHandler D_ED10;/*GrDriver*/
 #define SelectionY D_B66C
 #define GrDriver D_ED10
 
+/*an object that can not be taken or put in a container: a weight of 255 (tenths of stones). The
+  original tests the total (a stack's, a container's with its contents), so a stack that comes
+  to exactly 255 (51 of a 5-tenths type, 2,550 of a per-10 type) is immovable; fix (SE-005), as
+  Ultima VI's CR-014: the type's own weight*/
+#ifndef __TURBOC__
+#define WEIGHT_IMMOVABLE(weight, objTyp) \
+	(SE_FIX(FIX_WEIGHT_255) ? TypeWeight[objTyp] == 0xff : (weight) == 0xff)
+#define WEIGHT_MOVABLE(weight, objTyp) (!WEIGHT_IMMOVABLE(weight, objTyp))
+#else
+#define WEIGHT_IMMOVABLE(weight, objTyp) weight == 0xff
+#define WEIGHT_MOVABLE(weight, objTyp) weight != 0xff
+#endif
+
 #include "gr.h"/*the graphic driver's entries*/
 
 #define LOCXYZ 0
@@ -1360,7 +1373,7 @@ void FireSpreadQ1(int16, int16, int16);
 	/*weight 0 (except the types weighed per 10) or 255 means "can not be
 	taken"; a character carries 2 x STR stones (weights are in tenths of
 	stones)*/
-	if((weight == 0 && !IsWeightPer10Type(objTyp)) || weight == 0xff || (SelectionObj < 0x100 && SelectionObj >= 0)) {
+	if((weight == 0 && !IsWeightPer10Type(objTyp)) || WEIGHT_IMMOVABLE(weight, objTyp) || (SelectionObj < 0x100 && SelectionObj >= 0)) {
 		CON_printf(NotPossibleMsg);
 	} else if(strength * 20 < weight + WeightInven + WeightEquip) {
 		CON_printf("\nThe total is too heavy.\n");
@@ -1590,7 +1603,7 @@ void FireSpreadQ1(int16, int16, int16);
 			}
 			target = FindLoc(destX, destY, MapZ);
 			/*pushed onto a container: put it inside*/
-			if(target != -1 && CanPutInContainer(target, SelectionObj) && weight != 0xff) {
+			if(target != -1 && CanPutInContainer(target, SelectionObj) && WEIGHT_MOVABLE(weight, GetType(SelectionObj))) {
 				if(InsertObj(SelectionObj, target, CONTAINED) == -1) {
 					MoveObj(SelectionObj, destX, destY, MapZ);
 					return;

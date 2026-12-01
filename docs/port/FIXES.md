@@ -20,6 +20,17 @@ Ultima VI's port (u6-decompiled's docs/port/FIXES.md).
 
 | `ems-release` | SE-002 | GAME.EXE started without a character ("You must first create a character") runs SAVAGE.EXE without freeing its memory (`SRC/main.c`; the ending's exec, Cutscene5, does `MEM_shutdown(8)`). Its EMS handle keeps every page, so SAVAGE.EXE's character creation and the GAME.EXE after it say "No EMS found; no music possible" and play without music. DOS and DOSBox-X do the same. | The memory is freed before SAVAGE.EXE runs, as at the ending. The character creation and the game after it have their music. |
 
+| `explosive-fuse` | SE-003 (U6 CR-004) | A lit grenade (type 8Ah) or an activated device (F1h) starts a 3-minute fuse on its object number (`KegObject`). If the explosive is gone before the fuse runs out (blown up early, moved apart, left on another level), the fuse blows up whatever object then holds that number (`SRC/gameloop.c`). | The fuse only blows up a lit grenade or a device. |
+| `inventory-scroll` | SE-004 (U6 CR-002) | The inventory's scroll can go past the items shown (an item readied or unreadied while a bag is open changes the count). The skip loop then reads object -1's status, a byte before the table, and loops for ever if that byte reads "readied" (`SRC/status.c`). Savage Empire's loop counts every slot that is not readied, where Ultima VI's counted only carried ones, so whether it hangs depends on that byte: not yet seen in a session. | The loop stops at the end of the list. |
+| `weight-255` | SE-005 (U6 CR-014) | "Can not be taken" and "can not go in a container" test the total weight against 255 (tenths of stones): a stack or a full container that comes to exactly 255 counts as immovable (`SRC/objcmd.c`: Get, and pushing onto a container). | Only a type whose own weight is 255 is immovable. |
+| `dismiss-active` | SE-006 (U6 CR-017) | Dismissing a companion during combat leaves the index of the member whose turn it is (`Active`) where it was: it then points at the next member, or past the party (`SRC/talkdr.c`, LeaveParty). | The member whose turn it is keeps it. |
+
+Ultima VI's other faults were checked against Savage Empire's code:
+- **Fixed by Origin in Savage Empire:** CR-005, the healer's body (SE searches the healer's own inventory).
+- **Not in Savage Empire's code:** CR-022, drop-stack (SE's Drop does not take from the first stack of a type).
+- **Things Savage Empire does not have:** the vortex cube, fountains, shrines, the lens, the Seance, spells, the wrapping world map.
+- **Still to look at:** CR-013 (a bow without ammunition), CR-007 (a full object table) and CR-019 (the region cache).
+
 ### SE-001 in detail
 
 - **The ending:** GAME.EXE's last cut scene (`SRC/objcmd.c`, Cutscene5) runs SAVAGE.EXE with `LA`

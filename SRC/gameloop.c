@@ -806,6 +806,15 @@ time-dependent state) and process everything that depends on it*/
 		KegFuse -= minutes;
 	} else if(KegFuse) {
 		KegFuse = 0;
+#ifndef __TURBOC__
+		/*fix (SE-003), as Ultima VI's CR-004: only if the slot still holds a lit grenade (8Ah) or
+		  an activated device (F1h); the explosive gone before its fuse ran out (thrown and blown
+		  up, picked apart, left on another level) freed or changed the slot, and the original
+		  blew up whatever took it*/
+		if(SE_FIX(FIX_EXPLOSIVE_FUSE) && GetType(KegObject) != 0x8a && GetType(KegObject) != 0xf1)
+			;
+		else
+#endif
 		Detonate(KegObject);
 	}
 	/*possible eruption*/

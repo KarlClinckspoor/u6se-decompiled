@@ -498,6 +498,14 @@ extern union tHandler D_ED10;/*GrDriver: entry point of the graphic driver (ofs 
 		InvenScroll -= 4;
 	/*skip the scrolled-out objects*/
 	while(InvenScroll > slot) {
+#ifndef __TURBOC__
+		/*fix (SE-004), as Ultima VI's CR-002: stop at the end of the list (item -1). The scroll
+		  can go past the items shown (an item readied or unreadied while a bag is open changes
+		  the count); the original then goes on with object -1's status, a byte before the
+		  table, and loops for ever when it reads "readied"*/
+		if(item < 0 && SE_FIX(FIX_INVENTORY_SCROLL))
+			break;
+#endif
 		if(GetCoordUse(item) != 0x18 || GetCoordUse(item) == 8)
 			slot ++;
 		item = NextInv();

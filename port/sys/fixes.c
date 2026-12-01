@@ -5,5 +5,9 @@
 const RtFlag rt_flags[FLAG_COUNT] = {
 	{"tristia-ending", "SE-001", "choosing Tristia over Aiela gives Tristia's ending (Aiela's always came)"},
 	{"ems-release", "SE-002", "music after creating a character from the game (its expanded memory was never freed)"},
+	{"explosive-fuse", "SE-003", "a grenade's or device's fuse blows up only the explosive (not what took its place)"},
+	{"inventory-scroll", "SE-004", "scrolling an inventory stops at the end of its items (past it, it could hang)"},
+	{"weight-255", "SE-005", "only an immovable type weighs \"too much\", not a stack that comes to 255"},
+	{"dismiss-active", "SE-006", "dismissing a companion in combat keeps the turn with the right member"},
 };
 const int rt_fix_count = FIX_COUNT, rt_flag_count = FLAG_COUNT;
