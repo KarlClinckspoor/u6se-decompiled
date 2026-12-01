@@ -18,6 +18,41 @@
 static int pending = -1;   /* the scan code of an extended key, for the next getch */
 static uint16_t ahead;     /* a word taken by kbhit, for getch */
 
+/* --feed-dos SCRIPT (tests): KEYFEED.COM's mode dos (tools/se/keyfeed.py) in the port. SCRIPT is
+ * "GAP:BYTE ..." (decimal, hex), keyfeed.parse_keys(..., 'dos')'s entries. kbhit says "a key"
+ * once it has been asked GAP times since the last key was read (counting the "no"s), getch gives
+ * the byte at once; a key without ASCII is two entries, 0 then the scan code. So the port is
+ * typed at the polls DOS was, whatever the host's speed. With the script used up, the keyboard is
+ * the host's (KEYFEED says "no key" for ever then: a test ends before). */
+static struct { uint16_t gap; uint8_t b; } *feed;
+static int feed_n, feed_i, feed_cnt;
+
+void s_set_feed(const char *script)
+{
+	const char *p = script;
+	int cap = 0;
+
+	while (p && *p) {
+		char *e;
+		unsigned long g, b;
+		while (*p == ' ')
+			p++;
+		if (!*p)
+			break;
+		g = strtoul(p, &e, 10);
+		if (*e != ':')
+			break;
+		b = strtoul(e + 1, &e, 16);
+		if (feed_n == cap) {
+			cap = cap ? cap * 2 : 64;
+			feed = realloc(feed, (size_t)cap * sizeof *feed);
+		}
+		feed[feed_n].gap = (uint16_t)g;
+		feed[feed_n++].b = (uint8_t)b;
+		p = e;
+	}
+}
+
 static uint16_t take_key(void)
 {
 	return plat_key_available() ? plat_key_get() : 0;
@@ -26,6 +61,12 @@ static uint16_t take_key(void)
 int kbhit(void)
 {
 	plat_pump();
+	if (feed_i < feed_n) {
+		if (feed_cnt >= feed[feed_i].gap)
+			return -1;
+		feed_cnt++;
+		return 0;
+	}
 	if (pending >= 0 || ahead) {
 		osi_poll_idle(1);
 		return -1;
@@ -40,6 +81,11 @@ int getch(void)
 	uint16_t w;
 	uint8_t al;
 
+	if (feed_i < feed_n) {
+		plat_pump();
+		feed_cnt = 0;
+		return feed[feed_i++].b;
+	}
 	if (pending >= 0) {
 		w = (uint16_t)pending;
 		pending = -1;

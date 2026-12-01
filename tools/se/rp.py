@@ -376,6 +376,63 @@ def port_dgroup():
     return 0
 
 
+def run_port(exe, a, timeout):
+    """the port headless (SDL's dummy drivers) with arguments a (paths that exist are given in
+    WSL's form when the port runs there); the CompletedProcess"""
+    if on_wsl_side():
+        line = 'SDL_VIDEODRIVER=dummy SDL_AUDIODRIVER=dummy timeout %d %s %s' % (
+            timeout, exe, ' '.join("'%s'" % (wsl_path(x) if os.path.exists(x) else x) for x in a))
+        return subprocess.run(['wsl', '-e', 'bash', '-lc', line], capture_output=True, text=True, errors='replace')
+    try:
+        return subprocess.run([exe] + a, capture_output=True, text=True, errors='replace', timeout=timeout,
+                              env=dict(os.environ, SDL_VIDEODRIVER='dummy', SDL_AUDIODRIVER='dummy'))
+    except subprocess.TimeoutExpired:
+        sys.exit('rp: the port did not finish within %d s' % timeout)
+
+
+def port_chargen(out, timeout=300):
+    """SAVAGE.EXE's character creation in the port, as chargen() runs it in DOS: SAVAGE.EXE X from
+    the game folder's saved game, [_chargen]'s date, time and keys (--date; --feed-dos: KEYFEED's
+    mode dos at SAVAGE.EXE's own kbhit polls), ended where it runs GAME.EXE (--exit-on-exec). Its
+    OBJLIST must be the DOS run's (build/dos/stage), byte for byte."""
+    s = session('_chargen', private=True)
+    exe = port_build()
+    dos = os.path.join(chargen(), 'SAVEGAME', 'OBJLIST')
+    out = os.path.abspath(out)
+    home = os.path.join(out, 'home')
+    shutil.rmtree(home, ignore_errors=True)
+    os.makedirs(home)
+    sg = [n for n in os.listdir(gamedata()) if n.upper() == 'SAVEGAME']
+    if sg:
+        shutil.copytree(os.path.join(gamedata(), sg[0]), os.path.join(home, 'SAVEGAME'))
+    feed = ' '.join('%d:%x' % (g, v) for g, v in keyfeed.parse_keys(s['keys'], s.get('gap', 30)))
+    a = ['--data', gamedata(), '--home', home, '--hidden', '--game-args', 'X', '--date',
+         '%s %s' % (s['date'], s['time']), '--feed-dos', feed, '--exit-on-exec']
+    print('rp: character creation in the port: SAVAGE.EXE X, %d keys from [_chargen] (%s)'
+          % (len(s['keys'].split()), exe))
+    t0 = time.time()
+    r = run_port(exe, a, timeout)
+    open(os.path.join(out, 'port.log'), 'w').write(r.stdout + r.stderr)
+    log = r.stdout + r.stderr
+    plog = os.path.join(home, 'seport.log')
+    if os.path.exists(plog):
+        log += open(plog, errors='replace').read()
+    if 'execl("GAME.EXE"' not in log:
+        print(log[-2000:])
+        print('rp: FAIL: SAVAGE.EXE never ran GAME.EXE in the port (exit %d after %.0f s)' % (r.returncode, time.time() - t0))
+        return 1
+    made = os.path.join(home, 'SAVEGAME', 'OBJLIST')
+    a_, b_ = open(made, 'rb').read(), open(dos, 'rb').read()
+    print('rp: the port made OBJLIST sha1 %s in %.0f s' % (sha1(made), time.time() - t0))
+    if a_ != b_:
+        diff = [i for i in range(min(len(a_), len(b_))) if a_[i] != b_[i]]
+        print('rp: FAIL: OBJLIST differs from DOS\'s (%d bytes, sizes %d/%d; first at %s)'
+              % (len(diff), len(a_), len(b_), ', '.join('%04Xh' % i for i in diff[:8])))
+        return 1
+    print('rp: port chargen matches DOS: identical')
+    return 0
+
+
 def port_replay(rec, out, timeout=1800, stage=None):
     """replays REC (a RECORD.OUT of the replay DOS build) in the port (--dos-replay), from the
     character [_chargen] makes: a fresh home folder with its saved game, the game folder as
@@ -400,16 +457,7 @@ def port_replay(rec, out, timeout=1800, stage=None):
         a += ['--game-args', rec_args(rec)]       # GAME.EXE's command line, the recording's
     print('rp: replaying %s in the port (%s)' % (rec, exe))
     t0 = time.time()
-    if on_wsl_side():
-        line = 'SDL_VIDEODRIVER=dummy SDL_AUDIODRIVER=dummy timeout %d %s %s' % (
-            timeout, exe, ' '.join("'%s'" % wsl_path(x) if os.path.exists(x) else x for x in a))
-        r = subprocess.run(['wsl', '-e', 'bash', '-lc', line], capture_output=True, text=True, errors='replace')
-    else:
-        try:
-            r = subprocess.run([exe] + a, capture_output=True, text=True, errors='replace', timeout=timeout,
-                               env=dict(os.environ, SDL_VIDEODRIVER='dummy', SDL_AUDIODRIVER='dummy'))
-        except subprocess.TimeoutExpired:
-            sys.exit('rp: the port did not finish within %d s' % timeout)
+    r = run_port(exe, a, timeout)
     open(os.path.join(out, 'port.log'), 'w').write(r.stdout + r.stderr)
     names = {n.upper(): n for n in os.listdir(home)}
     if 'STATE.OUT' in names:
@@ -467,6 +515,7 @@ def main():
     p = sub.add_parser('replay'); p.add_argument('rec'); p.add_argument('out'); p.add_argument('--timeout', type=int, default=600)
     p = sub.add_parser('port'); p.add_argument('rec'); p.add_argument('out'); p.add_argument('--timeout', type=int, default=1800)
     sub.add_parser('port-dgroup')
+    p = sub.add_parser('port-chargen'); p.add_argument('out'); p.add_argument('--timeout', type=int, default=300)
     p = sub.add_parser('compare'); p.add_argument('a'); p.add_argument('b')
     p = sub.add_parser('show'); p.add_argument('state'); p.add_argument('pngdir', nargs='?')
     p = sub.add_parser('log'); p.add_argument('rec')
@@ -494,6 +543,8 @@ def main():
         return port_check(a.rec, a.out, a.timeout)
     if a.cmd == 'port-dgroup':
         return port_dgroup()
+    if a.cmd == 'port-chargen':
+        return port_chargen(a.out, a.timeout)
     if a.cmd == 'compare':
         return exhume('compare', a.a, a.b, '--same-build')
     if a.cmd == 'show':

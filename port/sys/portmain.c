@@ -100,6 +100,9 @@ static int next_argc;
 static char next_args[8][128];
 static char *next_argv[9];
 static int session_only_game;          /* --dos-replay, --record: GAME.EXE alone */
+static int exit_on_exec;               /* --exit-on-exec: an exec ends the run (tests) */
+void kbd_set_feed(const char *script); /* port/sys/kbd.c: KEYFEED's mode bios (GAME's KBD_GetKey) */
+void s_set_feed(const char *script);   /* port/savage/srun.c: its mode dos (SAVAGE's kbhit, getch) */
 
 /* Each program starts with its data as DOS loads it: its BSS zeroed (C0's start-up), and the data
  * of the library both programs link (music.c, LZC.C, HEAP.C, and the port's C of its assembly) as
@@ -153,7 +156,7 @@ static void on_exec(const char *path, int argc, const char *const *argv)
 		plat_log("the game asked to run %s, which the port does not have: it fails as in DOS", path);
 		return;
 	}
-	if (session_only_game) {
+	if (session_only_game || exit_on_exec) {
 		plat_log("the game asked to run %s: a recording or a replay ends there", path);
 		port_exit(0);
 	}
@@ -286,6 +289,9 @@ static void usage(void)
 		"  --keys SCRIPT       type keys at given times (tests): \"1500:up 2000:a\"\n"
 		"  --cpuspeed N        CpuSpeed, the delay loop's calibration (tests: DOS's under DOSBox-X)\n"
 		"  --game              start with GAME.EXE (a saved game with a character), not SAVAGE.EXE\n"
+		"  --feed SCRIPT       keys typed at GAME.EXE's polls, KEYFEED's mode bios: \"GAP:AX ...\" (tests)\n"
+		"  --feed-dos SCRIPT   keys typed at SAVAGE.EXE's polls, its mode dos: \"GAP:BYTE ...\" (tests)\n"
+		"  --exit-on-exec      end the run where one program would run the other (tests)\n"
 		"  --game-args ARGS    the first program's command line (GAME.EXE's in tests: a recording's;\n"
 		"                      N, no music card; SAVAGE.EXE's: X, no introduction)\n"
 		"  --date DATE         a fixed clock, \"YYYY-MM-DD[ HH:MM[:SS[.hh]]]\" (time 12:00 if left out);\n"
@@ -326,6 +332,9 @@ int main(int argc, char **argv)
 		else if (!strcmp(a, "--run-ms")) run_ms = (uint32_t)atol(ARG);
 		else if (!strcmp(a, "--game-args")) game_args = ARG;
 		else if (!strcmp(a, "--game")) start_game = 1;
+		else if (!strcmp(a, "--feed")) kbd_set_feed(ARG);
+		else if (!strcmp(a, "--feed-dos")) s_set_feed(ARG);
+		else if (!strcmp(a, "--exit-on-exec")) exit_on_exec = 1;
 		else if (!strcmp(a, "--date")) {
 			const char *d = ARG;
 			if (dos_set_fixed_clock(d) != 0) { fprintf(stderr, "--date: not a date: %s\n", d); return 2; }

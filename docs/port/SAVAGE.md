@@ -53,8 +53,13 @@ vectors and the AdLib chip.
 
 ## Checked
 
-With `--date 1990-01-01` (KEYFEED.COM's clock) and `rp.py chargen`'s keys, the port's character
-creation writes the OBJLIST of the DOS run, byte for byte (`objlist_sha1` in
+`python tools/se/rp.py port-chargen OUT` runs the port's character creation as `rp.py chargen`
+runs DOS's:
+- `[_chargen]`'s date and time (`--date`);
+- its keys typed at SAVAGE.EXE's own kbhit polls (`--feed-dos`, KEYFEED.COM's mode dos);
+- ended where SAVAGE.EXE runs GAME.EXE (`--exit-on-exec`).
+
+The OBJLIST it writes is the DOS run's, byte for byte (`objlist_sha1` in
 `tests/replay/sessions.toml`). The DOS gates are unchanged: `SAVAGE.EXE` and `GAME.EXE` are both
 identical to the originals.
 

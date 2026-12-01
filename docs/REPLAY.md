@@ -25,6 +25,7 @@ From the repository's root, in Git Bash on Windows or on Linux:
 | `python tools/se/rp.py log REC` | what a recording holds |
 | `python tools/se/rp.py port REC OUT` | replay a DOS recording in the native port and compare the two: dumps and saved games |
 | `python tools/se/rp.py port-dgroup` | regenerate the port's DGROUP table and its masks from a port build (`port/tools/gen_dgroup.py`) |
+| `python tools/se/rp.py port-chargen OUT` | SAVAGE.EXE's character creation in the port, as `chargen` runs it in DOS (the same date, time and keys, typed at SAVAGE.EXE's own polls); its OBJLIST must be DOS's, byte for byte |
 
 `record` and `check` take `--args ARGS`, GAME.EXE's command line (a session's `args`; `N`: no
 music card), kept beside the recording in `args.txt` for its replays, the port's too.
