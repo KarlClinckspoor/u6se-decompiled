@@ -5,8 +5,8 @@
  * model; the modules each defined the macros they used, the same ones, gathered here.
  *
  * Under Turbo C each macro is the original tokens (the modules' own definitions, which the gate
- * proves unchanged). The native port's driver is C (port/gfx/mcga.c, Ultima VI's U6MCGA.DRV in C,
- * for Savage Empire's driver), called directly; se_gr_entry keeps the entry number DOS keeps in
+ * proves unchanged). The native port's driver is C (port/gfx/mcga.c, Savage Empire's VGA driver, system.lzc
+ * entry 0, in C; port/tests/mcga_diff.py checks it against the original), called directly; se_gr_entry keeps the entry number DOS keeps in
  * D_ED10's offset word, for the replay dumps.
  */
 #ifndef __GR_H__

@@ -1,10 +1,18 @@
-/* replaces U6MCGA.DRV: the MCGA (VGA 320x200x256) graphics driver (mcga.h).
+/* replaces Savage Empire's VGA graphics driver (entry 0 of SYSTEM.LZC, 13512 bytes once
+ * unpacked): the MCGA (VGA 320x200x256) driver (mcga.h).
+ *
+ * Savage Empire's driver is Ultima VI's U6MCGA.DRV (whose C this file started from, see
+ * u6-decompiled's docs/port/MCGA_DRIVER.md) with a few changes: the tile loader asks for
+ * disk 64h (DISK_confirm) where U6's asks for 5, GR_INIT_MEMORY asks for disk 65h after the
+ * map tiles and loads no ANIMMASK.VGA, GR_ANIMATE_TILES (3Fh) is a plain RETF, and
+ * GR_FADE_TO_SCREEN (48h) takes a destination x, y; the code from 2249h on is shifted (and
+ * some PUSH BP/MOV BP,SP and NOPs dropped), so the tables after it are at other offsets.
  *
  * Written as a close transcription of the original's code: the comments give the
- * original's offsets, the driver's variables live in drv[] at their DOS offsets (so that
- * tables indexed with out-of-range arguments read what DOS would read), registers that
- * wrap are uint16_t, and every memory access goes through segment:offset with a 16-bit
- * offset. See docs/port/MCGA_DRIVER.md.
+ * original's offsets (in SE's image), the driver's variables live in drv[] at their DOS
+ * offsets (so that tables indexed with out-of-range arguments read what DOS would read),
+ * registers that wrap are uint16_t, and every memory access goes through segment:offset
+ * with a 16-bit offset. port/tests/mcga_diff.py compares it with the original.
  */
 #include "mcga.h"
 #include "vgadac.h"
@@ -37,19 +45,16 @@ enum {
 	O_N_OBJTILES = 0x2215,
 	O_N_TILEINDX = 0x2222,
 	O_N_MASKTYPE = 0x222F,
-	O_N_ANIMMASK = 0x223C,
-	O_SPRSEG     = 0x26C0,   /* word[16]: sprite slot segments (256 bytes each) */
-	O_PIVX       = 0x26E0,   /* word: pivot x * 8 (GRDRV_33) */
-	O_PIVY       = 0x26E2,
-	O_SIN        = 0x26E4,   /* signed byte[128]: 64 * sin(2 pi i / 128) */
-	O_LFSR       = 0x28F0,   /* word[]: LFSR taps by bit count - 2 (GRDRV_48) */
+	O_N_ANIMMASK = 0x223C,   /* (still in the image; SE's GR_INIT_MEMORY does not load it) */
+	O_SPRSEG     = 0x26A0,   /* word[16]: sprite slot segments (256 bytes each) */
+	O_PIVX       = 0x26C0,   /* word: pivot x * 8 (GRDRV_33) */
+	O_PIVY       = 0x26C2,
+	O_SIN        = 0x26C4,   /* signed byte[128]: 64 * sin(2 pi i / 128) */
+	O_LFSR       = 0x28D0,   /* word[]: LFSR taps by bit count - 2 (GRDRV_48) */
+	O_FADEOFS    = 0x2952,   /* word: GRDRV_48's destination - source offset on the screen */
 	O_COLOR      = 0x2A70,   /* word: color in both bytes (GRDRV_06) */
-	O_ANIMSRC    = 0x2C00,   /* word[32]: tile * 2 (GRDRV_3F) */
-	O_ANIMDST    = 0x2C40,   /* word[32]: tile * 2 */
-	O_ANIMMSK    = 0x2C80,   /* word[32]: offset in ANIMMASK.VGA */
-	O_ANIMMASK   = 0x2CC0,   /* word: segment of ANIMMASK.VGA (= O_PAGES_END) */
-	O_CODEX      = 0x2D70,   /* word[8]: start angles of GRDRV_4E */
-	O_PTRTMP     = 0x2F64    /* byte[0x140]: GRDRV_30 clipped run */
+	O_CODEX      = 0x2C50,   /* word[8]: start angles of GRDRV_4E */
+	O_PTRTMP     = 0x2E44    /* byte[0x140]: GRDRV_30 clipped run */
 };
 
 static uint8_t cs8(uint16_t o) { return drv[o]; }
@@ -166,7 +171,7 @@ static int16_t cb_close(int16_t h) { return ((McgaCloseFn *)(void (*)(void))info
 
 /* ---- The initial image ---- */
 
-/* the data of the unpacked U6MCGA.DRV outside its code (the rest of the image is 0) */
+/* the data of the unpacked driver outside its code (the rest of the image is 0) */
 static const int8_t init_sin[128] = {
 	0, 3, 6, 9, 12, 16, 19, 22, 24, 27, 30, 33, 36, 38, 41, 43,
 	45, 47, 49, 51, 53, 55, 56, 58, 59, 60, 61, 62, 63, 63, 64, 64,
@@ -177,16 +182,12 @@ static const int8_t init_sin[128] = {
 	-64, -64, -64, -63, -63, -62, -61, -60, -59, -58, -56, -55, -53, -51, -49, -47,
 	-45, -43, -41, -38, -36, -33, -30, -27, -24, -22, -19, -16, -12, -9, -6, -3
 };
-/* 28F0: maximal-length Galois taps for 2..16 bits */
+/* 28D0: maximal-length Galois taps for 2..16 bits */
 static const uint16_t init_lfsr[15] = {
 	0x0003, 0x0006, 0x000C, 0x0014, 0x0030, 0x0060, 0x00B8, 0x0110,
 	0x0240, 0x0500, 0x0CA0, 0x1B00, 0x3500, 0x6000, 0xB400
 };
-/* 2C00: the water tile each shore tile 10h..2Fh takes its animated pixels from */
-static const uint8_t init_animsrc[32] = {
-	0x0B, 0x0B, 0x0D, 0x0D, 0x0F, 0x0F, 0x09, 0x09, 0x0D, 0x0F, 0x0B, 0x09, 0x0B, 0x0D, 0x0F, 0x09,
-	0x0D, 0x0F, 0x0F, 0x09, 0x09, 0x0B, 0x0B, 0x0D, 0x09, 0x0B, 0x0F, 0x0D, 0x0D, 0x0F, 0x09, 0x0B
-};
+/* 2C50 */
 static const uint16_t init_codex[8] = { 0x000, 0x03D, 0x081, 0x0BF, 0x104, 0x142, 0x17E, 0x1C3 };
 static const char init_names[] = "maptiles.vga\0objtiles.vga\0tileindx.vga\0masktype.vga\0animmask.vga";
 static const uint8_t init_header[6] = { 0x00, 0x00, 0x40, 0x01, 0xC8, 0x00 };
@@ -215,11 +216,6 @@ static void load_image(void)
 		drv[O_SIN + i] = (uint8_t)init_sin[i];
 	for (i = 0; i < 15; i++)
 		cs16w((uint16_t)(O_LFSR + 2 * i), init_lfsr[i]);
-	for (i = 0; i < 32; i++) {
-		cs16w((uint16_t)(O_ANIMSRC + 2 * i), (uint16_t)(init_animsrc[i] * 2));
-		cs16w((uint16_t)(O_ANIMDST + 2 * i), (uint16_t)((0x10 + i) * 2));
-		cs16w((uint16_t)(O_ANIMMSK + 2 * i), (uint16_t)(i * 0x40));
-	}
 	for (i = 0; i < 8; i++)
 		cs16w((uint16_t)(O_CODEX + 2 * i), init_codex[i]);
 }
@@ -336,7 +332,7 @@ void GRDRV_09(int16_t x, int16_t y)
 	flush();
 }
 
-/* The pointer shape: shapes + dword at shapes + 4 + index * 4 (3316, 347B, 30A4). */
+/* The pointer shape: shapes + dword at shapes + 4 + index * 4 (31F6, 335B, 2F84). */
 static Far shape_of(Far sh, uint16_t index)
 {
 	uint16_t bx = (uint16_t)((uint16_t)(index << 2) + 4);
@@ -349,7 +345,7 @@ static uint16_t scanline(Far sc, uint16_t row)
 	return rd16(sc.s, (uint16_t)(sc.off + (uint16_t)(row << 1)));
 }
 
-/* 0Ch (3316) and 0Fh (347B): the rectangle of the pointer shape at posX,posY clipped
+/* 0Ch (31F6) and 0Fh (335B): the rectangle of the pointer shape at posX,posY clipped
  * to the surface; save copies it from the surface into saveBuf, restore back. saveBuf
  * holds the whole shape rectangle (width * height bytes, row after row). */
 static void ptr_bg(const void *surface, const void *saveBuf, int16_t posX, int16_t posY,
@@ -364,9 +360,9 @@ static void ptr_bg(const void *surface, const void *saveBuf, int16_t posX, int16
 	uint16_t e_u = rd16(sh.s, (uint16_t)(sh.off + 4)), e_d = rd16(sh.s, (uint16_t)(sh.off + 6));
 	uint16_t stride, cw, rows, ox, sx, oy, sy, a, off, bx;
 
-	stride = cw = (uint16_t)(e_r + e_l + 1);       /* 2F44, 2F3E */
-	rows = (uint16_t)(e_d + e_u + 1);               /* 2F3A */
-	ox = sx = (uint16_t)(posX - e_l);               /* 2F3C, 2F2E */
+	stride = cw = (uint16_t)(e_r + e_l + 1);       /* 2E24, 2E1E */
+	rows = (uint16_t)(e_d + e_u + 1);               /* 2E1A */
+	ox = sx = (uint16_t)(posX - e_l);               /* 2E1C, 2E0E */
 	if ((int16_t)ox > (int16_t)sf->right)
 		return;
 	a = (uint16_t)(sf->left - sx);
@@ -374,7 +370,7 @@ static void ptr_bg(const void *surface, const void *saveBuf, int16_t posX, int16
 		cw = (uint16_t)(cw - a);
 		sx = sf->left;
 	}
-	oy = sy = (uint16_t)(posY - e_u);               /* 2F40, 2F42 */
+	oy = sy = (uint16_t)(posY - e_u);               /* 2E20, 2E22 */
 	if ((int16_t)oy > (int16_t)sf->bottom)
 		return;
 	a = (uint16_t)(sf->top - sy);
@@ -421,7 +417,7 @@ void GRDRV_0F(const void *surface, const void *saveBuf, int16_t posX, int16_t po
 	ptr_bg(surface, saveBuf, posX, posY, shapes, shapeIndex, 1);
 }
 
-/* 12h (2ADF): GR_FILL_RECT, corners in any order */
+/* 12h (2AEA): GR_FILL_RECT, corners in any order */
 void GRDRV_12(int16_t x0, int16_t y0, int16_t x1, int16_t y1)
 {
 	uint16_t ax = (uint16_t)x0, bx = (uint16_t)y0, cx = (uint16_t)x1, dx = (uint16_t)y1, t, di, step;
@@ -458,7 +454,7 @@ void GRDRV_12(int16_t x0, int16_t y0, int16_t x1, int16_t y1)
 	flush();
 }
 
-/* 15h (2B8D): GR_SCROLL_RECT_Y: dy < 0 moves the rectangle's content up by -dy lines
+/* 15h (2B96): GR_SCROLL_RECT_Y: dy < 0 moves the rectangle's content up by -dy lines
  * (the last -dy lines keep their pixels); dy >= 0 does nothing */
 void GRDRV_15(int16_t x0, int16_t y0, int16_t x1, int16_t y1, int16_t dy)
 {
@@ -504,7 +500,7 @@ void GRDRV_18(const void *pixmap, int16_t x, int16_t y)
 	flush();
 }
 
-void GRDRV_1B(int16_t a, int16_t b) { (void)a; (void)b; }   /* 35E0: RETF 4 */
+void GRDRV_1B(int16_t a, int16_t b) { (void)a; (void)b; }   /* 34C0: PUSH BP, MOV BP,SP, POP BP, RETF 4 */
 
 /* 1Eh (2A10): GR_PUT_CHAR: 8x8, bit 7 first, textFg for 1 bits, textBg for 0 bits */
 void GRDRV_1E(int16_t ch, int16_t x, int16_t y)
@@ -526,23 +522,23 @@ void GRDRV_1E(int16_t ch, int16_t x, int16_t y)
 	flush();
 }
 
-void GRDRV_21(void) { }                  /* 35E3: RETF */
-void GRDRV_24(void) { }                  /* 2D65: RETF */
-void GRDRV_27(int16_t a) { (void)a; }    /* 2D66: RETF, does not pop its argument */
+void GRDRV_21(void) { }                  /* 34C7: RETF */
+void GRDRV_24(void) { }                  /* 2C4A: RETF */
+void GRDRV_27(int16_t a) { (void)a; }    /* 2C4B: RETF, does not pop its argument */
 
-/* 2Ah (25A2): GR_INIT_MEMORY: loads the map tiles, the tile index and mask types, makes
- * the rest a cache of 2 KB pages for the object tiles, 16 sprite slots and the shore
- * animation masks */
+/* 2Ah (259E): GR_INIT_MEMORY: loads the map tiles, the tile index and mask types, makes
+ * the rest a cache of 2 KB pages for the object tiles, then 80h paragraphs (U6's shore
+ * animation masks: unused here, nothing is loaded there) and 16 sprite slots */
 int16_t GRDRV_2A(uint16_t seg, uint16_t size)
 {
 	uint16_t ax, bx, n, pg, last, i;
-	int16_t r;
 
 	if (size < 0x3000)
 		return 0;
 	info.pDriverMem = dos_mk_fp(seg, 0);   /* CS:0074 = seg (offset 0) */
 	cs16w(0x74, seg);
 	cb_load((char *)drv + O_N_MAPTILES, dos_mk_fp(seg, 0), 1);
+	cb_disk(0x65);
 	cb_load((char *)drv + O_N_TILEINDX, drv + O_TILESEG, 0);
 	cb_load((char *)drv + O_N_MASKTYPE, drv + O_MASKTYPE, 1);
 	ax = (uint16_t)(cs16(O_TILESEG + 0x200 * 2) + seg);
@@ -555,7 +551,6 @@ int16_t GRDRV_2A(uint16_t seg, uint16_t size)
 	n = (uint16_t)(n - 3);
 	bx = (uint16_t)((uint16_t)(n << 7) + ax);
 	cs16w(O_PAGES_END, bx);
-	cs16w(O_ANIMMASK, bx);
 	bx = (uint16_t)(bx + 0x80);
 	for (i = 0; i < 16; i++) {
 		cs16w((uint16_t)(O_SPRSEG + 2 * i), bx);
@@ -576,12 +571,11 @@ int16_t GRDRV_2A(uint16_t seg, uint16_t size)
 	pg = cs16(O_CACHE);
 	wr16(seg_of(last), 2, pg);
 	wr16(seg_of(pg), 0, last);
-	r = cb_load((char *)drv + O_N_ANIMMASK, dos_mk_fp(cs16(O_ANIMMASK), 0), 1);
 	flush();
-	return r;
+	return (int16_t)last;   /* AX = ES, the last page */
 }
 
-/* evict the tiles of the page at segment pg (2272, 23D3) */
+/* evict the tiles of the page at segment pg (2272, 23D0) */
 static void evict(uint16_t pg)
 {
 	Seg p = seg_of(pg);
@@ -614,7 +608,7 @@ static uint16_t tile_load(uint16_t bx)
 		uint32_t pos;
 
 		evict(lru);
-		cb_disk(5);
+		cb_disk(0x64);   /* U6's asks for 5 (DISK_MAP) */
 		h = (uint16_t)cb_open((char *)drv + O_N_OBJTILES);
 		blk = cs16((uint16_t)(O_BLOCKOFS + 2 * cs8((uint16_t)(O_BLOCKNUM + tile))));
 		pos = (uint32_t)blk << 4;
@@ -652,7 +646,7 @@ static uint16_t tile_load(uint16_t bx)
 		cx = cs16(O_CACHE);
 		page = (uint16_t)(((uint16_t)(dx - cx) & 0xFF80) + cx);
 	}
-	/* 2372: a cached tile's page becomes the most recently used */
+	/* 2371: a cached tile's page becomes the most recently used */
 	if (dx >= cx) {
 		uint16_t head = cs16(O_LRU);
 		Seg hd = seg_of(head);
@@ -676,7 +670,7 @@ static uint16_t tile_load(uint16_t bx)
 	return dx;
 }
 
-/* 23C6: the tile as 16x16 bytes (0FFh = transparent) in the least recently used page,
+/* 23C5: the tile as 16x16 bytes (0FFh = transparent) in the least recently used page,
  * whose tiles are evicted; returns that segment */
 static uint16_t tile_raw(uint16_t bx)
 {
@@ -773,9 +767,9 @@ void GRDRV_2D(int16_t tile, int16_t x, int16_t y)
 	flush();
 }
 
-/* 2764: slot check; CLC before the JNZ makes it always succeed */
+/* 2744: slot check; CLC before the JNZ makes it always succeed */
 
-/* 33h (2779): GR_DEFINE_SPRITE: the tile rotated by rot (128 = full turn) around
+/* 33h (2755): GR_DEFINE_SPRITE: the tile rotated by rot (128 = full turn) around
  * (pivotX/16, pivotY/16), into the 16x16 slot */
 void GRDRV_33(int16_t slot, int16_t tile, int16_t rot, int16_t pivotX, int16_t pivotY)
 {
@@ -786,7 +780,7 @@ void GRDRV_33(int16_t slot, int16_t tile, int16_t rot, int16_t pivotX, int16_t p
 	cs16w(O_PIVX, (uint16_t)((uint16_t)pivotX << 3));
 	cs16w(O_PIVY, (uint16_t)((uint16_t)pivotY << 3));
 	if (slot >= 16)
-		return;   /* a negative slot goes on and reads [26C0h + slot * 2] */
+		return;   /* a negative slot goes on and reads [26A0h + slot * 2] */
 	src = seg_of(tile_raw((uint16_t)tile));
 	es = cs16((uint16_t)(O_SPRSEG + (uint16_t)((uint16_t)slot << 1)));
 	dst = seg_of(es);
@@ -806,7 +800,7 @@ void GRDRV_33(int16_t slot, int16_t tile, int16_t rot, int16_t pivotX, int16_t p
 	}
 }
 
-/* 36h (2846): GR_DRAW_SPRITE: slot centred at x,y in the back buffer, 0FFh transparent */
+/* 36h (2822): GR_DRAW_SPRITE: slot centred at x,y in the back buffer, 0FFh transparent */
 void GRDRV_36(int16_t slot, int16_t x, int16_t y)
 {
 	Far w;
@@ -819,7 +813,7 @@ void GRDRV_36(int16_t slot, int16_t x, int16_t y)
 	blit16(w.s, di, seg_of(cs16((uint16_t)(O_SPRSEG + slot * 2))), 0, 176, 1);
 }
 
-/* 39h (2897): GR_SAVE_SPRITE_BG: the 16x16 centred at x,y in the back buffer into the
+/* 39h (2873): GR_SAVE_SPRITE_BG: the 16x16 centred at x,y in the back buffer into the
  * slot, unless its offset (pWorkBuf's offset included) is negative or >= 6EA0h */
 void GRDRV_39(int16_t slot, int16_t x, int16_t y)
 {
@@ -841,43 +835,13 @@ void GRDRV_39(int16_t slot, int16_t x, int16_t y)
 	}
 }
 
-void GRDRV_3C(void) { }   /* 28EC: RETF */
+void GRDRV_3C(void) { }   /* 28C8: RETF */
 
-/* 3Fh (2D2F): GR_ANIMATE_TILES: copy the water pixels of tiles 9/B/D/F into the shore
- * tiles 10h..2Fh through ANIMMASK.VGA's masks (copy, skip, copy, ... byte counts, 0 ends) */
-void GRDRV_3F(void)
-{
-	Seg mk = seg_of(cs16(O_ANIMMASK));
-	int k;
+/* 3Fh (2C49): RETF. (Ultima VI's GR_ANIMATE_TILES animates its shore tiles here with
+ * ANIMMASK.VGA's masks; Savage Empire's gr.h has no macro for it.) */
+void GRDRV_3F(void) { }
 
-	for (k = 0; k < 32; k++) {
-		Seg s = seg_of(cs16((uint16_t)(cs16((uint16_t)(O_ANIMSRC + 2 * k)) + O_TILESEG)));
-		Seg d = seg_of(cs16((uint16_t)(cs16((uint16_t)(O_ANIMDST + 2 * k)) + O_TILESEG)));
-		uint16_t bx = cs16((uint16_t)(O_ANIMMSK + 2 * k)), si = 0, di = 0;
-		uint8_t n;
-
-		n = rd8(mk, bx++);
-		copy(d, di, s, si, n);
-		si = (uint16_t)(si + n);
-		di = (uint16_t)(di + n);
-		for (;;) {
-			n = rd8(mk, bx++);
-			if (!n)
-				break;
-			si = (uint16_t)(si + n);
-			di = (uint16_t)(di + n);
-			n = rd8(mk, bx++);
-			if (!n)
-				break;
-			copy(d, di, s, si, n);
-			si = (uint16_t)(si + n);
-			di = (uint16_t)(di + n);
-		}
-	}
-	flush();
-}
-
-/* 42h (24D9): GR_PUT_TILE into the back buffer at x,y. Tile bits 11-12: 0 normal; else
+/* 42h (24D5): GR_PUT_TILE into the back buffer at x,y. Tile bits 11-12: 0 normal; else
  * only the tile's black (0) pixels, drawn in 0Bh (800h), 0Ch (1000h) or 09h (1800h). */
 void GRDRV_42(int16_t tile, int16_t x, int16_t y)
 {
@@ -908,7 +872,7 @@ void GRDRV_42(int16_t tile, int16_t x, int16_t y)
 	flush();
 }
 
-/* 45h (290E): GR_COPY_TO_SCREEN: back buffer x0..x1, y0..y1 to the screen at dstX,dstY;
+/* 45h (28EE): GR_COPY_TO_SCREEN: back buffer x0..x1, y0..y1 to the screen at dstX,dstY;
  * x0 and dstX are rounded down to even, x1 up to odd (word copies) */
 void GRDRV_45(int16_t x0, int16_t y0, int16_t x1, int16_t y1, int16_t dstX, int16_t dstY)
 {
@@ -931,25 +895,30 @@ void GRDRV_45(int16_t x0, int16_t y0, int16_t x1, int16_t y1, int16_t dstX, int1
 	flush();
 }
 
-/* 2971: one pixel x,y from the back buffer to the screen */
+/* 2954: one pixel x,y from the back buffer to the screen at (x,y) moved by CS:2952 (the
+ * screen offset of the destination minus that of the source) */
 static void fade_pixel(Far w, uint16_t x, uint16_t y)
 {
-	wr8(screen_seg(), (uint16_t)(rowofs(y) + x), rd8(w.s, work_di(w, x, y)));
+	uint16_t di = (uint16_t)((uint16_t)(rowofs(y) + x) + cs16(O_FADEOFS));
+	wr8(screen_seg(), di, rd8(w.s, work_di(w, x, y)));
 }
 
-/* 48h (29A1): GR_FADE_TO_SCREEN: the rectangle's pixels copied from the back buffer to
- * the screen (same coordinates) in the order of a maximal-length LFSR. NOT YET SAVAGE EMPIRE'S:
- * its entry takes a destination x, y too (Ultima VI's ignore them here) */
+/* 48h (2985): GR_FADE_TO_SCREEN: the back buffer's rectangle x0..x1, y0..y1 copied to the
+ * screen at dstX,dstY pixel by pixel, in the order of a maximal-length LFSR (Ultima VI's
+ * takes no destination: the same place). The destination is stored as an offset,
+ * CS:2952 = [2008h + 2 * (dstY - y0)] + dstX - x0 (16 bits; a dstY < y0 reads before the
+ * y * 320 table) */
 void GRDRV_48(int16_t x0, int16_t y0, int16_t x1, int16_t y1, int16_t dstX, int16_t dstY)
 {
-	(void)dstX;
-	(void)dstY;
 	Far w = far_of(info.pWorkBuf);
-	uint16_t cw = (uint16_t)((uint16_t)x1 - (uint16_t)x0 + 1);
-	uint16_t h = (uint16_t)((uint16_t)y1 - (uint16_t)y0 + 1);
-	uint16_t ax = (uint16_t)(cw * h - 1u), bits = 0, taps, si = 1;
+	uint16_t cw, h, ax, bits = 0, taps, si = 1;
 	uint32_t guard = 0;
 
+	cs16w(O_FADEOFS, (uint16_t)(rowofs((uint16_t)((uint16_t)dstY - (uint16_t)y0))
+		+ (uint16_t)((uint16_t)dstX - (uint16_t)x0)));
+	cw = (uint16_t)((uint16_t)x1 - (uint16_t)x0 + 1);
+	h = (uint16_t)((uint16_t)y1 - (uint16_t)y0 + 1);
+	ax = (uint16_t)(cw * h - 1u);
 	while (ax) {
 		ax >>= 1;
 		bits++;
@@ -970,7 +939,7 @@ void GRDRV_48(int16_t x0, int16_t y0, int16_t x1, int16_t y1, int16_t dstX, int1
 	flush();
 }
 
-/* 4Bh (2CC2): GR_SET_ANIM_FRAME: tile shows frame's pixels (frame must be < 200h) */
+/* 4Bh (2C10): GR_SET_ANIM_FRAME: tile shows frame's pixels (frame must be < 200h) */
 void GRDRV_4B(int16_t tile, int16_t frame)
 {
 	uint16_t b = (uint16_t)frame, a = (uint16_t)tile;
@@ -987,7 +956,7 @@ void GRDRV_4B(int16_t tile, int16_t frame)
 	cs16w((uint16_t)(O_TILESEG + (uint16_t)(a << 1)), seg);
 }
 
-/* 2E00 / 2E28: triangle wave, 128 at 0, -128 at 100h */
+/* 2CE0 / 2D08: triangle wave, 128 at 0, -128 at 100h */
 static uint16_t tri(uint16_t a)
 {
 	a &= 0x1FF;
@@ -996,7 +965,7 @@ static uint16_t tri(uint16_t a)
 	return (uint16_t)(a - 0x180);
 }
 
-/* 4Eh (2D80): GR_CODEX_EFFECT: a swirl of the map window toward its centre (58h,58h):
+/* 4Eh (2C60): GR_CODEX_EFFECT: a swirl of the map window toward its centre (58h,58h):
  * 8 arms, pixels read on each arm are written back 7 radius steps further in */
 void GRDRV_4E(void)
 {
@@ -1055,7 +1024,8 @@ void GRDRV_4E(void)
 	flush();
 }
 
-/* 30h (30A4): draw the mouse pointer shape on the surface, hot spot at posX,posY.
+/* 30h (2F84): draw the mouse pointer shape on the surface, hot spot at posX,posY (the game
+ * also draws its bitmaps with it, GR_DRAW_BITMAP: SCREEN.LZC, portraits, midgame pictures).
  * Shape: extents right, left, up, down (words), then runs: word n2 (pixels * 2, +1 if
  * RLE), word dx, word dy, data; a word 0 ends (clipped path: n2 >> 1 == 0 ends).
  * RLE data: byte b: b >> 1 pixels, literal (b even) or one color byte (b odd). */
@@ -1099,7 +1069,7 @@ void GRDRV_30(const void *surface, int16_t posX, int16_t posY, const void *shape
 		|| (int16_t)(x - rd16(s, (uint16_t)(si + 2))) < left
 		|| (int16_t)(y - rd16(s, (uint16_t)(si + 4))) < top
 		|| (int16_t)(rd16(s, (uint16_t)(si + 6)) + y) > bottom)) {
-		/* 3146: all inside */
+		/* 3026: all inside */
 		si = (uint16_t)(si + 8);
 		for (;;) {
 			uint16_t n2 = rd16(s, si), di, row;
@@ -1117,7 +1087,7 @@ void GRDRV_30(const void *surface, int16_t posX, int16_t posY, const void *shape
 			}
 		}
 	} else {
-		/* 31A6: clipped to the surface */
+		/* 3086: clipped to the surface */
 		si = (uint16_t)(si + 8);
 		for (;;) {
 			uint16_t n2 = rd16(s, si), cx, dx, row, di;
@@ -1152,7 +1122,7 @@ void GRDRV_30(const void *surface, int16_t posX, int16_t posY, const void *shape
 				uint16_t a, d;
 				if ((int16_t)row < top || (int16_t)row > bottom || (int16_t)dx > right
 					|| (int16_t)(uint16_t)(dx + cx - 1) < left) {
-					/* 32A7: skip the run's data */
+					/* 3187: skip the run's data */
 					do {
 						uint8_t b = rd8(s, si);
 						uint16_t n = (uint16_t)(b >> 1);
@@ -1169,7 +1139,7 @@ void GRDRV_30(const void *surface, int16_t posX, int16_t posY, const void *shape
 				if ((int16_t)d >= 0 && (int16_t)a <= 0) {
 					ptr_rle(surf, di, s, &si, cx);
 				} else {
-					/* 32B8: unpack into CS:2F64, copy the visible part */
+					/* 3198: unpack into CS:2E44, copy the visible part */
 					uint16_t ts = O_PTRTMP, n = cx;
 					ptr_rle(tmp, O_PTRTMP, s, &si, cx);
 					if ((int16_t)d < 0) {
