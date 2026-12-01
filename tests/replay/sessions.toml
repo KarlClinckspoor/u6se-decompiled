@@ -51,14 +51,16 @@ feed = 40
 setup = "debug"
 keys = "space space space space t:weatherproof enter space space space space t:bye enter space altnum+214 t:18a enter t:031 enter t:0 enter g down u down altnum+215 space space altnum+213 space"
 
-# combat: the party goes 9 tiles north of the egg (type E6h) at 18C,137 (40%: eggs hatch when the
-# party is more than 8 tiles away), an hour passes, combat begins (B), and the party passes its
-# turns while what hatched comes at it (egg.c, npctrack.c's AI, combat.c: the attacks, the
-# damage, deaths); then combat ends (B) and Triolo is dismissed in talk ("leav")
+# combat: the party goes 10 tiles north of the egg (type E6h) at 197,14C, which holds Myrmidex
+# drones (40%; eggs hatch when an area loads with the party more than 8 tiles away), combat
+# begins (B), and the party passes its turns while what hatched comes at it (egg.c, npctrack.c's
+# AI, combat.c: the attacks, the damage): the drones wound the Avatar to 0 hit points, "Overcome
+# by your wounds, you fall unconscious", and the party wakes in Intanya's hut, restored (the
+# party's death and waking); then turns pass there
 [combat]
 feed = 40
 setup = "debug"
-keys = "space space space space t:weatherproof enter space space space space t:bye enter space altnum+214 t:18c enter t:12e enter t:0 enter altnum+215 b space space space space space space space space space space space space space space space space space space space space space space space space space space space space space space b altnum+213 space"
+keys = "space space space space t:weatherproof enter space space space space t:bye enter space altnum+214 t:197 enter t:142 enter t:0 enter b space space space space space space space space space space space space space space space space space space space space space space space space space space space space space space space space space space space space space space space space b altnum+213 space"
 
 [_chargen]
 # SAVAGE.EXE X (no title, no introduction) from a fresh copy of the game, typed by KEYFEED.COM
