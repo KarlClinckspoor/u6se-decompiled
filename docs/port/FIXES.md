@@ -61,6 +61,10 @@ Ultima VI's other faults were checked against Savage Empire's code:
 - **Off:** the DOS recordings (smoke, walk, save) replay identical to DOS (`rp.py port`).
 - **On:** `rp.py port ... --fixes all` on the same recordings is still identical: none of them
   reaches the ending.
+- **weight-255 (SE-005):** the `inventory` session (setup `weight255`: the meat beside the
+  workbench at 1DE,189 made a stack of 51, 255 tenths). Recorded in DOS: "Get-51 meat. Not
+  possible." The port with the fix off is identical to DOS. With `--fixes weight-255` it goes
+  its own way at that Get: no "Not possible", and the meat is taken.
 - **The ending itself:** not yet. It needs a session that reaches Cutscene5 (the object of type
   93h destroyed) with Aiela's flags 5 and 6 and Tristia's 5 set; DOS gives `LA` there, the fix
   `LT`.

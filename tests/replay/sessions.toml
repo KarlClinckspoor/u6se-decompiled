@@ -51,6 +51,23 @@ feed = 40
 setup = "debug"
 keys = "space space space space t:weatherproof enter space space space space t:bye enter space altnum+214 t:18a enter t:031 enter t:0 enter g down u down altnum+215 space space altnum+213 space"
 
+# crafting, tar: the party takes a cloth strip (type 86h) at 191,22B, goes to the tar pit (E5h) at
+# 1C7,140, uses it on the strip (Use, south, "On": Tab to the inventory, Enter): a tarred strip
+# (BFh; objcmd.c's UseTarPit)
+[craft]
+feed = 40
+setup = "debug"
+keys = "space space space space t:weatherproof enter space space space space t:bye enter space altnum+214 t:191 enter t:22c enter t:0 enter g up altnum+214 t:1c7 enter t:13f enter t:0 enter u down tab enter space altnum+213 space"
+
+# weight 255 (fix SE-005): the meat beside the workbench at 1DE,189 made a stack of 51 (setup
+# weight255: 51 x 5 = 255 tenths). The party goes south of it and takes it (Get, north): the
+# original says "Not possible" (a total of 255 is "immovable"); with weight-255 on, the party
+# takes it. Then it looks at it (Look, north)
+[inventory]
+feed = 40
+setup = "debug weight255"
+keys = "space space space space t:weatherproof enter space space space space t:bye enter space altnum+214 t:1de enter t:18a enter t:0 enter g up l up space altnum+213 space"
+
 # combat: the party goes 10 tiles north of the egg (type E6h) at 197,14C, which holds Myrmidex
 # drones (40%; eggs hatch when an area loads with the party more than 8 tiles away), combat
 # begins (B), and the party passes its turns while what hatched comes at it (egg.c, npctrack.c's

@@ -247,7 +247,12 @@ def rec_setup(rec):
 #                typed as Alt+keypad codes (altnum+214 go to x,y,z; altnum+242 talk flag bits;
 #                altnum+215 an hour later; altnum+224 go to an NPC; altnum+213 time and position)
 #   inprogress   the game marked as played (OBJLIST 1912h, bit 0)
-SETUPS = {'debug': (0x18F2, 0x40), 'inprogress': (0x1912, 0x01)}
+#   weight255    the meat (type 6Eh, weight 5) on the map at 1DE,189, OBJBLKDD's record 13, made a
+#                stack of 51: 255 tenths of a stone, what the original takes for "immovable"
+#                (fix SE-005, weight-255); a record's quantity is its byte 6, after a 2-byte count
+# each: [(file in SAVEGAME, offset, 'or' or 'set', value)]
+SETUPS = {'debug': [('OBJLIST', 0x18F2, 'or', 0x40)], 'inprogress': [('OBJLIST', 0x1912, 'or', 0x01)],
+          'weight255': [('OBJBLKDD', 2 + 8 * 13 + 6, 'set', 51)]}
 
 
 def stage_for(setup):
@@ -262,12 +267,16 @@ def stage_for(setup):
     d = base + '-' + '-'.join(names)
     shutil.rmtree(d, ignore_errors=True)
     shutil.copytree(base, d)
-    ol = os.path.join(d, 'SAVEGAME', 'OBJLIST')
-    b = bytearray(open(ol, 'rb').read())
+    sg = os.path.join(d, 'SAVEGAME')
     for n in names:
-        off, bit = SETUPS[n]
-        b[off] |= bit
-    open(ol, 'wb').write(b)
+        for f, off, op, v in SETUPS[n]:
+            p = os.path.join(sg, f)
+            if not os.path.exists(p):         # the stage has OBJLIST only: the game folder's file
+                gsg = os.path.join(gamedata(), names_in(gamedata())['SAVEGAME'])
+                shutil.copy(os.path.join(gsg, names_in(gsg)[f]), p)
+            b = bytearray(open(p, 'rb').read())
+            b[off] = (b[off] | v) if op == 'or' else v
+            open(p, 'wb').write(b)
     return d
 
 
