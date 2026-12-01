@@ -25,12 +25,13 @@ Ultima VI's port (u6-decompiled's docs/port/FIXES.md).
 | `weight-255` | SE-005 (U6 CR-014) | "Can not be taken" and "can not go in a container" test the total weight against 255 (tenths of stones): a stack or a full container that comes to exactly 255 counts as immovable (`SRC/objcmd.c`: Get, and pushing onto a container). | Only a type whose own weight is 255 is immovable. |
 | `dismiss-active` | SE-006 (U6 CR-017) | Dismissing a companion during combat leaves the index of the member whose turn it is (`Active`) where it was: it then points at the next member, or past the party (`SRC/talkdr.c`, LeaveParty). | The member whose turn it is keeps it. |
 | `archer-ammo` | SE-007 (U6 CR-013) | An NPC picks its weapon without looking at ammunition (`SRC/combat.c`: `__PickWeapon` in the modes that close in, `COMBAT_PickRangedWeapon` in RANGE). A bow without arrows, a rifle without bullets, a blowgun without darts or an atlatl without spears is still chosen, and `__TryHit` does not fire it. An unloaded flintlock with no gunpowder is chosen too, and `__TryHit` tries to load it each turn. The NPC does nothing, turn after turn. | Such a weapon is passed over. The next best weapon is used. In RANGE mode, with no ranged weapon left, the game's own "Triolo has no ranged weapons!" says so. |
+| `full-object-table` | SE-008 (U6 CR-007) | When the areas being loaded do not fit in the object table (2,815 objects), the rest of the area is dropped (`SRC/object.c`, `__ObjectsDeserialize`), and the next unload or save writes the areas without it. In the test 306 objects were lost: 16 of an area and every object of the two after it, Triolo's things among them. | The objects that do not fit stay in the area's file and are written back with it. They are not in the world while the table is that full. |
 
 Ultima VI's other faults were checked against Savage Empire's code:
 - **Fixed by Origin in Savage Empire:** CR-005, the healer's body (SE searches the healer's own inventory).
 - **Not in Savage Empire's code:** CR-022, drop-stack (SE's Drop does not take from the first stack of a type).
 - **Things Savage Empire does not have:** the vortex cube, fountains, shrines, the lens, the Seance, spells, the wrapping world map.
-- **Still to look at:** CR-007 (a full object table) and CR-019 (the region cache).
+- **Still to look at:** CR-019 (the region cache).
 
 ### SE-001 in detail
 
@@ -99,11 +100,25 @@ Ultima VI's other faults were checked against Savage Empire's code:
   (checkpoint 40). `combat`, `magic-combat`, `longrun`, `smoke` and `walk` stay identical with
   `--fixes all`. This session also found a fault in the port itself, COMBAT_Missile's missing
   `return` (docs/REPLAY.md).
+- **full-object-table (SE-008):** the `full-object-table` session. The setup `crowded` adds
+  rock hammers on the map: 1,560 to OBJBLKCB, which then holds 2,040 (a block file holds at
+  most 2,048), and 700 to OBJBLKDB, which then holds 791. The start window loads CB, DB, CC
+  and DC in that order, and the table fills during DB. The opening runs, then the game's own
+  save (Ctrl+S, Y) writes the loaded areas back:
+
+  | Saved block | Objects before | DOS, and the port with the fix off | `--fixes full-object-table` |
+  |---|---|---|---|
+  | OBJBLKCB | 2,040 | 2,040 | 2,040 |
+  | OBJBLKDB | 791 | 775 | 791: DOS's 775, then the 16 kept, unchanged |
+  | OBJBLKCC | 55 | 0 | 55, the game's file byte for byte |
+  | OBJBLKDC | 235 | 0 | 235, the game's file byte for byte |
+
+  The port logs what it keeps and writes back (`fix full-object-table: ...` in `port.log`).
+  `save`, `longrun`, `combat` and `smoke` stay identical with `--fixes all`.
 - **inventory-scroll (SE-004): not reachable.** Savage Empire's inventory never scrolls: its
   scroll functions are empty (`STAT_InvenScrollDown`/`Up`, `SRC/status.c`), `+` and `-` change
   the party member instead, and `InvenScroll` is only ever set to 0 or lowered from 4 or more.
   So it stays 0 and the skip loop the fix guards never runs. The fix is kept: it costs nothing
   and matches Ultima VI's.
 
-Still to look at from Ultima VI's review: a full object table (CR-007) and the region cache
-(CR-019).
+Still to look at from Ultima VI's review: the region cache (CR-019).

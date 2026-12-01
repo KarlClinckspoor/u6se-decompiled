@@ -173,6 +173,18 @@ feed = 40
 setup = "debug archer"
 keys = "space space space space t:weatherproof enter space space space space t:bye enter space altnum+214 t:197 enter t:142 enter t:0 enter b space space space space altnum+213 space"
 
+# The object table full while areas load (fix SE-008, full-object-table; Ultima VI's CR-007).
+# Setup crowded: 1,560 rock hammers added to OBJBLKCB, 700 to OBJBLKDB. The start window loads
+# CB, DB, CC and DC, more than the table holds: DB is cut, and CC and DC (the start area, with
+# Triolo's things) load nothing. The opening, then the game's own save (Ctrl+S, Y), which
+# writes the loaded areas back. In DOS the saved OBJBLKDB is short and OBJBLKCC and OBJBLKDC
+# are empty. With --fixes full-object-table, what did not fit is written back: the saved
+# blocks hold every object
+[full-object-table]
+feed = 40
+setup = "crowded"
+keys = "space space space space t:weatherproof enter space space space space t:bye enter space ctrl+s y down"
+
 [_chargen]
 # SAVAGE.EXE X (no title, no introduction) from a fresh copy of the game, typed by KEYFEED.COM
 # (mode dos: Turbo C's kbhit and getch, which SAVAGE.EXE reads keys with):

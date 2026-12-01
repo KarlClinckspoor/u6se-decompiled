@@ -264,7 +264,22 @@ def rec_setup(rec):
 #   archer       Triolo's bow (OBJBLKDC's record 153, type 1Fh) readied (status 18h) and his 29
 #                arrows (record 152, type 2Dh) made pinde (type 37h): a bow without arrows, his
 #                best weapon (fix SE-007, archer-ammo)
-# each: [(file in SAVEGAME, offset, 'or' or 'set', value)]
+#   crowded      rock hammers (type 1Dh) added on the map: 1,560 to OBJBLKCB (480 objects, so
+#                2,040, under the 2,048 a block file may hold) at 17F,0FF, its last tile, and 700
+#                to OBJBLKDB (91) at 1FF,0FF. The start window loads CB, DB, CC, DC in that
+#                order, more than the object table's 2,815: DB is cut, CC and DC get nothing
+#                (fix SE-008, full-object-table). Records are kept sorted (y, x): these come last
+# each: [(file in SAVEGAME, offset, 'or' or 'set', value)], or (file, None, 'append', (count,
+# 8-byte record)): count copies of the record after the file's records, its count raised
+
+
+def map_record(x, y, z, typ, frame=0, qty=0, qual=0):
+    """an object block's 8-byte record of an object on the map (objdump.py's format)"""
+    return bytes((0, x & 0xFF, (x >> 8 & 3) | (y & 0x3F) << 2, (y >> 6 & 0xF) | z << 4,
+                  typ & 0xFF, (typ >> 8 & 3) | frame << 2, qty, qual))
+
+
+
 SETUPS = {'debug': [('OBJLIST', 0x18F2, 'or', 0x40)], 'inprogress': [('OBJLIST', 0x1912, 'or', 0x01)],
           'weight255': [('OBJBLKDD', 2 + 8 * 13 + 6, 'set', 51)],
           'magic': [('OBJBLKDC', 2 + 8 * k + i, 'set', v) for k in range(160, 166)
@@ -272,7 +287,9 @@ SETUPS = {'debug': [('OBJLIST', 0x18F2, 'or', 0x40)], 'inprogress': [('OBJLIST',
           'moonstone': [('OBJBLKAI', 2 + 8 * 49 + 6, 'set', 1)],
           'tristia': [('OBJLIST', 0x18F1 + 2, 'or', 0x60), ('OBJLIST', 0x18F1 + 0x33, 'or', 0x20)],
           'aiela': [('OBJLIST', 0x18F1 + 2, 'or', 0x20)],
-          'archer': [('OBJBLKDC', 2 + 8 * 153, 'set', 0x18), ('OBJBLKDC', 2 + 8 * 152 + 4, 'set', 0x37)]}
+          'archer': [('OBJBLKDC', 2 + 8 * 153, 'set', 0x18), ('OBJBLKDC', 2 + 8 * 152 + 4, 'set', 0x37)],
+          'crowded': [('OBJBLKCB', None, 'append', (1560, map_record(0x17F, 0xFF, 0, 0x1D))),
+                      ('OBJBLKDB', None, 'append', (700, map_record(0x1FF, 0xFF, 0, 0x1D)))]}
 
 
 def stage_for(setup):
@@ -295,7 +312,12 @@ def stage_for(setup):
                 gsg = os.path.join(gamedata(), names_in(gamedata())['SAVEGAME'])
                 shutil.copy(os.path.join(gsg, names_in(gsg)[f]), p)
             b = bytearray(open(p, 'rb').read())
-            b[off] = (b[off] | v) if op == 'or' else v
+            if op == 'append':
+                n, rec = v
+                struct.pack_into('<H', b, 0, struct.unpack_from('<H', b, 0)[0] + n)
+                b += rec * n
+            else:
+                b[off] = (b[off] | v) if op == 'or' else v
             open(p, 'wb').write(b)
     return d
 

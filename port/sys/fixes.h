@@ -19,6 +19,7 @@ enum {
 	FIX_WEIGHT_255,         /* SE-005 (U6 CR-014): only a type weighing 255 is immovable */
 	FIX_DISMISS_ACTIVE,     /* SE-006 (U6 CR-017): the member whose turn it is keeps it */
 	FIX_ARCHER_AMMO,        /* SE-007 (U6 CR-013): an NPC passes over a weapon it cannot fire */
+	FIX_FULL_OBJECT_TABLE,  /* SE-008 (U6 CR-007): what does not fit as a block loads stays in its file */
 	FIX_COUNT,
 	FLAG_COUNT = FIX_COUNT  /* no enhancements yet */
 };
