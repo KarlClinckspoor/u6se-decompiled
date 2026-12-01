@@ -92,6 +92,10 @@ Jimmy's notebook have?" (weatherproof, in the GOG release's "secret answers.txt"
 ends the game. Every session's keys start with the opening that answers it and leaves the
 conversation (tests/replay/sessions.toml).
 
+The port's `--date "YYYY-MM-DD[ HH:MM[:SS[.hh]]]"` fixes its clock the same way (time 12:00 when
+left out): `--date 1990-01-01` is KEYFEED's clock, so a live run of the port asks page 22's
+question too, and any other fixed time gives a run its own fixed seed.
+
 ## The dump
 
 `SRC/rpgame.h` lists the sections: GSTA (the saved state) and HEAP (the conventional heap, every far

@@ -4,10 +4,10 @@
  *
  *   se [--data DIR] [--home DIR] [--record DIR] [--dos-replay FILE] [--hidden] [--scale N]
  *      [--fullscreen] [--no-aspect] [--no-integer] [--no-audio] [--screenshot FILE] [--run-ms N]
- *      [--keys SCRIPT] [--cpuspeed N] [--help]
+ *      [--keys SCRIPT] [--cpuspeed N] [--game-args ARGS] [--date DATE] [--help]
  *
  * Not yet: SAVAGE.EXE (the title, the menu, character creation, the ending: a saved game with a
- * character is needed), the black box, the settings screen's font. */
+ * character is needed), the black box. */
 #include "dosfs.h"
 #include "dosmem.h"
 #include "dosint.h"
@@ -211,6 +211,8 @@ static void usage(void)
 		"  --keys SCRIPT       type keys at given times (tests): \"1500:up 2000:a\"\n"
 		"  --cpuspeed N        CpuSpeed, the delay loop's calibration (tests: DOS's under DOSBox-X)\n"
 		"  --game-args ARGS    GAME.EXE's command line (tests: a recording's; N, no music card)\n"
+		"  --date DATE         a fixed clock, \"YYYY-MM-DD[ HH:MM[:SS[.hh]]]\" (time 12:00 if left out);\n"
+		"                      it seeds the random generator: \"1990-01-01\" is the DOS recordings'\n"
 		"  --scale N, --fullscreen, --no-aspect, --no-integer, --no-audio\n"
 		"F11 opens the settings screen in the game.\n");
 }
@@ -245,6 +247,10 @@ int main(int argc, char **argv)
 		else if (!strcmp(a, "--cpuspeed")) osi_cpu_speed = (uint16_t)strtoul(ARG, 0, 0);
 		else if (!strcmp(a, "--run-ms")) run_ms = (uint32_t)atol(ARG);
 		else if (!strcmp(a, "--game-args")) game_args = ARG;
+		else if (!strcmp(a, "--date")) {
+			const char *d = ARG;
+			if (dos_set_fixed_clock(d) != 0) { fprintf(stderr, "--date: not a date: %s\n", d); return 2; }
+		}
 		else if (!strcmp(a, "--help") || !strcmp(a, "-h")) { usage(); return 0; }
 		else { fprintf(stderr, "unknown option %s\n", a); usage(); return 2; }
 #undef ARG

@@ -44,9 +44,54 @@ void dos_select_drive(int drive)
 
 /* ---- clock ---- */
 
+/* --date: a fixed date and time of day, which the clock then always gives, as KEYFEED.COM gives
+ * the DOS recordings theirs (tools/se/keyfeed.py: 1990-01-01, a Monday, 12:00:00.00). The time
+ * of day seeds the random generator, so a fixed one gives a run its seed: the opening's
+ * copy-protection question, for one, is then always the recordings' (page 22, "weatherproof"). */
+static int fixed_clock;
+static uint16_t fixed_year;
+static uint8_t fixed_month, fixed_day, fixed_wday, fixed_hour, fixed_min, fixed_sec, fixed_hund;
+
+int dos_set_fixed_clock(const char *s)
+{
+	int y, mo, d, h = 12, mi = 0, sec = 0, hund = 0, n;
+	struct tm tm;
+
+	n = sscanf(s, "%d-%d-%d%*1[ T]%d:%d:%d.%d", &y, &mo, &d, &h, &mi, &sec, &hund);
+	if (n < 3 || n == 4 || y < 1980 || y > 2099 || mo < 1 || mo > 12 || d < 1 || d > 31 ||
+			h < 0 || h > 23 || mi < 0 || mi > 59 || sec < 0 || sec > 59 || hund < 0 || hund > 99)
+		return -1;
+	memset(&tm, 0, sizeof tm);
+	tm.tm_year = y - 1900;
+	tm.tm_mon = mo - 1;
+	tm.tm_mday = d;
+	tm.tm_hour = 12;
+	if (mktime(&tm) == (time_t)-1 || tm.tm_mday != d)
+		return -1;            /* no such day (mktime normalised it) */
+	fixed_year = (uint16_t)y;
+	fixed_month = (uint8_t)mo;
+	fixed_day = (uint8_t)d;
+	fixed_wday = (uint8_t)tm.tm_wday;
+	fixed_hour = (uint8_t)h;
+	fixed_min = (uint8_t)mi;
+	fixed_sec = (uint8_t)sec;
+	fixed_hund = (uint8_t)hund;
+	fixed_clock = 1;
+	return 0;
+}
+
 void dos_time_live(uint8_t *hour, uint8_t *minute, uint8_t *second, uint8_t *hundredths)
 {
-	time_t t = time(0);
+	time_t t;
+
+	if (fixed_clock) {
+		*hour = fixed_hour;
+		*minute = fixed_min;
+		*second = fixed_sec;
+		*hundredths = fixed_hund;
+		return;
+	}
+	t = time(0);
 	struct tm *tm = localtime(&t);
 
 	*hour = tm ? (uint8_t)tm->tm_hour : 0;
@@ -57,8 +102,18 @@ void dos_time_live(uint8_t *hour, uint8_t *minute, uint8_t *second, uint8_t *hun
 
 void dos_date_live(uint16_t *year, uint8_t *month, uint8_t *day, uint8_t *weekday)
 {
-	time_t t = time(0);
-	struct tm *tm = localtime(&t);
+	time_t t;
+	struct tm *tm;
+
+	if (fixed_clock) {
+		*year = fixed_year;
+		*month = fixed_month;
+		*day = fixed_day;
+		*weekday = fixed_wday;
+		return;
+	}
+	t = time(0);
+	tm = localtime(&t);
 
 	*year = tm ? (uint16_t)(tm->tm_year + 1900) : 1990;
 	*month = tm ? (uint8_t)(tm->tm_mon + 1) : 1;

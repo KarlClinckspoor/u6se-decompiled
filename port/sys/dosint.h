@@ -63,6 +63,7 @@ int dos_drive_valid(int drive);
 extern int dos_dosbox_drives;   /* --feed (tests): IOCTL answers for Z: too, as under DOSBox-X */
 void dos_select_drive(int drive);     /* int 21h 0Eh: ignored for an invalid drive */
 /* Wall clock, live (not recorded): DOS int 21h 2Ah/2Ch values. */
+int dos_set_fixed_clock(const char *s);   /* --date "YYYY-MM-DD[ HH:MM:SS[.hh]]"; -1: not one */
 void dos_time_live(uint8_t *hour, uint8_t *minute, uint8_t *second, uint8_t *hundredths);
 void dos_date_live(uint16_t *year, uint8_t *month, uint8_t *day, uint8_t *weekday);
 
