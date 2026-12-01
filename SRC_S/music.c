@@ -53,7 +53,13 @@ typedef void (far pascal *tDrv0)(void);
 typedef struct tDrvInfo far *(far pascal *tDrvInit)(void);
 
 /*other modules*/
+#ifdef __TURBOC__
 extern void far * pascal LZC_load(char far *, int, int32, int, int32);/*(name, index, 0L, flags, 0L): load entry index of a file into memory*/
+#else
+/*the host: LZC.C's own types (Windows x64 passes the fifth argument on the stack, where a long 0
+  for a pointer leaves its upper half as it was)*/
+extern void far * pascal LZC_load(char far *name, int index, void far *out, int memflags, char far *work);
+#endif
 extern MEM_free(void far *);/*free memory loaded by LZC_load*/
 extern void far *EMS_map(void far *);/*maps (expanded memory) data, returns its address*/
 extern EMS_saveMap(void);/*saves the expanded memory mapping (0: failed)*/

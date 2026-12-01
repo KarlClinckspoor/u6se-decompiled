@@ -99,7 +99,12 @@ extern void pascal DOS_close(int fd);/*close a file*/
 extern int32 pascal DOS_read(int fd, int32 offset, int32 length, void far *buf);/*read*/
 extern int32 pascal DOS_write(int fd, int32 offset, int32 length, void far *buf);/*write*/
 extern int32 pascal LIB_entrySize(char far *name, int n);/*size of item n of an .lzc archive*/
+#ifdef __TURBOC__
 extern void far * pascal LZC_load(char far *name, int n, void far *buf, int a, int32 b);/*load item n of an .lzc archive*/
+#else
+/*the host: LZC.C's own types (see music.c)*/
+extern void far * pascal LZC_load(char far *name, int n, void far *buf, int a, char far *work);
+#endif
 extern void far *MEM_alloc(int32 size, int flags);/*allocate far memory*/
 extern void MEM_free(void far *p);/*free far memory*/
 extern void MEM_reset(int);

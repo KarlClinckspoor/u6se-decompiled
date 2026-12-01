@@ -20,6 +20,9 @@
 #include "gfx/mcga.h"
 
 #include <setjmp.h>
+#ifdef _WIN32
+#include <windows.h>
+#endif
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
@@ -275,6 +278,36 @@ static void run_key_script(void)
 	}
 }
 
+#ifdef _WIN32
+/* a crash on Windows: the exception, its address and the return addresses on the stack, as offsets
+ * into se.exe, in seport.log (addr2line -f -e se.exe 0xOFFSET names them) */
+static LONG WINAPI on_crash(EXCEPTION_POINTERS *e)
+{
+	uintptr_t base = (uintptr_t)GetModuleHandleA(0), lo, hi;
+	IMAGE_NT_HEADERS *nt = (IMAGE_NT_HEADERS *)(base + ((IMAGE_DOS_HEADER *)base)->e_lfanew);
+	int i, n = 0;
+
+	lo = base;
+	hi = base + nt->OptionalHeader.SizeOfImage;
+	plat_log("crash: exception %08lX at %p (se.exe at %p)", (unsigned long)e->ExceptionRecord->ExceptionCode,
+		e->ExceptionRecord->ExceptionAddress, (void *)base);
+#ifdef _WIN64
+	{
+		/* the words on the crashed stack that point into se.exe: its return addresses (and some
+		 * stale ones) */
+		uintptr_t *sp = (uintptr_t *)e->ContextRecord->Rsp;
+		plat_log("crash: rip se.exe+0x%llx", (unsigned long long)(e->ContextRecord->Rip - base));
+		for (i = 0; i < 512 && n < 24; i++)
+			if (sp[i] >= lo && sp[i] < hi) {
+				plat_log("crash:   [rsp+%x] se.exe+0x%llx", i * 8, (unsigned long long)(sp[i] - base));
+				n++;
+			}
+	}
+#endif
+	return EXCEPTION_CONTINUE_SEARCH;
+}
+#endif
+
 static void usage(void)
 {
 	printf("The Savage Empire, native port\n\n"
@@ -344,6 +377,9 @@ int main(int argc, char **argv)
 #undef ARG
 	}
 
+#ifdef _WIN32
+	SetUnhandledExceptionFilter(on_crash);
+#endif
 	se_rp_set_off();
 	settings_defaults();
 	snprintf(game_home, sizeof game_home, "%s", home ? home : plat_home_dir());

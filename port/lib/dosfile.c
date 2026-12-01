@@ -115,8 +115,7 @@ int DOS_read(int handle, int32_t pos, int32_t size, void *buf)
 			left -= got;
 			p += got & 0xFFF0u;    /* the segment advanced by got >> 4 paragraphs */
 		}
-		osiError = (int16_t)err;
-		call_handler();
+		osiError = (int16_t)err;		call_handler();
 		if (osiError != 0)
 			return 0;
 	}

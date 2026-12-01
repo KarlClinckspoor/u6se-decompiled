@@ -21,7 +21,12 @@ extern char tmDrvName[];/*"TM.DRV"*/
 extern char superTmDrvName[];/*"SUPERTM.DRV"*/
 
 /*LZC_load: load a file (into buf, or allocated when buf is 0)*/
+#ifdef __TURBOC__
 extern void far * pascal LZC_load(char far *name, int kind, void far *buf, int flags, int32 x);
+#else
+/*the host: LZC.C's own types (see music.c)*/
+extern void far * pascal LZC_load(char far *name, int kind, void far *buf, int flags, char far *work);
+#endif
 extern void far *EMS_map(void far *p);/*map an EMS pointer: handed to the drivers (header +2E / +0C)*/
 
 extern uint16 far *D_201A;/*TM.DRV: its header (an offset per entry point)*/
@@ -66,8 +71,7 @@ extern tDrvFunc D_2BDC;/*+02*/
 	else
 		k = kind;
 	D_201A = LZC_load(tmDrvName, k, 0L, 0x12, 0L);
-#ifndef __TURBOC__
-	/*the host: the driver is C (port/savage/tm.c), given its image (loaded as in DOS, the heap
+#ifndef __TURBOC__	/*the host: the driver is C (port/savage/tm.c), given its image (loaded as in DOS, the heap
 	  as DOS's); its entries by header offset*/
 	if(D_201A) {
 		TM_attach(D_201A);
@@ -145,8 +149,7 @@ extern tDrvFunc D_2BDC;/*+02*/
 		else
 			k = kind;
 		D_34F2 = LZC_load(superTmDrvName, k, 0L, 0x12, 0L);
-#ifndef __TURBOC__
-		/*the host: port/savage/supertm.c*/
+#ifndef __TURBOC__		/*the host: port/savage/supertm.c*/
 		if(D_34F2) {
 			STM_attach(D_34F2);
 			D_2BDC = (tDrvFunc)STM_02;
