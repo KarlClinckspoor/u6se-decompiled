@@ -86,7 +86,7 @@ extern int16 OSI_create(char *);/*OSI_create*/
 extern int32 OSI_read(int16, int32, int32, void far *);/*OSI_read*/
 extern int32 OSI_write(int16, int32, int32, void far *);/*OSI_write*/
 extern int16 KBD_GetKey(int16);/*KBD_GetKey*/
-extern cdecl TimerDelay(long);/*wait (2383 per millisecond)*/
+extern cdecl TimerDelay(int32);/*wait (2383 per millisecond)*/
 /*other game modules*/
 extern PaletteAnimation();/*PaletteAnimation (main)*/
 extern DrawMapWindow(int16);/*DrawMapWindow?*/

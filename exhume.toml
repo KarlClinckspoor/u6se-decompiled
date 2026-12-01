@@ -1,0 +1,17 @@
+# Exhume's configuration for The Savage Empire (the exhume submodule). For now it serves only
+# Exhume's source tools of the port's type pass (tools/widths.py, tools/intaudit.py) on
+# GAME.EXE's C; the gate is still tools/se/sebuild.py, which builds both programs with
+# Turbo C++ 1.00 and compares them with the originals. The replay build will add [binary]
+# and [replay] (u6-decompiled's exhume.toml is the model).
+
+[project]
+name = "se"
+root = "."
+src = "SRC"
+include = "SRC"
+build = "build"
+
+[toolchain]
+# Turbo C++ 1.01's profile, the nearest Exhume has: GAME.EXE is Turbo C++ 1.00, its library
+# three 1.01 modules (docs/FINDINGS.md, "Build")
+profile = "borland-tc101"
