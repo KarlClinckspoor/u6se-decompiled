@@ -44,8 +44,10 @@ void disable(void) {}
 void enable(void) {}
 
 /* HookVector(intNo, handler, hook, pOld): the vector set to handler, the old one kept in hook
- * (malloc'ed when 0) and in *pOld (when not 0); returns the old vector, 0 when out of memory */
-vector_fn HookVector(int intNo, vector_fn handler, struct tHook *hook, vector_fn *pOld)
+ * (malloc'ed when 0) and in *pOld (when not 0); returns the old vector, 0 when out of memory.
+ * The game's hooks are 8 bytes (music.c's D_3FDC, D_3FAA: DOS's struct tHook), too small for the
+ * host's: the port always takes one of its own for them (hook_vector with 0). */
+static vector_fn hook_vector(int intNo, vector_fn handler, struct tHook *hook, vector_fn *pOld)
 {
 	vector_fn old;
 	intNo &= 0xFF;
@@ -62,6 +64,12 @@ vector_fn HookVector(int intNo, vector_fn handler, struct tHook *hook, vector_fn
 	hook->hNext = hookList;
 	hookList = hook;
 	return old;
+}
+
+vector_fn HookVector(int intNo, vector_fn handler, struct tHook *hook, vector_fn *pOld)
+{
+	(void)hook;
+	return hook_vector(intNo, handler, 0, pOld);
 }
 
 /* PIT.ASM's timerInt: the BIOS's handler (nothing here) at each carry of the divisors' sum */
@@ -95,7 +103,7 @@ void SetTimerRate(int hz)
 	}
 	timerDivisor = timerStep;
 	if (timerHook.hIntNo == -1)
-		HookVector(8, timerInt, &timerHook, &oldInt8);
+		hook_vector(8, timerInt, &timerHook, &oldInt8);
 	last_ms = plat_ms();
 	owed = 0;
 }

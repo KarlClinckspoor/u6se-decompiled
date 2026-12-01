@@ -857,6 +857,7 @@ PlaySong(void far *);
 			soundCard = 0;
 		}
 		if (D_2BC2) {
+#ifdef __TURBOC__
 			seg = FP_SEG(D_2BC2);
 			D_2B6E = (tDrvInit)MK_FP(seg, D_2BC2[1]);
 			D_2BAE = (tDrv1)MK_FP(seg, D_2BC2[2]);
@@ -868,6 +869,29 @@ PlaySong(void far *);
 			D_2814 = (tDrv2)MK_FP(seg, D_2BC2[8]);
 			D_34E4 = MK_FP(seg, D_2BC2[9]);
 			D_2B2A = MK_FP(seg, D_2BC2[10]);
+#else
+			/*the port: the driver's entries are C (port/sys/strax.c, the AdLib one, which takes
+			  the loaded entry's data); no other card's driver is, and without one, no music*/
+			if (!STRAX_attach(card, D_2BC2)) {
+				MEM_free(D_2BC2);
+				if (D_3FB6)
+					MEM_free(D_3FB6);
+				D_2BC2 = 0;
+				D_3FB6 = 0;
+				soundCard = 0;
+				return 0;
+			}
+			D_2B6E = (tDrvInit)STRAX_init;
+			D_2BAE = (tDrv1)STRAX_loadBank;
+			D_2BD2 = (tDrv0)STRAX_shutdown;
+			D_2BE0 = (void far *)STRAX_timer;
+			D_2B9E = (tDrv3)STRAX_note;
+			D_34F6 = (tDrv3)STRAX_controller;
+			D_34FA = (tDrv3)STRAX_pitchBend;
+			D_2814 = (tDrv2)STRAX_program;
+			D_34E4 = (void far *)STRAX_setPort;
+			D_2B2A = 0;
+#endif
 			D_34E8 = (*D_2B6E)();
 			D_34E8->cb1 = HookVector;
 			D_34E8->cb2 = LoopDelay;
@@ -886,6 +910,10 @@ PlaySong(void far *);
 	if (!soundCard)
 		return;
 	LoadSoundDriver(name);
+#ifndef __TURBOC__
+	if (!soundCard)/*no driver: DOS went on, hooking int 8 to a routine at 0:0*/
+		return;
+#endif
 	if (soundCard == 2) {
 		(*D_2814)(10, 0x80);
 		(*D_2814)(11, 0x72);
