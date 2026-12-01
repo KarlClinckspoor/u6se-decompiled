@@ -1,0 +1,57 @@
+# Fixes of the original game's faults
+
+The native port can correct faults of the original program. Every fix is **off by default**.
+Off, the port plays exactly as DOS does, which is what the replay tests prove. A player turns
+them on:
+
+    se --fixes all                 # this session
+    se --fixes list                # what each one does
+
+or for good, `fixes=all` in `seport.cfg` in the home folder, or the settings screen's (F11)
+**Fixes** tab. A list of names turns on only those; `-name` turns one off; `none` turns them all
+off. The machinery (parsing, the settings tabs, a recording's list) is the shared runtime's, as in
+Ultima VI's port (u6-decompiled's docs/port/FIXES.md).
+
+## What turning them on changes
+
+| Name | Finding | The original | With the fix |
+|---|---|---|---|
+| `tristia-ending` | SE-001 | Choosing Tristia when Aiela already calls the Avatar her mate ("Will $P spurn Aiela for lovely Tristia?" → Y) never clears Aiela's flag 5 ("mate"). The other two ways of choosing Tristia do. The last cut scene tests Aiela's flag first, so Aiela's ending comes even though the Avatar is Tristia's. GOG's version 1.6 has this; Pix's Ultima Patcher's "Patch to 2.1" (a later release's files) says it makes the alternate ending reachable. | Aiela's ending needs her flag 5 set and her flag 6 ("spurned", which every way of choosing Tristia sets) clear. Otherwise Tristia's ending comes when Tristia's flag 5 is set, as before. |
+
+### SE-001 in detail
+
+- **The ending:** GAME.EXE's last cut scene (`SRC/objcmd.c`, Cutscene5) runs SAVAGE.EXE with `LA`
+  (Aiela) when `TalkFlags[2] & 0x20`, else `LT` (Tristia) when `TalkFlags[0x33] & 0x20`, else
+  neither.
+- **The scripts** (TALK.LZC; `tools/se/dialogue_export.py`):
+  - Aiela's keeps her flags 5 and 6 exclusive: accepting her clears Tristia's flag 5 and her own
+    6, then sets her own 5; rejecting her clears 5 and sets 6.
+  - Tristia's has three ways of being chosen. Two run `clr(2, 5)`, `set(2, 6)`, `set(npc, 5)`.
+    The third, `@0F7C`, reached when Aiela's flag 5 is set, runs only `set(npc, 5)` and
+    `set(2, 6)`.
+- **The fix:** our own reading of those scripts. It changes no game file, and none of the 2.1
+  release's files is used or needed.
+
+## How a fix is built
+
+- **In the shared sources:** a few lines in SRC under `#ifndef __TURBOC__`, guarded by
+  `SE_FIX(FIX_...)` (`SRC/seport.h`). The DOS builds never see them: GAME.EXE stays identical to
+  the original, and the replay build keeps its size.
+- **The registry:** `port/sys/fixes.h` (the bits) and `port/sys/fixes.c` (names and descriptions).
+- **Fixed for the session:** the set is chosen before the game starts and never changes while it
+  runs.
+- **Recordings:** a recording made with `--record` carries the fixes' names. A DOS recording has
+  none: `rp.py port REC OUT --fixes all` replays it with fixes on, for tests.
+
+## How they are tested
+
+- **Off:** the DOS recordings (smoke, walk, save) replay identical to DOS (`rp.py port`).
+- **On:** `rp.py port ... --fixes all` on the same recordings is still identical: none of them
+  reaches the ending.
+- **The ending itself:** not yet. It needs a session that reaches Cutscene5 (the object of type
+  93h destroyed) with Aiela's flags 5 and 6 and Tristia's 5 set; DOS gives `LA` there, the fix
+  `LT`.
+
+Still to do: Ultima VI's code review run on the shared code. Its faults that apply here (the
+keg's fuse, the inventory scroll, the weight of 255, dismissing a member in combat, a bow without
+arrows, a full object table) come next, each with its own session.

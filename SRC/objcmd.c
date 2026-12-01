@@ -510,6 +510,19 @@ void FireSpreadQ1(int16, int16, int16);
 	year[0] = 'Y';
 	flag[0] = 'L';
 	flag[2] = 0;
+#ifndef __TURBOC__
+	/*fix (SE-001): Aiela's ending only while she is the Avatar's mate and not spurned. Her
+	  script keeps her flags 5 (mate) and 6 (spurned) exclusive, and every way of choosing Tristia
+	  sets Aiela's 6, but the way taken when Aiela already calls the Avatar her mate ("Will $P
+	  spurn Aiela for lovely Tristia?") leaves Aiela's 5 set: Aiela's ending came instead of
+	  Tristia's*/
+	if(SE_FIX(FIX_TRISTIA_ENDING) && (TalkFlags[2] & 0x60) == 0x60) {
+		if(TalkFlags[0x33] & 0x20)
+			flag[1] = 'T';
+		else
+			flag[0] = 0;
+	} else
+#endif
 	if(TalkFlags[2] & 0x20)
 		flag[1] = 'A';
 	else if(TalkFlags[0x33] & 0x20)

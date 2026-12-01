@@ -1,6 +1,8 @@
-/* The Savage Empire's fixes and enhancements (fixes.h): none yet, so an empty table for the
- * runtime's parsing (runtime/sys/rtfixes.c). */
+/* The Savage Empire's fixes and enhancements (fixes.h, docs/port/FIXES.md): the table the
+ * runtime's parsing reads (runtime/sys/rtfixes.c), in the order of fixes.h's bits. */
 #include "fixes.h"
 
-const RtFlag rt_flags[1] = {{"", "", ""}};
+const RtFlag rt_flags[FLAG_COUNT] = {
+	{"tristia-ending", "SE-001", "choosing Tristia over Aiela gives Tristia's ending (Aiela's always came)"},
+};
 const int rt_fix_count = FIX_COUNT, rt_flag_count = FLAG_COUNT;

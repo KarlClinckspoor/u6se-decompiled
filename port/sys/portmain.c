@@ -13,6 +13,7 @@
 #include "dosint.h"
 #include "osi.h"
 #include "fixes.h"
+#include "rtfixes.h"
 #include "plat.h"
 #include "hostfs.h"
 #include "overlay.h"
@@ -323,6 +324,9 @@ static void usage(void)
 		"  --keys SCRIPT       type keys at given times (tests): \"1500:up 2000:a\"\n"
 		"  --cpuspeed N        CpuSpeed, the delay loop's calibration (tests: DOS's under DOSBox-X)\n"
 		"  --game              start with GAME.EXE (a saved game with a character), not SAVAGE.EXE\n"
+		"  --fixes LIST        fix the original game's faults: all, none, or names (--fixes list);\n"
+		"                      off by default (fixes= in seport.cfg, or the settings screen)\n"
+		"  --enhance LIST      changes to the original's design (none yet; --enhance list)\n"
 		"  --feed SCRIPT       keys typed at GAME.EXE's polls, KEYFEED's mode bios: \"GAP:AX ...\" (tests)\n"
 		"  --feed-dos SCRIPT   keys typed at SAVAGE.EXE's polls, its mode dos: \"GAP:BYTE ...\" (tests)\n"
 		"  --exit-on-exec      end the run where one program would run the other (tests)\n"
@@ -348,6 +352,7 @@ int main(int argc, char **argv)
 	char *gargv[3];
 	char *game_args = 0;
 	int start_game = 0;
+	const char *fixes_opt = 0, *enhance_opt = 0;
 
 	for (i = 1; i < argc; i++) {
 		const char *a = argv[i];
@@ -368,6 +373,18 @@ int main(int argc, char **argv)
 		else if (!strcmp(a, "--run-ms")) run_ms = (uint32_t)atol(ARG);
 		else if (!strcmp(a, "--game-args")) game_args = ARG;
 		else if (!strcmp(a, "--game")) start_game = 1;
+		else if (!strcmp(a, "--fixes") || !strcmp(a, "--enhance")) {
+			int kind = !strcmp(a, "--fixes") ? KIND_FIX : KIND_ENHANCE;
+			const char *v = ARG;
+			if (!strcmp(v, "list")) {
+				fixes_list(stdout, kind);
+				return 0;
+			}
+			if (kind == KIND_FIX)
+				fixes_opt = v;
+			else
+				enhance_opt = v;
+		}
 		else if (!strcmp(a, "--feed")) kbd_set_feed(ARG);
 		else if (!strcmp(a, "--feed-dos")) s_set_feed(ARG);
 		else if (!strcmp(a, "--exit-on-exec")) exit_on_exec = 1;
@@ -418,6 +435,20 @@ int main(int argc, char **argv)
 		settings_save();
 	}
 
+	{
+		/* the fixes (fixes.h): set before the game starts, for the whole run. A DOS recording
+		 * has none: a replay of one takes only --fixes and --enhance (tests: where no fix is
+		 * reached the run must stay DOS's); otherwise the settings' fixes= and enhance=, then
+		 * the options. replay.c's --record writes them in the recording's header */
+		uint32_t m = 0;
+		if ((!dos_replay && (fixes_parse(settings.fixes, &m, KIND_FIX) != 0 ||
+				fixes_parse(settings.enhance, &m, KIND_ENHANCE) != 0)) ||
+				(fixes_opt && fixes_parse(fixes_opt, &m, KIND_FIX) != 0) ||
+				(enhance_opt && fixes_parse(enhance_opt, &m, KIND_ENHANCE) != 0))
+			return 2;
+		enhance_on = m;
+		fixes_log();
+	}
 	if (dosfs_init(settings.data, game_home) != 0) {
 		fprintf(stderr, "cannot use the game folder %s\n", settings.data);
 		return 1;

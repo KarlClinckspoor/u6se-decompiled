@@ -31,4 +31,13 @@ void se_writable(char *buf, const char *init, unsigned n);
 #define WRITABLE_STR(s) ({ static char writable_[] = s; se_writable(writable_, s, sizeof writable_); writable_; })
 #endif
 
+/*SE_FIX(f): whether the port's fix f of the original's faults is on (port/sys/fixes.h,
+  docs/port/FIXES.md). Used only in lines under #ifndef __TURBOC__, so that neither DOS build sees
+  a fix (GAME.EXE's bytes, the gate, and the replay build's size, which every recording depends
+  on, are unchanged); off, the port runs the original lines as DOS does. Ultima VI's U6_FIX*/
+#ifndef __TURBOC__
+#include "../port/sys/fixes.h"
+#define SE_FIX(f) ((enhance_on >> (f)) & 1u)
+#endif
+
 #endif

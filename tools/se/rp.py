@@ -521,6 +521,9 @@ def savage_screens(out, name='_chargen', timeout=600):
     return 0 if ok else 1
 
 
+PORT_FIXES = None      # rp.py port --fixes LIST: the port's fixes on in the replay (tests)
+
+
 def port_replay(rec, out, timeout=1800, stage=None):
     """replays REC (a RECORD.OUT of the replay DOS build) in the port (--dos-replay), from the
     character [_chargen] makes: a fresh home folder with its saved game, the game folder as
@@ -541,6 +544,8 @@ def port_replay(rec, out, timeout=1800, stage=None):
     shutil.copytree(stage, home, dirs_exist_ok=True)
     clean_out(out)
     a = ['--data', gamedata(), '--home', home, '--hidden', '--dos-replay', os.path.abspath(rec)]
+    if PORT_FIXES:
+        a += ['--fixes', PORT_FIXES]              # where no fix is reached the run stays DOS's
     if rec_args(rec):
         a += ['--game-args', rec_args(rec)]       # GAME.EXE's command line, the recording's
     print('rp: replaying %s in the port (%s)' % (rec, exe))
@@ -602,6 +607,7 @@ def main():
             p.add_argument('--rec')
     p = sub.add_parser('replay'); p.add_argument('rec'); p.add_argument('out'); p.add_argument('--timeout', type=int, default=600)
     p = sub.add_parser('port'); p.add_argument('rec'); p.add_argument('out'); p.add_argument('--timeout', type=int, default=1800)
+    p.add_argument('--fixes', help="the port's fixes on (all, or names): where none is reached, still DOS's run")
     sub.add_parser('port-dgroup')
     p = sub.add_parser('port-chargen'); p.add_argument('out'); p.add_argument('--timeout', type=int, default=300)
     p = sub.add_parser('savage-screens'); p.add_argument('out'); p.add_argument('--session', default='_chargen')
@@ -630,6 +636,8 @@ def main():
     if a.cmd == 'replay':
         return replay(a.rec, a.out, a.timeout)
     if a.cmd == 'port':
+        global PORT_FIXES
+        PORT_FIXES = a.fixes
         return port_check(a.rec, a.out, a.timeout)
     if a.cmd == 'port-dgroup':
         return port_dgroup()
