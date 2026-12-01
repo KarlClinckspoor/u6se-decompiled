@@ -15,10 +15,8 @@
 #include <ctype.h>
 #include <string.h>
 
-typedef int int16;
-typedef unsigned uint16;
-typedef long int32;
-typedef unsigned long uint32;
+/*int16, uint16, int32, uint32 and the port's macros (Exhume's portable.h)*/
+#include "seport.h"
 
 /*a far pointer seen as offset:segment, as a data pointer or as a function*/
 union tHandler {

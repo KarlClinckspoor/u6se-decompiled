@@ -1,0 +1,21 @@
+/*
+ * The Savage Empire (Worlds of Ultima) - GAME.EXE
+ *
+ * The project's own macros shared by the DOS build and the native port, kept underneath
+ * Exhume's runtime/include/portable.h (which this file includes, and which defines int16,
+ * uint16, int32, uint32, NEARPTR, STACK_JUNK_SET, ...). It is called seport.h because a
+ * project header named portable.h would shadow Exhume's. Every shared source includes it
+ * through se.h, never Exhume's directly; Ultima VI's SRC/u6port.h is the model.
+ *
+ * Under Turbo C every one is the original type or tokens, so the DOS build compiles to the
+ * same bytes (tools/se/sebuild.py checks GAME.EXE). On a modern host int is 32 bits and long
+ * 64 (32 on Windows), so the game's integers are written with explicit widths (Exhume's
+ * portable.h): int16 for Turbo C's int, uint16 for unsigned, int32 for long, uint32 for
+ * unsigned long.
+ */
+#ifndef __SEPORT_H__
+#define __SEPORT_H__
+
+#include "portable.h"
+
+#endif

@@ -54,7 +54,9 @@ def main():
             dos.crlf(os.path.join(src, f), os.path.join(s, base + ext))
             names.append((f, base, ext))
         dirs = {os.path.normpath(os.path.join(src, os.path.dirname(f))) for f in files}
-        for d in [src] + sorted(dirs):
+        if not os.path.exists(os.path.join(target.EXHUME_INC, 'portable.h')):
+            sys.exit('exhume/runtime/include/portable.h is missing: git submodule update --init')
+        for d in [src] + sorted(dirs) + [target.EXHUME_INC]:
             for dp, _, fs in os.walk(d):
                 for fn in fs:
                     if fn.lower().endswith(('.h', '.inc')) and not os.path.exists(os.path.join(s, fn.upper())):

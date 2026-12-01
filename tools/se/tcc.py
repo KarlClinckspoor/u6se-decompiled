@@ -48,6 +48,9 @@ def compile_files(files, flags=DEFAULT_FLAGS, out=None, tools=None, includes=(),
     tools = tools or os.environ.get('SE_DOSTOOLS') or os.path.join(ROOT, 'tools')
     tc = os.path.join(tools, 'tcpp100')
     res = {}
+    # Exhume's portable.h, after the caller's include directories (target.EXHUME_INC)
+    if os.path.isdir(target.EXHUME_INC):
+        includes = list(includes) + [target.EXHUME_INC]
     with tempfile.TemporaryDirectory() as tmp:
         c = os.path.join(tmp, 'c')
         os.makedirs(os.path.join(c, 'TOOLS'))
