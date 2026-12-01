@@ -1,0 +1,52 @@
+# The replay DOS build's sessions (tools/se/rp.py; Ultima VI's tests/replay/sessions.toml is the
+# model). Each is a key script recorded in DOSBox-X from the saved game with the character that
+# [_chargen] makes (below). rp.py sends the stop key, F9, after the last key; a script must not
+# contain it.
+#
+# Sessions with `feed` are typed by tools/se/keyfeed.py's KEYFEED.COM (mode bios), loaded high
+# before GAME.EXE: KEY/N is offered after N polls of the keyboard that said "no key" since the
+# last key was read (default `feed`), and the clock reads 1990-01-01 12:00:00 (so GAME's seed,
+# gettime's seconds, is fixed). The run is then the same on every host and every time.
+# Names: tools/se/keyfeed.py (esc enter space left right up down home end pageup pagedown f1..f10,
+# one character as typed, ctrl+X, alt+X, t:TEXT).
+
+# Every session starts in Intanya's hut, in his conversation, which asks the copy-protection
+# question first: with [_chargen]'s character and KEYFEED's fixed clock it is always page 22's,
+# "What kind of cover does Jimmy's notebook have?" (the GOG release's "secret answers.txt":
+# weatherproof). A wrong answer ends the game. The opening, which every session's keys begin
+# with: four spaces through the opening pages, the answer, four spaces through Intanya's reply
+# (Triolo joins), "bye", and a space for "Press any key...":
+#   space space space space t:weatherproof enter space space space space t:bye enter space
+
+# a first look: the opening, then a few steps around Intanya's hut with Triolo
+[smoke]
+feed = 40
+keys = "space space space space t:weatherproof enter space space space space t:bye enter space left left down down right right up up"
+
+# the opening, then a long walk out of the hut and around (the music plays: its player's state and
+# STRAX.DRV's data, which its timer interrupt steps, are masked in exhume.toml)
+[walk]
+feed = 40
+keys = "space space space space t:weatherproof enter space space space space t:bye enter space down down down down down down down down down down left left left left left left down down down down down down right right right right right right right right up up up up up up up up up up left left left left down down down down down down down down"
+
+# the opening, a few steps, and the game's own save (Ctrl+S, then Y): the saved games of every run
+# are compared file for file
+[save]
+feed = 40
+keys = "space space space space t:weatherproof enter space space space space t:bye enter space down down down down down left left left ctrl+s y down down"
+
+[_chargen]
+# SAVAGE.EXE X (no title, no introduction) from a fresh copy of the game, typed by KEYFEED.COM
+# (mode dos: Turbo C's kbhit and getch, which SAVAGE.EXE reads keys with):
+#   c                     the main menu's Create a character
+#   space x3              Awakening's three "press a key" prompts
+#   t:Avatar enter        the name
+#   b x6                  the three questions' answers (B) and the "press a key" prompts some of
+#                         them have; the ones left over reach the main menu, which ignores B
+#   j                     Journey onward: SAVAGE.EXE runs GAME.EXE (here a stub that exits)
+objlist_sha1 = "111a3b672bd80fedb00ed09f0267dd5eeae295a5"   # the GOG release's SAVAGE.EXE
+date = "1990-06-01"
+time = "12:00:00"
+gap = 30
+timeout = 300
+keys = "c space space space t:Avatar enter b b b b b b j"

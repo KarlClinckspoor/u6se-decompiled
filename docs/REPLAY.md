@@ -1,0 +1,104 @@
+# The replay DOS build
+
+A build of GAME.EXE that records every value the game reads from outside (keys, the mouse, the
+time of day that seeds the random generator, the DOS and drive queries, the CPU calibration, the
+music player's marker) and can replay a recording, writing the game's state at each key to
+`STATE.OUT`. Two DOS runs of one recording must agree; later the native port replays the same
+recordings and must agree with DOS (u6-decompiled's `docs/PROVING_A_PORT.md` is the method,
+`docs/PORTING_SE_MD.md` there the plan). The harness is Exhume's `runtime/replay/replay.c`; the
+game's side is `SRC/rpgame.h` (the bindings and the dump's sections) and `SRC/hookgame.h` (the
+hooks). Ultima VI's replay build is the model throughout.
+
+## Commands
+
+From the repository's root, in Git Bash on Windows or on Linux:
+
+| | |
+|---|---|
+| `python tools/se/rp.py build` | build it into `build/dos/replay/GAME.EXE` (skipped when nothing changed; `--force`) |
+| `python tools/se/rp.py chargen` | the character every run starts from: SAVAGE.EXE's character creation run by script (cached in `build/dos/stage/`) |
+| `python tools/se/rp.py record OUT [--session NAME \| --keys "..."]` | record a session (default `smoke`) |
+| `python tools/se/rp.py replay OUT/RECORD.OUT OUT2` | replay it |
+| `python tools/se/rp.py check OUT [--session NAME \| --rec REC]` | record (or take REC), replay twice, compare the recording with the first replay and the two replays, and their saved games |
+| `python tools/se/rp.py compare A B` | compare two dumps, masks applied |
+| `python tools/se/rp.py show STATE [PNGDIR]` | list the dumps' checkpoints, write each one's screen as a PNG |
+| `python tools/se/rp.py log REC` | what a recording holds |
+
+Needs: Python 3.11+, DOSBox-X (`SE_DOSBOX_X`, `dosbox-x` on PATH, `tools/Dosbox-X`, or
+`../u6-decompiled/tools/Dosbox-X`), the gate's toolchain, and your copy of the game in
+`gamedata/SAVAGE` (or `SE_GAMEDATA`) as installed: CONFIG.SE VGA, mouse, AdLib (the masks are
+AdLib's), and its SAVEGAME without a character.
+
+## The build
+
+`tools/se/rpbuild.py` stages GAME.EXE's sources as the gate does, then in one DOSBox session builds
+the normal GAME.EXE (which must be the original) and the replay build: every C module again with
+`-DREPLAY`, `OSILIB/MOUSERP.ASM` and `DELAYRP.ASM` in place of MOUSE.ASM and DELAY.ASM, Exhume's
+`replay.c` with `-DREPLAY -DRP_FAR_STORAGE` (it keeps nothing in DGROUP), its `rpfar.asm` and
+`OSILIB/STACKRP.ASM`. It compares the two maps: `_DATA`, `_BSS`, `_BSSEND` and every DGROUP public
+must keep its offset, so that near pointers kept in the game's state are the real game's. If
+anything moved, the build fails and leaves no GAME.EXE.
+
+## The hooks
+
+`SRC/hookgame.h`; each is the original tokens in the DOS build, which the gate proves:
+- `KEY(a)`: console.c's and main.c's `KBD_GetKey`;
+- `RECORD_VAR`: gettime's two words (the seed), OSI_lowInit's CpuSpeed and int 12h's memory size;
+- `RECORDED16`: every value DISK_init reads from DOS and the BIOS, and every read of the music
+  player's `musicMarker` (music.c: the game waits for a jingle to reach its marker, which the
+  player's timer interrupt sets as the song plays, so the number of waits is an input);
+- the mouse reset and polls, in `MOUSERP.ASM`;
+- `HOOK_EXEC()` where GAME runs SAVAGE.EXE (no character, the ending): the session ends there.
+
+Not recorded yet: what `MEM_init(8)` finds (the conventional heap's DOS block, the EMS). Two runs
+in the one DOSBox-X configuration find the same; the port will have to give the same.
+
+## Running
+
+Every run copies the game folder to a scratch C:, puts the replay build there as GAME.EXE and
+`build/dos/stage/` (the character's saved game) over it, and runs DOSBox-X headless on
+`tests/replay/dosbox-x.conf` with one batch: `[replay] dos_env` set in order, then
+
+- **recording**: `tools/se/keyfeed.py`'s KEYFEED.COM loaded high (mode bios: each key offered after
+  N of the game's own keyboard polls; a fixed date and time, so a fixed seed), then GAME.EXE. Every
+  recording of a script is the same file;
+- **replaying**: REPLAY.IN beside GAME.EXE, then GAME.EXE.
+
+The configuration pins what the game reads from the machine: EMS, XMS and upper memory on
+(the music needs EMS: music.c, "No EMS found; no music possible"), Ultima VI's memory layout
+settings, and a fixed CPU speed with turbo.
+
+### The character
+
+`rp.py chargen` runs `SAVAGE.EXE X` (no title, no introduction) on a fresh copy of the game with
+`[_chargen]`'s keys typed by KEYFEED.COM in mode dos (SAVAGE.EXE reads keys with Turbo C's kbhit
+and getch): Create, the Awakening's prompts, the name "Avatar", B to the three questions, and
+Journey onward, which runs GAME.EXE, here a stub that exits. The OBJLIST it leaves is checked
+against `objlist_sha1`.
+
+### The opening
+
+The game starts in Intanya's hut, in his conversation, which first asks the copy-protection
+question: with that character and KEYFEED's clock always page 22's, "What kind of cover does
+Jimmy's notebook have?" (weatherproof, in the GOG release's "secret answers.txt"). A wrong answer
+ends the game. Every session's keys start with the opening that answers it and leaves the
+conversation (tests/replay/sessions.toml).
+
+## The dump
+
+`SRC/rpgame.h` lists the sections: GSTA (the saved state) and HEAP (the conventional heap, every far
+block of the game) once the game is set up; DATA and BSS (all of DGROUP's data) always; STAK, RAND,
+NULL, CNTS; PAL and SCRN (the frame). Not yet: the EMS pages, and SEGS for the port.
+
+## Masks
+
+`exhume.toml`'s `[[replay.mask]]`, each with its reason: C0's start-up tick count; the music
+player's state in DATA and BSS and STRAX.DRV's data in HEAP, which the player's timer interrupt
+steps whenever it comes; the stack's low mark; and the two interrupt vectors KEYFEED.COM sets in
+a recording.
+
+## Results
+
+`smoke` (36 checkpoints), `walk` (80) and `save` (40, with the game's own save): the recording,
+and two replays of it, identical at every checkpoint, and their saved games file for file. Two
+recordings of one script are the same file.

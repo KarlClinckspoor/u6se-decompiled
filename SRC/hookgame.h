@@ -38,6 +38,8 @@
 #define RV_MOUSE_RESET  12  /* MOUSE_INIT (MOUSERP.ASM): int 33h AX=0, AX (0: no mouse) */
 #define RV_MOUSE_NBTN   13  /*            and BX (the number of buttons) */
 #define RV_TIME_HM      14  /* main: gettime()'s first word (minutes and hours), read nowhere */
+#define RV_MUSIC_MARKER 15  /* music.c: musicMarker, which the music player's timer interrupt sets
+                               as a song plays (the game waits for a jingle to reach it): each read */
 /* MOUSERP.ASM repeats RV_MOUSE_RESET and RV_MOUSE_NBTN as EQUs (MASM reads no C header). */
 
 /* A recorded value of int size: rp_value takes and gives a long, and Turbo C would push

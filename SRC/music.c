@@ -190,7 +190,7 @@ after a failure the next ones are not loaded. Returns 0 on failure*/
 	if(MusicAdapter) {
 		if(song == -1)
 			FadeOutMusic(60);
-		else if(musicMarker - 1 == -1)
+		else if(RECORDED16(RV_MUSIC_MARKER, musicMarker) - 1 == -1)/*the player's marker, set by its timer interrupt: recorded (hookgame.h)*/
 			PlaySong(D_ECBC[song]);
 		else
 			FadeToSong(D_ECBC[song], 60, 0);
@@ -227,7 +227,7 @@ queues song 1*/
 		return;
 	if(Time_H <= 11 && Time_H >= 5 && MapZ == 0) {
 		FadeToSong(D_ECBC[4], 60, 0);
-		while(musicMarker - 1 != 4 && ++i < 100) {
+		while(RECORDED16(RV_MUSIC_MARKER, musicMarker) - 1 != 4 && ++i < 100) {
 			IdleAnimTick = 1;
 			if(AnimateAtPrompt) {
 				DisplayTick();
@@ -248,7 +248,7 @@ waits for it, then queues song 8*/
 
 	if(MusicAdapter) {
 		FadeToSong(D_ECBC[7], 15, 0);
-		while(musicMarker - 1 != 7 && ++i < 100) {
+		while(RECORDED16(RV_MUSIC_MARKER, musicMarker) - 1 != 7 && ++i < 100) {
 			IdleAnimTick = 1;
 			if(AnimateAtPrompt) {
 				DisplayTick();
@@ -288,7 +288,7 @@ and queues the area song (3 on level 3, 2 underground, else 0 or 1);
 		jingle = -1;
 	if(jingle >= 0) {
 		FadeToSong(D_ECBC[jingle], 30, 0);
-		while(musicMarker - 1 != jingle && ++i < 100) {
+		while(RECORDED16(RV_MUSIC_MARKER, musicMarker) - 1 != jingle && ++i < 100) {
 			IdleAnimTick = 1;
 			if(AnimateAtPrompt) {
 				DisplayTick();
@@ -308,7 +308,7 @@ and queues the area song (3 on level 3, 2 underground, else 0 or 1);
 song 9 or 10 by its sign*/
 /*C_2701_045E*/MUS_CombatOutcomeSong() {
 	CombatOutcome *= 2;
-	if(MusicAdapter && musicMarker - 1 == 8) {
+	if(MusicAdapter && RECORDED16(RV_MUSIC_MARKER, musicMarker) - 1 == 8) {
 		if(CombatOutcome < 0)
 			SetNextSong(D_ECBC[9], 4);
 		else
@@ -319,7 +319,7 @@ song 9 or 10 by its sign*/
 /*an event jingle (egg.c, "You hear something to the ..."): out of combat,
 while one of the songs 0-4 plays, queues song 5*/
 /*C_2701_04A7*/MUS_EventJingle() {
-	if(MusicAdapter && InCombat != 1 && musicMarker - 1 <= 4)
+	if(MusicAdapter && InCombat != 1 && RECORDED16(RV_MUSIC_MARKER, musicMarker) - 1 <= 4)
 		SetNextSong(D_ECBC[5], 4);
 }
 
@@ -330,7 +330,7 @@ song 8*/
 
 	if(MusicAdapter) {
 		FadeToSong(D_ECBC[6], 15, 0);
-		while(musicMarker - 1 != 6 && ++i < 100) {
+		while(RECORDED16(RV_MUSIC_MARKER, musicMarker) - 1 != 6 && ++i < 100) {
 			IdleAnimTick = 1;
 			if(AnimateAtPrompt) {
 				DisplayTick();
@@ -369,7 +369,7 @@ party awakens in Intanya's hut (PartyResurrect)*/
 			song = 2;
 		else
 			song = 1;
-		while(musicMarker - 1 != 11 && ++i < 100) {
+		while(RECORDED16(RV_MUSIC_MARKER, musicMarker) - 1 != 11 && ++i < 100) {
 			TimerDelay(150000L);
 			if(MouseOn)
 				MOUSE_SERVE();

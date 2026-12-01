@@ -1,8 +1,8 @@
-# Exhume's configuration for The Savage Empire (the exhume submodule). For now it serves only
-# Exhume's source tools of the port's type pass (tools/widths.py, tools/intaudit.py) on
-# GAME.EXE's C; the gate is still tools/se/sebuild.py, which builds both programs with
-# Turbo C++ 1.00 and compares them with the originals. The replay build will add [binary]
-# and [replay] (u6-decompiled's exhume.toml is the model).
+# Exhume's configuration for The Savage Empire (the exhume submodule): Exhume's source tools of
+# the port's type pass (tools/widths.py, tools/intaudit.py) on GAME.EXE's C, and [replay] for the
+# replay DOS build's comparisons. The gate is still tools/se/sebuild.py, which builds both
+# programs with Turbo C++ 1.00 and compares them with the originals (u6-decompiled's exhume.toml
+# is the model).
 
 [project]
 name = "se"
@@ -15,3 +15,85 @@ build = "build"
 # Turbo C++ 1.01's profile, the nearest Exhume has: GAME.EXE is Turbo C++ 1.00, its library
 # three 1.01 modules (docs/FINDINGS.md, "Build")
 profile = "borland-tc101"
+c_opts = "-mm -p -c -O -Z -d"       # GAME.EXE's (tools/se/target.py)
+
+# The replay DOS build of GAME.EXE (docs/REPLAY.md): tools/se/rp.py builds (tools/se/rpbuild.py),
+# records and replays it in DOSBox-X itself, and calls Exhume's tools/replay.py for compare, show
+# and log, which read this section.
+[replay]
+magic = "SEGR"                   # rpgame.h's RP_MAGIC_TAG
+exe_name = "GAME.EXE"
+work = "dos/replay"              # build/dos/replay: the replay build
+sessions = "tests/replay"
+# the user's own copy of the game (not in the repository): the folder with GAME.EXE, which the
+# DOS runs stage as C:\
+data = "${SE_GAMEDATA:-gamedata/SAVAGE}"
+dosbox_conf = "tests/replay/dosbox-x.conf"
+build = "{python} tools/se/rpbuild.py --out {work}"
+shared_opts = "-mm -p -c -O -Z -d -DRP_FAR_STORAGE"
+stop_key = "F9"                  # rpgame.h's RP_STOP_KEY
+keystate_len = 1                 # rpgame.h's RP_KEYSTATE_LEN
+env = ["UWRPCK", "UWRPTRACE", "UWRPFULL", "UWRPHOOK"]
+# the DOS environment, set in this order in the batch before the program, in every run (Ultima
+# VI's, js-dos's variables): Turbo C's start-up sizes the near heap by the environment block
+dos_env = ["PROMPT=", "PATH=Z:\\", "COMSPEC=Z:\\COMMAND.COM", "BLASTER=A220 I7 D1 H5 T6"]
+out_files = ["RECORD.OUT", "STATE.OUT", "TRACE.OUT"]
+saves = ["SAVEGAME"]
+
+# rpgame.h's sections: bytes that are the program's machinery or an interrupt's, not game state.
+# lo inclusive, hi exclusive. None of them is zeroed in the dump.
+[[replay.mask]]
+section = "DATA"
+lo = 0x94
+hi = 0x98
+scope = "always"
+why = "C0's _starttime, the BIOS tick count at start-up (for clock(), which GAME does not call); different in every run"
+
+[[replay.mask]]
+section = "DATA"
+lo = 0x2BE8
+hi = 0x2E21
+scope = "always"
+why = "the music player's state (../SRC_S/music.c, linked from SAVAGE.EXE's library): sfxReady, musicMarker, the fade, the next and current song, the 32 voices, the channel tables, tickTime and midiTime, which its timer interrupt (SoundTimer) steps whenever it comes. The game reads only musicMarker, recorded at each read (hookgame.h's RV_MUSIC_MARKER). soundCard (2BE6) and the drum tables after midiTime are checked"
+
+[[replay.mask]]
+section = "DATA"
+lo = 0x2EBB
+hi = 0x2EBF
+scope = "always"
+why = "the music player's musicStopped and musicFlags, set by its timer interrupt (as above)"
+
+[[replay.mask]]
+section = "BSS"
+lo = 0xBAB8
+hi = 0xBC36
+scope = "always"
+why = "the music player's uninitialised state, DS:ED20..EE9D (BSS.ASM's _D_3EEA.._D_4066: each track's end flag, position, running status and next delta, the MIDI header, the saved int 8 vector), stepped by its timer interrupt"
+
+[[replay.mask]]
+section = "HEAP"
+lo = 0x7D12
+hi = 0x7F7A
+scope = "always"
+why = "STRAX.DRV's data, from after its entry table (+16h) to its first entry point (+27Eh): the AdLib layer's channel and timing variables, which the music player's timer interrupt changes. With VGA, mouse and AdLib (CONFIG.SE) the driver is always loaded at heap offset 7CFCh (InitSound, at start-up, in the same order every run); its code is checked"
+
+[[replay.mask]]
+section = "STAK"
+lo = 4
+hi = 6
+scope = "always"
+why = "STACKRP's lowest stack address written: interrupts push wherever SP is when they come; a measurement, not state"
+
+[[replay.mask]]
+section = "NULL"
+lo = 0x8B
+hi = 0x8F
+scope = "always"
+why = "the int 16h vector (NULL holds DS:0..30h, the checksum word, then the vector table from 33h): in a recording typed by tools/se/keyfeed.py's KEYFEED.COM it points into KEYFEED, in a replay at the BIOS. The game neither sets nor reads it"
+
+[[replay.mask]]
+section = "NULL"
+lo = 0xB7
+hi = 0xBB
+scope = "always"
+why = "the int 21h vector: KEYFEED.COM's in a recording (it gives the program a fixed date and time, so a fixed seed), DOS's in a replay. The game neither sets nor reads it"
