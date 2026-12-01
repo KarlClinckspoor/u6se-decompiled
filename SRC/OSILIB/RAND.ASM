@@ -1,6 +1,7 @@
 INCLUDE OSI.INC
 
 DSegStart
+PUBLIC D_2BE2	;the replay build's dumps read the seed (rpgame.h's RP_RAND_SEED)
 D_2BE2	dw 1	;random seed 1
 D_2BE4	dw 0	;random seed 2
 DSegEnd
