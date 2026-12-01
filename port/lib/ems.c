@@ -104,8 +104,18 @@ static int emm_store_page(int h, int log)
 
 static void emm_put(int phys, int page)
 {
+	int q;
 	if (emm_phys[phys] == page)
 		return;
+	/* the logical page already in another physical page: real EMS shows the same memory in both,
+	 * so the store's copy may be stale. That window's bytes go back first and it is left unmapped
+	 * (the game maps a page again, EMS_map, before each use). Seen with two songs sharing a page
+	 * (MUS_LoadSongs: song 2 maps page 2 into physical page 0 while song 1 has it in page 2) */
+	for (q = 0; q < 4 && page >= 0; q++)
+		if (q != phys && emm_phys[q] == page) {
+			memcpy(emm_store + (size_t)page * EMM_PAGE, frame() + q * EMM_PAGE, EMM_PAGE);
+			emm_phys[q] = -1;
+		}
 	if (emm_phys[phys] >= 0)
 		memcpy(emm_store + (size_t)emm_phys[phys] * EMM_PAGE, frame() + phys * EMM_PAGE, EMM_PAGE);
 	if (page >= 0)
@@ -208,7 +218,10 @@ uint16_t emsVersion;            /* D_23C1 in SAVAGE.EXE: the EMM's version (BCD)
 uint16_t emsFrameSeg;           /* the page frame's segment */
 uint16_t emsTotalPages;
 uint16_t emsHeapPages;          /* the pages the heap took */
-static uint16_t emsMappedOff, emsMappedSeg;  /* emsMapped: the virtual pointer whose pages are mapped */
+uint16_t emsMapped[2];          /* the virtual pointer whose pages are mapped: DOS's offset and segment
+                                   words (public, as DOS's _emsMapped, for the replay dumps) */
+#define emsMappedOff emsMapped[0]
+#define emsMappedSeg emsMapped[1]
 uint16_t emsHandle;
 uint16_t emsReservePages;       /* pages to allocate apart, set before EMS_init (never, in GAME) */
 uint16_t emsReserveHandle;

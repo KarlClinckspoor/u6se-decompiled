@@ -14,11 +14,10 @@
    - the files (rpport.c): REPLAY.IN the recording given, RECORD.OUT and STATE.OUT in the session's
      folder.
 
-   The dump, first version: GSTA (gamestat.c's block), BSS (the port's BSS block, port/sys/bss.c,
-   in the port's layout, not yet DOS's), HEAP (the conventional heap in the DOS arena), STAK (zeros:
-   the DOS build's stack measure), RAND, NULL, CNTS, PAL and SCRN. DATA and BSS in DOS's layout,
-   which a comparison with DOS needs, come with the DGROUP table (Ultima VI's
-   port/tools/gen_dgroup.py is the model). */
+   The dump: GSTA (gamestat.c's block), DATA and BSS (DGROUP in DOS's layout, written from the
+   port's globals by port/game/rpport.c's se_rp_dgroup through port/game/dgroup_port.c, which
+   port/tools/gen_dgroup.py generates), HEAP (the conventional heap in the DOS arena), STAK (zeros:
+   the DOS build's stack measure), RAND, NULL, CNTS, PAL and SCRN. */
 #ifndef RPPORT_H
 #define RPPORT_H
 
@@ -91,25 +90,37 @@ unsigned char *se_rp_heap(uint32_t *len);          /* rpport.c: the conventional
 const unsigned char *se_rp_screen(unsigned char pal[768]);
 
 #define RP_LEVEL        (OSI_Started != 0)
-#define RP_NSECTIONS(full, level, fb) (6 + ((level) ? 2 : 0) + ((full) ? 2 : 0))
+#define RP_NSECTIONS(full, level, fb) (7 + ((level) ? 2 : 0) + ((full) ? 2 : 0))
 
 #define RP_SE_GSTA() do { \
         section(RP_TAG('G', 'S', 'T', 'A'), (unsigned)(&GameStateEnd - &IsOnQuest)); \
         dump_far(&IsOnQuest, (unsigned)(&GameStateEnd - &IsOnQuest)); \
     } while (0)
 
-/* DATA: none yet (the port's initialised data is not in DOS's layout); BSS: the port's block */
-extern const unsigned se_bss_size;
+/* DATA (DS:0000..3267) and BSS (DS:3268..EFDB): DGROUP's image in DOS's layout (rpport.c) */
+#define SE_DG_DATA 0x3268u
+#define SE_DG_SIZE 0xEFDCu
+const uint8_t *se_rp_dgroup(void);
 #define RP_SE_DGROUP() do { \
-        section(RP_TAG('D', 'A', 'T', 'A'), 0); \
-        section(RP_TAG('B', 'S', 'S', ' '), se_bss_size); \
-        dump_far(se_bss, se_bss_size); \
+        const uint8_t *rp_dg_ = se_rp_dgroup(); \
+        section(RP_TAG('D', 'A', 'T', 'A'), SE_DG_DATA); \
+        dump_far((void *)rp_dg_, SE_DG_DATA); \
+        section(RP_TAG('B', 'S', 'S', ' '), SE_DG_SIZE - SE_DG_DATA); \
+        dump_far((void *)(rp_dg_ + SE_DG_DATA), SE_DG_SIZE - SE_DG_DATA); \
     } while (0)
 
 #define RP_SE_HEAP() do { \
         uint32_t rp_n_ = 0; unsigned char *rp_h_ = se_rp_heap(&rp_n_); \
         section(RP_TAG('H', 'E', 'A', 'P'), rp_h_ ? rp_n_ : 0); \
         if (rp_h_) dump_far(rp_h_, rp_n_); \
+    } while (0)
+
+/* SEGS: the port's DGROUP is segment 0 (rpport.c writes near data's far pointers and code
+ * segments counted from it), and the heap's segment in the DOS arena, DOS's own */
+unsigned se_rp_heap_seg(void);
+#define RP_SE_SEGS() do { \
+        section(RP_TAG('S', 'E', 'G', 'S'), 4); \
+        dump_word(0); dump_word(se_rp_heap_seg()); \
     } while (0)
 
 #define RP_SE_STAK() do { \
@@ -130,6 +141,7 @@ extern const unsigned se_bss_size;
         if (level) RP_SE_GSTA(); \
         RP_SE_DGROUP(); \
         if (level) RP_SE_HEAP(); \
+        RP_SE_SEGS(); \
         RP_SE_STAK(); \
         dump_rand(); \
         dump_null(); \

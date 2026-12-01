@@ -314,7 +314,12 @@ extern union tHandler D_ED10;/*GrDriver*/
 		MEM_shutdown(8);
 		exit(1);
 	}
+#ifdef __TURBOC__
 	D_50FA = ((int32)D_9CF2 >> 16) + (((int32)D_9CF2 & 0xffff) >> 4);
+#else
+	/*the host, whose pointer is no segment:offset: the same paragraph, through the DOS arena*/
+	D_50FA = FP_SEG(D_9CF2) + (FP_OFF(D_9CF2) >> 4);
+#endif
 
 	/*animated tiles: count, tile number, first frame, frame mask, shift*/
 	DISK_confirm(1);

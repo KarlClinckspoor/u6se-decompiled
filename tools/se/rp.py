@@ -13,6 +13,10 @@
                                                       record (or take REC), replay it twice, compare the
                                                       recording with the first replay, the two replays,
                                                       and their saved games
+    python3 tools/se/rp.py port REC OUT               replay REC (a DOS recording) in the port and compare
+                                                      it with the recording: dumps and saved game
+    python3 tools/se/rp.py port-dgroup                regenerate the port's DGROUP table and masks
+                                                      (port/tools/gen_dgroup.py) from a port build
     python3 tools/se/rp.py compare A B                two STATE.OUT files (or run directories), exhume.toml's
                                                       masks (Exhume's replay.py compare --same-build)
     python3 tools/se/rp.py show STATE [PNGDIR]        a dump's checkpoints, each one's screen as a PNG
@@ -311,6 +315,127 @@ def check(out, keys=None, feed=40, rec=None, timeout=600, args=''):
     return 1 if bad else 0
 
 
+# ---- the port against DOS ----
+# The port (port/, CMake) built with gcc: in WSL on Windows (~/seport-replay, on WSL's own file
+# system, which builds far faster than /mnt/c), else in build/port-linux-gcc. SE_PORT names an
+# executable to run instead, natively; SE_PORT_WSL one on WSL's side. Ultima VI's tools/rp.py.
+PORT_WSL_BUILD = '~/seport-replay'
+
+
+def wsl_path(p):
+    """a Windows path as WSL sees it (C:/x/y is /mnt/c/x/y)"""
+    p = os.path.abspath(p).replace('\\', '/')
+    return '/mnt/' + p[0].lower() + p[2:] if len(p) > 1 and p[1] == ':' else p
+
+
+def on_wsl_side():
+    return os.name == 'nt' and not os.environ.get('SE_PORT')
+
+
+def port_build():
+    """builds the port (Release); returns the executable's path as the side that runs it sees it"""
+    if os.environ.get('SE_PORT'):
+        return os.environ['SE_PORT']
+    if os.environ.get('SE_PORT_WSL') and on_wsl_side():
+        return os.environ['SE_PORT_WSL']
+    src = os.path.join(ROOT, 'port')
+    if on_wsl_side():
+        b = PORT_WSL_BUILD
+        cmd = ('cmake -S %s -B %s -DCMAKE_C_COMPILER=gcc -DCMAKE_BUILD_TYPE=Release >/dev/null && '
+               '{ cmake --build %s -j8 > %s/build.log 2>&1 || { grep -E "error|undefined" %s/build.log | head -40; exit 1; }; } && '
+               'test -x %s/se' % (wsl_path(src), b, b, b, b, b))
+        if subprocess.run(['wsl', '-e', 'bash', '-lc', cmd]).returncode:
+            sys.exit('rp: the port did not build (in WSL, %s)' % b)
+        return b + '/se'
+    b = os.path.join(ROOT, 'build', 'port-linux-gcc')
+    for cmd in (['cmake', '-S', src, '-B', b, '-DCMAKE_C_COMPILER=gcc', '-DCMAKE_BUILD_TYPE=Release'],
+                ['cmake', '--build', b, '-j8']):
+        r = subprocess.run(cmd, capture_output=True, text=True, errors='replace')
+        if r.returncode:
+            sys.exit('rp: the port did not build (%s):\n%s' % (b, (r.stdout + r.stderr)[-3000:]))
+    return os.path.join(b, 'se')
+
+
+def port_dgroup():
+    """regenerates the port's DGROUP table (port/tools/gen_dgroup.py --masks: port/game/dgroup_port.c,
+    tu_*.c and exhume.toml's generated masks) from a port build's symbols, then builds the port
+    again with it"""
+    exe = port_build()
+    nmf = os.path.join(ROOT, 'build', 'port.nm')
+    os.makedirs(os.path.dirname(nmf), exist_ok=True)
+    if on_wsl_side():
+        r = subprocess.run(['wsl', '-e', 'bash', '-lc', 'nm -S --defined-only %s' % exe], capture_output=True, text=True)
+    else:
+        r = subprocess.run(['nm', '-S', '--defined-only', exe], capture_output=True, text=True)
+    if r.returncode:
+        sys.exit('rp: nm failed: %s' % r.stderr[-300:])
+    open(nmf, 'w').write(r.stdout)
+    if subprocess.run([sys.executable, os.path.join(ROOT, 'port', 'tools', 'gen_dgroup.py'), '--nm', nmf, '--masks']).returncode:
+        return 1
+    port_build()
+    return 0
+
+
+def port_replay(rec, out, timeout=1800, stage=None):
+    """replays REC (a RECORD.OUT of the replay DOS build) in the port (--dos-replay), from the
+    character [_chargen] makes: a fresh home folder with its saved game, the game folder as
+    --data; STATE.OUT and the home's SAVEGAME go to OUT, the port's output to OUT/port.log"""
+    exe = port_build()
+    stage = stage or chargen()
+    out = os.path.abspath(out)
+    home = os.path.join(out, 'home')
+    shutil.rmtree(home, ignore_errors=True)
+    os.makedirs(home)
+    # the game folder's SAVEGAME, then the character's over it, as a DOS run stages them (the
+    # saved games compare whole)
+    sg = [n for n in os.listdir(gamedata()) if n.upper() == 'SAVEGAME']
+    if sg:
+        shutil.copytree(os.path.join(gamedata(), sg[0]), os.path.join(home, 'SAVEGAME'))
+    shutil.copytree(stage, home, dirs_exist_ok=True)
+    clean_out(out)
+    args = rec_args(rec)
+    if args.strip().upper() != 'N':
+        print('rp: warning: %s was recorded with GAME.EXE %r; the port runs as with N (no music yet)' % (rec, args))
+    a = ['--data', gamedata(), '--home', home, '--hidden', '--dos-replay', os.path.abspath(rec)]
+    print('rp: replaying %s in the port (%s)' % (rec, exe))
+    t0 = time.time()
+    if on_wsl_side():
+        line = 'SDL_VIDEODRIVER=dummy SDL_AUDIODRIVER=dummy timeout %d %s %s' % (
+            timeout, exe, ' '.join("'%s'" % wsl_path(x) if os.path.exists(x) else x for x in a))
+        r = subprocess.run(['wsl', '-e', 'bash', '-lc', line], capture_output=True, text=True, errors='replace')
+    else:
+        try:
+            r = subprocess.run([exe] + a, capture_output=True, text=True, errors='replace', timeout=timeout,
+                               env=dict(os.environ, SDL_VIDEODRIVER='dummy', SDL_AUDIODRIVER='dummy'))
+        except subprocess.TimeoutExpired:
+            sys.exit('rp: the port did not finish within %d s' % timeout)
+    open(os.path.join(out, 'port.log'), 'w').write(r.stdout + r.stderr)
+    names = {n.upper(): n for n in os.listdir(home)}
+    if 'STATE.OUT' in names:
+        shutil.move(os.path.join(home, names['STATE.OUT']), os.path.join(out, 'STATE.OUT'))
+    if 'SAVEGAME' in names:
+        shutil.copytree(os.path.join(home, names['SAVEGAME']), os.path.join(out, 'SAVEGAME'))
+    print('rp: the port exited with %d after %.0f s' % (r.returncode, time.time() - t0))
+    if not os.path.exists(os.path.join(out, 'STATE.OUT')):
+        print('rp: the port wrote no STATE.OUT (%s)' % os.path.join(out, 'port.log'))
+        return r.returncode or 1
+    return r.returncode
+
+
+def port_check(rec, out, timeout=1800):
+    """replays REC in the port and compares its dumps and saved game with the DOS recording's
+    (exhume.toml's masks, the cross ones included)"""
+    if port_replay(rec, out, timeout):
+        return 1
+    d = os.path.dirname(os.path.abspath(rec))
+    print('== compare DOS %s, port %s' % (d, out))
+    bad = exhume('compare', d, out) != 0
+    print('== saves')
+    bad += exhume('saves', d, out) != 0
+    print('rp: port %s' % ('DIFFERS from DOS' if bad else 'matches DOS: identical'))
+    return 1 if bad else 0
+
+
 def main():
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     sub = ap.add_subparsers(dest='cmd', required=True)
@@ -327,6 +452,8 @@ def main():
         if name == 'check':
             p.add_argument('--rec')
     p = sub.add_parser('replay'); p.add_argument('rec'); p.add_argument('out'); p.add_argument('--timeout', type=int, default=600)
+    p = sub.add_parser('port'); p.add_argument('rec'); p.add_argument('out'); p.add_argument('--timeout', type=int, default=1800)
+    sub.add_parser('port-dgroup')
     p = sub.add_parser('compare'); p.add_argument('a'); p.add_argument('b')
     p = sub.add_parser('show'); p.add_argument('state'); p.add_argument('pngdir', nargs='?')
     p = sub.add_parser('log'); p.add_argument('rec')
@@ -350,6 +477,10 @@ def main():
         return check(a.out, keys, feed, rec, a.timeout, args=args)
     if a.cmd == 'replay':
         return replay(a.rec, a.out, a.timeout)
+    if a.cmd == 'port':
+        return port_check(a.rec, a.out, a.timeout)
+    if a.cmd == 'port-dgroup':
+        return port_dgroup()
     if a.cmd == 'compare':
         return exhume('compare', a.a, a.b, '--same-build')
     if a.cmd == 'show':

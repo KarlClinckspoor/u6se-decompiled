@@ -121,6 +121,11 @@ extern void cdecl se_stack_info(void);
            blocks (the NPC tables, the tile tables, the scratch buffer, the font, the drivers),
            and its block table at the top
    always:
+     SEGS  the segments the far pointers in the other sections are counted from, as words, for
+           Exhume's compare of DOS with the port ([replay.segments]): DGROUP (_DS: the code
+           segments in the game's far function pointers move with it, by the load segment) and
+           the heap's (FP_SEG of D_406C, 0 before HEAP_init; the port gives the heap DOS's
+           address)                                                                4
      STAK  the stack check (STACKRP.ASM): the fill's start, its caller's SP (the fill ends
            40 bytes below), the lowest address written so far (each a word)        6
      RAND, NULL, CNTS   replay.c's (RAND: D_2BE2 and D_2BE4)
@@ -130,8 +135,7 @@ extern void cdecl se_stack_info(void);
            before the graphics driver sets it, what A000:0000 holds in text mode)
 
    Not dumped yet: the expanded memory (EMSINIT.ASM's pages: the songs, MUS_LoadSongs), which
-   needs its pages mapped one by one, and SEGS, the segments of the far blocks, which only a
-   comparison of DOS with the port needs ([replay.segments]).
+   needs its pages mapped one by one.
 
    Masks (exhume.toml's [[replay.mask]]) come from the first comparisons of two runs. */
 
@@ -142,9 +146,9 @@ extern unsigned char far * cdecl D_406C;
 extern uint32 cdecl D_4070;
 
 #define RP_LEVEL        (OSI_Started != 0)
-#define RP_NSECTIONS(full, level, fb) (6 + ((level) ? 2 : 0) + ((full) ? 2 : 0))
+#define RP_NSECTIONS(full, level, fb) (7 + ((level) ? 2 : 0) + ((full) ? 2 : 0))
 
-/* the words of STAK, through replay.c's bounce buffer (free while a dump is written) */
+/* the words of SEGS and STAK, through replay.c's bounce buffer (free while a dump is written) */
 #define RP_SE_W(i, w)   (((unsigned RP_FAR *)bounce)[i] = (w))
 
 #define RP_SE_GSTA() do { \
@@ -162,6 +166,13 @@ extern uint32 cdecl D_4070;
 #define RP_SE_HEAP() do { \
         section(RP_TAG('H', 'E', 'A', 'P'), D_406C ? D_4070 : 0); \
         if (D_406C) dump_far(D_406C, D_4070); \
+    } while (0)
+
+#define RP_SE_SEGS() do { \
+        RP_SE_W(0, _DS); \
+        RP_SE_W(1, D_406C ? FP_SEG(D_406C) : 0); \
+        section(RP_TAG('S', 'E', 'G', 'S'), 4); \
+        dump_bytes(bounce, 4); \
     } while (0)
 
 #define RP_SE_STAK() do { \
@@ -190,6 +201,7 @@ extern uint32 cdecl D_4070;
         if (level) RP_SE_GSTA(); \
         RP_SE_DGROUP(); \
         if (level) RP_SE_HEAP(); \
+        RP_SE_SEGS(); \
         RP_SE_STAK(); \
         dump_rand(); \
         dump_null(); \

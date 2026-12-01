@@ -22,10 +22,13 @@
   read-only): the port gives it a writable copy of its own. Exhume's WRITABLE_STR is a block-scope
   compound literal, which dies with its block; this one is static, so the pointer may outlive the
   block (talk.c keeps it in VarStr[]), hence the project's definition replaces Exhume's on the host
-  (the same `s` under Turbo C). Ultima VI's u6port.h's, without the replay dumps' note yet*/
+  (the same `s` under Turbo C). se_writable (port/game/rpport.c) notes the copy, for the replay
+  dumps' DATA section, which writes it at the literal's DOS offset (the offset comment in front
+  of the literal). Ultima VI's u6port.h's*/
 #ifndef __TURBOC__
 #undef WRITABLE_STR
-#define WRITABLE_STR(s) ({ static char writable_[] = s; writable_; })
+void se_writable(char *buf, const char *init, unsigned n);
+#define WRITABLE_STR(s) ({ static char writable_[] = s; se_writable(writable_, s, sizeof writable_); writable_; })
 #endif
 
 #endif

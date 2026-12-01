@@ -37,8 +37,14 @@ static uint16_t lzwInStart;     /* the input buffer's offset */
 int16_t lzwBitPos;
 static const uint16_t lzwMasks[4] = {0x1FF, 0x3FF, 0x7FF, 0xFFF};
 
-static uint16_t in_seg, in_off;          /* lzwIn as DOS's pair */
-static uint16_t out_seg, out_off;        /* lzwOut as DOS's pair */
+/* lzwIn and lzwOut as DOS's offset and segment words, which LZW.ASM steps in _lzwIn and _lzwOut
+ * themselves (unnormalised: the offset grows, the segment moves only on a wrap); the replay dumps
+ * write these at DOS's _lzwIn and _lzwOut (port/tools/gen_dgroup.py's DOS_ALIAS) */
+uint16_t lzwInDos[2], lzwOutDos[2];
+#define in_off lzwInDos[0]
+#define in_seg lzwInDos[1]
+#define out_off lzwOutDos[0]
+#define out_seg lzwOutDos[1]
 static int out_host;                     /* lzwOut outside the arena: plain host bytes */
 static uint8_t *out_p;
 

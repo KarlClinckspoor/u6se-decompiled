@@ -77,13 +77,67 @@ const unsigned char *se_rp_screen(unsigned char pal[768])
 	return text_frame;
 }
 
-/* the conventional heap HEAP_init took (LIB/HEAP.C's D_406C, D_4070 bytes), in the DOS arena */
+/* the conventional heap HEAP_init took (LIB/HEAP.C's D_406C, D_4070 bytes), in the DOS arena, as
+ * DOS's dump holds it: the graphics driver's block with the driver's own state, which the port's
+ * C driver keeps apart (port/gfx/mcga.c's drv[], at DOS's offsets in the driver's segment, and the
+ * tGr block at CS:0052 in DOS's layout). Ultima VI's rpport.c's GDRV. */
 extern unsigned char far *D_406C;
 extern int32 D_4070;
+const uint8_t *mcga_drv_mem(void);
+void mcga_dos_info(uint8_t *d, void (*put_far)(uint8_t *, const void *),
+                   void (*put_code)(uint8_t *, const void *));
+static void dg_put_far(uint8_t *d, const void *p);
+static void dg_put_code(uint8_t *d, const void *f);
+extern union tHandler D_ED10;
 unsigned char *se_rp_heap(uint32_t *len)
 {
-	*len = (uint32_t)D_4070;
-	return D_406C;
+	static uint8_t *buf;
+	static uint32_t cap;
+	uint32_t n = (uint32_t)D_4070, top, i;
+	long hl, dl;
+	if (!D_406C) {
+		*len = 0;
+		return 0;
+	}
+	if (n > cap) {
+		buf = (uint8_t *)realloc(buf, n);
+		cap = n;
+	}
+	memcpy(buf, D_406C, n);
+	*len = n;
+	hl = dos_linear(D_406C);
+	dl = D_ED10.p ? dos_linear(D_ED10.p) : -1;
+	if (dl < hl || dl >= hl + (long)n)
+		return buf;
+	/* the driver's block, in HEAP.C's table at the top (8-byte entries from the top down: the
+	 * block's linear address, its length in bits 0-19); the overlay ends with the block */
+	top = (uint32_t)(dl - hl) + 0x10000u;
+	for (i = n - 8; i >= 8; i -= 8) {
+		uint32_t a = (uint32_t)(buf[i] | buf[i + 1] << 8 | buf[i + 2] << 16 | (uint32_t)buf[i + 3] << 24);
+		uint32_t l = (uint32_t)(buf[i + 4] | buf[i + 5] << 8 | (buf[i + 6] & 0x0F) << 16);
+		if (a < (uint32_t)hl || a >= (uint32_t)hl + n)
+			break;
+		if (a <= (uint32_t)dl && (uint32_t)dl < a + l) {
+			top = a + l - (uint32_t)hl;
+			break;
+		}
+	}
+	{
+		uint32_t o = (uint32_t)(dl - hl), m = (top < n ? top : n) - o;
+		if (m > 0x10000u)
+			m = 0x10000u;
+		memcpy(buf + o, mcga_drv_mem(), m);
+		if (o + 0x52 + 0x34 <= n)
+			mcga_dos_info(buf + o + 0x52, dg_put_far, dg_put_code);
+	}
+	return buf;
+}
+
+/* SEGS' second word: the heap's segment, as FP_SEG gives it in DOS (farmalloc's pointer has
+ * offset 4: Borland's header), 0 before HEAP_init */
+unsigned se_rp_heap_seg(void)
+{
+	return D_406C ? (unsigned)(dos_linear(D_406C) >> 4) : 0;
 }
 
 /* LIB/HEAP.C's HEAP_init takes farcoreleft() whole with farmalloc. DOS gives that block ending at
@@ -160,4 +214,227 @@ void se_rp_set_replay(const char *file, const char *out_dir)
 void port_far_copy(void *dst, const void *src, unsigned n)
 {
 	memcpy(dst, src, n);
+}
+
+/* ---- DGROUP in DOS's layout (the DATA and BSS sections) ----
+ *
+ * port/game/dgroup_port.c (port/tools/gen_dgroup.py) lists each DOS byte range the port has a
+ * counterpart for; this writes them into one image of DS:0..EFDB, every pointer in DOS's form.
+ * What the table leaves out stays 0 (exhume.toml masks those ranges, each with its reason),
+ * except DS:0..30h, C0's copyright, which is the same constant as the NULL section's stand-in.
+ * Ultima VI's port/game/rpport.c. */
+#include <stdlib.h>
+#include "dgs.h"
+#ifndef SE_DG_SIZE
+#define SE_DG_SIZE 0xEFDCu       /* rpport.h's: DGROUP's size, DS:0..EFDB */
+#endif
+
+extern const struct dg_ent se_dg_ents[];
+extern const unsigned se_dg_nents;
+extern const struct dg_fn se_dg_fns[];
+extern const unsigned se_dg_nfns;
+extern const struct dg_fn *const se_dg_sfns[];
+extern const unsigned se_dg_nsfns[];
+extern const struct dg_wstr se_dg_wstrs[];
+
+static uint8_t dg_img[SE_DG_SIZE];
+struct dg_span { const uint8_t *p; uint32_t n; uint16_t off; };
+static struct dg_span *dg_spans;
+static unsigned dg_nspans;
+
+static void put16(uint8_t *d, uint16_t v) { d[0] = (uint8_t)v; d[1] = (uint8_t)(v >> 8); }
+
+/* the port's writable copies of literals (seport.h's WRITABLE_STR), noted when the game makes
+ * them, with the literal's DOS offset (se_dg_wstrs) */
+#define DG_MAX_WSTR 16
+static struct { char *buf; unsigned n; uint16_t off; } dg_wstr[DG_MAX_WSTR];
+static unsigned dg_nwstr;
+
+void se_writable(char *buf, const char *init, unsigned n)
+{
+	unsigned i;
+	for (i = 0; i < dg_nwstr; i++)
+		if (dg_wstr[i].buf == buf)
+			return;
+	for (i = 0; se_dg_wstrs[i].init; i++)
+		if (!strcmp(se_dg_wstrs[i].init, init) && dg_nwstr < DG_MAX_WSTR) {
+			dg_wstr[dg_nwstr].buf = buf;
+			dg_wstr[dg_nwstr].n = n;
+			dg_wstr[dg_nwstr++].off = se_dg_wstrs[i].off;
+			return;
+		}
+}
+
+/* the host ranges the image's plain bytes come from, to place a near pointer */
+static void dg_init(void)
+{
+	unsigned i;
+	if (dg_spans)
+		return;
+	dg_spans = (struct dg_span *)calloc(se_dg_nents, sizeof *dg_spans);
+	for (i = 0; i < se_dg_nents; i++) {
+		const struct dg_ent *e = &se_dg_ents[i];
+		if (e->kind == K_BYTES) {
+			dg_spans[dg_nspans].p = (const uint8_t *)e->p;
+			dg_spans[dg_nspans].n = e->len;
+			dg_spans[dg_nspans++].off = e->off;
+		} else if (e->kind == K_SBYTES) {
+			dg_spans[dg_nspans].p = (const uint8_t *)e->ref->p;
+			dg_spans[dg_nspans].n = e->ref->n < e->len ? e->ref->n : e->len;
+			dg_spans[dg_nspans++].off = e->off;
+		}
+	}
+}
+
+/* a host pointer into the near data as its DOS offset; 0 if it is none of the table's */
+static int dg_near_of(const void *p, uint16_t *off)
+{
+	const uint8_t *q = (const uint8_t *)p;
+	unsigned i;
+	for (i = 0; i < dg_nwstr; i++)
+		if (q >= (const uint8_t *)dg_wstr[i].buf && q < (const uint8_t *)dg_wstr[i].buf + dg_wstr[i].n) {
+			*off = (uint16_t)(dg_wstr[i].off + (q - (const uint8_t *)dg_wstr[i].buf));
+			return 1;
+		}
+	for (i = 0; i < dg_nspans; i++)
+		if (q >= dg_spans[i].p && q < dg_spans[i].p + dg_spans[i].n) {
+			*off = (uint16_t)(dg_spans[i].off + (q - dg_spans[i].p));
+			return 1;
+		}
+	return 0;
+}
+
+static void dg_put_near(uint8_t *d, const void *p)
+{
+	uint16_t off;
+	if (!p)
+		put16(d, 0);
+	else if (dg_near_of(p, &off))
+		put16(d, off);
+	else
+		put16(d, 0xFFFF);              /* a string literal or other host memory */
+}
+
+int EMS_isVirtual(void far *p);
+const void *mcga_info_ptr(void);
+extern union tHandler D_ED10;          /* the graphics driver, in the conventional heap */
+static void dg_put_far(uint8_t *d, const void *p)
+{
+	long l;
+	uint16_t off;
+	if (!p) {
+		put16(d, 0);
+		put16(d + 2, 0);
+		return;
+	}
+	if (p == mcga_info_ptr() && D_ED10.p) {
+		/* the tGr block (D_ED0C): DOS's is in the graphics driver's segment at offset 52h */
+		l = dos_linear(D_ED10.p);
+		put16(d, (uint16_t)(0x52 + (l & 15)));
+		put16(d + 2, (uint16_t)(l >> 4));
+		return;
+	}
+	if (EMS_isVirtual((void far *)p)) {  /* an EMS virtual pointer: its segment and offset kept whole */
+		uint64_t v = (uint64_t)(uintptr_t)p;
+		put16(d, (uint16_t)v);
+		put16(d + 2, (uint16_t)(v >> 16));
+		return;
+	}
+	l = dos_linear(p);
+	if (l >= 0) {                       /* the DOS arena: normalised, as FP_SEG and FP_OFF */
+		put16(d, (uint16_t)(l & 15));
+		put16(d + 2, (uint16_t)(l >> 4));
+	} else if (dg_near_of(p, &off)) {   /* the near data: DGROUP, which is segment 0 here */
+		put16(d, off);
+		put16(d + 2, 0);
+	} else {
+		put16(d, 0xFFFF);
+		put16(d + 2, 0xFFFF);
+	}
+}
+
+static void dg_put_code(uint8_t *d, const void *f)
+{
+	unsigned i, t;
+	for (i = 0; f && i < se_dg_nfns; i++)
+		if (se_dg_fns[i].f == f) {
+			put16(d, se_dg_fns[i].off);
+			put16(d + 2, se_dg_fns[i].seg);
+			return;
+		}
+	for (t = 0; f && se_dg_sfns[t]; t++)
+		for (i = 0; i < se_dg_nsfns[t]; i++)
+			if (se_dg_sfns[t][i].f == f) {
+				put16(d, se_dg_sfns[t][i].off);
+				put16(d + 2, se_dg_sfns[t][i].seg);
+				return;
+			}
+	put16(d, f ? 0xFFFF : 0);
+	put16(d + 2, f ? 0xFFFF : 0);
+}
+
+/* union tHandler D_ED10: the entry number of the graphics driver's last call (gr.h's port branch
+ * keeps it in se_gr_entry, as DOS's call leaves it in the offset word) and the driver's segment */
+extern unsigned short se_gr_entry;
+static void dg_put_handler(uint8_t *d, const void *base, unsigned short entry)
+{
+	long l = base ? dos_linear(base) : -1;
+	put16(d, entry);
+	put16(d + 2, l >= 0 ? (uint16_t)(l >> 4) : 0);
+}
+
+const uint8_t *se_rp_dgroup(void)
+{
+	unsigned i, k, n;
+	dg_init();
+	memset(dg_img, 0, sizeof dg_img);
+	memcpy(dg_img, port_null_copy(0), 0x31);
+	/* a writable literal: its text until the game has made the copy (DOS's is in place from the
+	 * start), then the copy */
+	for (i = 0; se_dg_wstrs[i].init; i++)
+		memcpy(dg_img + se_dg_wstrs[i].off, se_dg_wstrs[i].init, strlen(se_dg_wstrs[i].init) + 1);
+	for (i = 0; i < dg_nwstr; i++)
+		memcpy(dg_img + dg_wstr[i].off, dg_wstr[i].buf, dg_wstr[i].n);
+	for (i = 0; i < se_dg_nents; i++) {
+		const struct dg_ent *e = &se_dg_ents[i];
+		uint8_t *d = dg_img + e->off;
+		switch (e->kind) {
+		case K_BYTES:
+			memcpy(d, e->p, e->len);
+			break;
+		case K_FAR:
+			dg_put_far(d, *(void *const *)e->p);
+			break;
+		case K_NEAR:
+			dg_put_near(d, *(void *const *)e->p);
+			break;
+		case K_CODE:
+			dg_put_code(d, *(void *const *)e->p);
+			break;
+		case K_RAND: {
+			uint32_t s = se_rand_seed();
+			put16(d, (uint16_t)s);
+			put16(d + 2, (uint16_t)(s >> 16));
+			break;
+		}
+		case K_SBYTES:
+			memcpy(d, e->ref->p, e->ref->n < e->len ? e->ref->n : e->len);
+			break;
+		case K_HGR:
+			dg_put_handler(d, *(void *const *)e->p, se_gr_entry);
+			break;
+		case K_SNEAR:
+		case K_SFAR:
+			n = e->ref->n / sizeof(void *);
+			for (k = 0; k < n && (k + 1) * (e->kind == K_SNEAR ? 2u : 4u) <= e->len; k++) {
+				const void *p = ((void *const *)e->ref->p)[k];
+				if (e->kind == K_SNEAR)
+					dg_put_near(d + 2 * k, p);
+				else
+					dg_put_far(d + 4 * k, p);
+			}
+			break;
+		}
+	}
+	return dg_img;
 }

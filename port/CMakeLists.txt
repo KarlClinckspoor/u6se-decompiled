@@ -53,7 +53,21 @@ set_source_files_properties(${LIB_C} PROPERTIES LANGUAGE C COMPILE_OPTIONS "-xc"
 # build compiles it), with the port's bindings (include/rpport.h, through SRC/rpgame.h) and their
 # helpers (game/rpport.c)
 set(EXHUME_REPLAY ${CMAKE_CURRENT_SOURCE_DIR}/../exhume/runtime/replay/replay.c)
-add_library(segame OBJECT ${GAME_C} ${LIB_C} game/rpport.c ${EXHUME_REPLAY})
+# gamestat.c's and monsdata.c's variables keep DOS's layout: the port defines each file's as a
+# packed block of its own (port/tools/gen_block.py)
+list(REMOVE_ITEM GAME_C ${GAME_SRC}/gamestat.c ${GAME_SRC}/monsdata.c)
+# the sources with statics in GAME's near data are compiled through a wrapper that lists them
+# (game/tu_NAME.c, port/tools/gen_dgroup.py), for the replay dumps' DATA section
+file(GLOB TU_WRAP ${CMAKE_CURRENT_SOURCE_DIR}/game/tu_*.c)
+foreach(w ${TU_WRAP})
+	get_filename_component(n ${w} NAME_WE)
+	string(REGEX REPLACE "^tu_" "" n ${n})
+	list(REMOVE_ITEM GAME_C ${GAME_SRC}/${n}.c)
+	set_property(SOURCE ${w} APPEND PROPERTY COMPILE_DEFINITIONS PORT_TU_${n})
+endforeach()
+file(GLOB DGROUP_PORT ${CMAKE_CURRENT_SOURCE_DIR}/game/dgroup_port.c)
+add_library(segame OBJECT ${GAME_C} ${LIB_C} ${TU_WRAP} ${DGROUP_PORT} game/gamestat_port.c game/monsdata_port.c
+	game/rpport.c ${EXHUME_REPLAY})
 target_include_directories(segame PRIVATE ${GAME_SRC} ${CMAKE_CURRENT_SOURCE_DIR}/include ${RT_INCLUDE} ${EXHUME_INC}
 	${RT_DIR}/sys)
 foreach(f ${GAME_C} ${LIB_C})
