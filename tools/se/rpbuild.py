@@ -217,10 +217,11 @@ def main():
                     'TLINK /m /i @RLINK.RSP >> \\BUILD.LOG'])
 
         log = open(os.path.join(c, 'BUILD.LOG'), encoding='latin-1').read() if os.path.exists(os.path.join(c, 'BUILD.LOG')) else ''
+        bad = 0
         for l in log.splitlines():
             if (l.startswith(('Error', 'Fatal')) and not l.startswith('Errors')) or 'Undefined symbol' in l or ': error' in l.lower():
                 print('log: ' + l)
-        bad = 0
+                bad += 1           # TLINK writes the EXE even with an undefined symbol: a failure
         built = os.path.join(s, 'GAME.EXE')
         orig = open(t['exe_path'], 'rb').read()
         new = open(built, 'rb').read() if os.path.exists(built) else None

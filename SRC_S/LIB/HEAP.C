@@ -28,6 +28,17 @@ extern void pascal MemMove(void far *dest, void far *src, unsigned n);
 void se_heap_place(int32 size);	/* the port's (port/game/rpport.c) */
 #endif
 
+/* farcoreleft(), recorded. The library is compiled without -p, GAME's C with it, so replay.c's
+   rp_value is pascal: under Turbo C (the replay build) this module calls it by its pascal link
+   name, RP_VALUE, which is a C identifier of its own (portable.h's rp_value declaration is C
+   here). The host has one convention: portable.h's RECORDED. */
+#if defined(__TURBOC__) && defined(REPLAY)
+extern uint32 far pascal RP_VALUE(int id, uint32 v);
+#define HEAP_FARCORE() ((int32)RP_VALUE(RV_FARCORE, farcoreleft()))
+#else
+#define HEAP_FARCORE() ((int32)RECORDED(RV_FARCORE, farcoreleft()))
+#endif
+
 /*23DA*/int16 heapReady = 0;  /* 1: the heap is set up */
 /*23DC*/int16 heapSpareEntries = 0x80;	/* table entries kept at the top */
 /*23DE*/int32 heapMovedBytes = 0;	/* bytes moved from below 9C000h (624 KB machines) */
@@ -100,8 +111,8 @@ void se_heap_place(int32 size);	/* the port's (port/game/rpport.c) */
 {
 	if (!heapReady) {
 		/* the free DOS memory, an input (GAME.EXE's replay build records it: SRC/hookgame.h's
-		   RV_FARCORE; SAVAGE.EXE's has no such hook yet: the original tokens) */
-		D_4070 = RECORDED(RV_FARCORE, farcoreleft());
+		   RV_FARCORE; in the DOS build the original tokens) */
+		D_4070 = HEAP_FARCORE();
 #ifndef __TURBOC__
 		se_heap_place(D_4070);	/* the port: farmalloc gives it where DOS did (port/game/rpport.c) */
 #endif

@@ -221,10 +221,21 @@ def clean_out(out):
     shutil.rmtree(os.path.join(out, 'SAVEGAME'), ignore_errors=True)
 
 
-def record(out, keys, feed=40, timeout=600, stage=None):
+def game_line(args):
+    return 'GAME.EXE' + (' ' + args if args else '')
+
+
+def rec_args(rec):
+    """the GAME.EXE arguments a recording was made with (args.txt beside it), '' if none"""
+    p = os.path.join(os.path.dirname(os.path.abspath(rec)), 'args.txt')
+    return open(p).read().strip() if os.path.exists(p) else ''
+
+
+def record(out, keys, feed=40, timeout=600, stage=None, args=''):
     """records KEYS, then the stop key, into OUT (RECORD.OUT, STATE.OUT, the saved game), typed by
     KEYFEED.COM in mode bios at the game's own key polls, `feed` polls apart unless a key says
-    KEY/GAP"""
+    KEY/GAP. args: GAME.EXE's command line (a session's `args`: "N", no music card), kept in
+    OUT/args.txt for the replays"""
     if build():
         return 1
     stop = cfg().get('stop_key', 'F9').lower()
@@ -241,11 +252,12 @@ def record(out, keys, feed=40, timeout=600, stage=None):
         open(os.path.join(g, 'KEYFEED.COM'), 'wb').write(com)
         print('rp: recording %d keys typed by KEYFEED.COM, %d polls apart: %s' % (len(keys), feed, ' '.join(keys)))
         # LH: in an upper memory block, so that conventional memory is as in a replay
-        secs = run_dosbox(g, env_lines() + ['lh KEYFEED.COM', 'GAME.EXE', 'echo done > DONE.TXT'], timeout)
+        secs = run_dosbox(g, env_lines() + ['lh KEYFEED.COM', game_line(args), 'echo done > DONE.TXT'], timeout)
         print('rp: DOSBox-X ran %s; the game %s' % ('until the timeout' if secs is None else '%.0f s' % secs,
                                                     'exited' if 'DONE.TXT' in names_in(g) else 'did NOT exit'))
         collect(g, out)
         open(os.path.join(out, 'keys.txt'), 'w').write('feed %d\n%s\n' % (feed, ' '.join(keys)))
+        open(os.path.join(out, 'args.txt'), 'w').write(args + '\n')
     finally:
         shutil.rmtree(tmp, ignore_errors=True)
     if not os.path.exists(os.path.join(out, 'RECORD.OUT')) or not os.path.getsize(os.path.join(out, 'RECORD.OUT')):
@@ -265,7 +277,7 @@ def replay(rec, out, timeout=600, stage=None):
     tmp, g = stage_run(stage)
     try:
         shutil.copy(rec, os.path.join(g, 'REPLAY.IN'))
-        secs = run_dosbox(g, env_lines() + ['GAME.EXE', 'echo done > DONE.TXT'], timeout)
+        secs = run_dosbox(g, env_lines() + [game_line(rec_args(rec)), 'echo done > DONE.TXT'], timeout)
         print('rp: replay of %s: DOSBox-X ran %s; the game %s' % (
             rec, 'until the timeout' if secs is None else '%.0f s' % secs,
             'exited' if 'DONE.TXT' in names_in(g) else 'did NOT exit'))
@@ -278,10 +290,10 @@ def replay(rec, out, timeout=600, stage=None):
     return 0
 
 
-def check(out, keys=None, feed=40, rec=None, timeout=600):
+def check(out, keys=None, feed=40, rec=None, timeout=600, args=''):
     out = os.path.abspath(out)
     if rec is None:
-        if record(os.path.join(out, 'rec'), keys, feed, timeout):
+        if record(os.path.join(out, 'rec'), keys, feed, timeout, args=args):
             return 1
         rec = os.path.join(out, 'rec', 'RECORD.OUT')
     bad = 0
@@ -310,6 +322,7 @@ def main():
         p.add_argument('--session')
         p.add_argument('--keys')
         p.add_argument('--feed', type=int)
+        p.add_argument('--args', help="GAME.EXE's command line (e.g. N: no music card)")
         p.add_argument('--timeout', type=int, default=600)
         if name == 'check':
             p.add_argument('--rec')
@@ -325,14 +338,16 @@ def main():
         return 0
     if a.cmd in ('record', 'check'):
         rec = getattr(a, 'rec', None)
-        keys, feed = a.keys, a.feed
+        keys, feed, args = a.keys, a.feed, a.args
         if not rec and not keys:
             s = session(a.session or 'smoke')
             keys, feed = s['keys'], feed or s.get('feed', 40)
+            args = args if args is not None else s.get('args', '')
         feed = feed or 40
+        args = args or ''
         if a.cmd == 'record':
-            return record(a.out, keys, feed, a.timeout)
-        return check(a.out, keys, feed, rec, a.timeout)
+            return record(a.out, keys, feed, a.timeout, args=args)
+        return check(a.out, keys, feed, rec, a.timeout, args=args)
     if a.cmd == 'replay':
         return replay(a.rec, a.out, a.timeout)
     if a.cmd == 'compare':
