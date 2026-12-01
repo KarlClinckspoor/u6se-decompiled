@@ -18,6 +18,8 @@ Ultima VI's port (u6-decompiled's docs/port/FIXES.md).
 |---|---|---|---|
 | `tristia-ending` | SE-001 | Choosing Tristia when Aiela already calls the Avatar her mate ("Will $P spurn Aiela for lovely Tristia?" → Y) never clears Aiela's flag 5 ("mate"). The other two ways of choosing Tristia do. The last cut scene tests Aiela's flag first, so Aiela's ending comes even though the Avatar is Tristia's. GOG's version 1.6 has this; Pix's Ultima Patcher's "Patch to 2.1" (a later release's files) says it makes the alternate ending reachable. | Aiela's ending needs her flag 5 set and her flag 6 ("spurned", which every way of choosing Tristia sets) clear. Otherwise Tristia's ending comes when Tristia's flag 5 is set, as before. |
 
+| `ems-release` | SE-002 | GAME.EXE started without a character ("You must first create a character") runs SAVAGE.EXE without freeing its memory (`SRC/main.c`; the ending's exec, Cutscene5, does `MEM_shutdown(8)`). Its EMS handle keeps every page, so SAVAGE.EXE's character creation and the GAME.EXE after it say "No EMS found; no music possible" and play without music. DOS and DOSBox-X do the same. | The memory is freed before SAVAGE.EXE runs, as at the ending. The character creation and the game after it have their music. |
+
 ### SE-001 in detail
 
 - **The ending:** GAME.EXE's last cut scene (`SRC/objcmd.c`, Cutscene5) runs SAVAGE.EXE with `LA`

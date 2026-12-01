@@ -685,6 +685,13 @@ rp_se_shutdown() {
 		DISK_confirm(1);
 		GR_SHUTDOWN();
 		ShutdownSound();
+#ifndef __TURBOC__
+		/*fix (SE-002): free the memory, as the ending's exec does (objcmd.c's Cutscene5): the
+		  original keeps its EMS handle, which holds every page, so SAVAGE.EXE's character
+		  creation and the GAME.EXE after it found no EMS and played without music*/
+		if(SE_FIX(FIX_EMS_RELEASE))
+			MEM_shutdown(8);
+#endif
 		BuildConfigString(cfgString);
 		while(1)
 			execl("savage.exe", "savage.exe", cfgString, "X", 0L);

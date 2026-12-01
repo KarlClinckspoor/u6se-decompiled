@@ -12,6 +12,7 @@
 
 enum {
 	FIX_TRISTIA_ENDING,     /* SE-001: Tristia's ending after the Avatar spurned Aiela for her */
+	FIX_EMS_RELEASE,        /* SE-002: GAME.EXE frees its EMS before running SAVAGE.EXE without a character */
 	FIX_COUNT,
 	FLAG_COUNT = FIX_COUNT  /* no enhancements yet */
 };
