@@ -68,6 +68,15 @@ feed = 40
 setup = "debug weight255"
 keys = "space space space space t:weatherproof enter space space space space t:bye enter space altnum+214 t:1de enter t:18a enter t:0 enter g up l up space altnum+213 space"
 
+# a long run across the map: five places beside NPCs (Rafkin's at 252,14C, two chieftains', a
+# shaman's, a man's), at each a walk of eight steps; an hour passes at the third (schedules).
+# Areas load and unload (OBJBLK files written and read), eggs hatch, the map, the music and the
+# NPCs' schedules change
+[longrun]
+feed = 40
+setup = "debug"
+keys = "space space space space t:weatherproof enter space space space space t:bye enter space altnum+214 t:252 enter t:14e enter t:0 enter down down left left left down down right altnum+214 t:0f4 enter t:266 enter t:0 enter right right right down down down left left altnum+214 t:2ae enter t:335 enter t:0 enter altnum+215 up up left left left up up right altnum+214 t:244 enter t:07d enter t:0 enter down down right right down down left left altnum+214 t:14b enter t:09b enter t:0 enter down down down left left up up up altnum+213 space"
+
 # combat: the party goes 10 tiles north of the egg (type E6h) at 197,14C, which holds Myrmidex
 # drones (40%; eggs hatch when an area loads with the party more than 8 tiles away), combat
 # begins (B), and the party passes its turns while what hatched comes at it (egg.c, npctrack.c's
