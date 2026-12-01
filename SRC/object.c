@@ -1539,6 +1539,7 @@ QuanType(int16);
 /*C_0A5D_247B*/static __ObjSerialize(register int16 objNum, register int16 index) {
 	struct coord containerPos;
 	int16 containerIdx;
+	STACK_JUNK_SET(containerPos.raw[2], 0);/*its third byte is never set: DOS saves what the stack held (Ultima VI's)*/
 
 	if(GetCoordUse(objNum) != LOCXYZ) {
 		if((int16)GetAssoc(objNum) < 0x100 && (int16)GetAssoc(objNum) >= 0) {

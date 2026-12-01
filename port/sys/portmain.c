@@ -17,6 +17,7 @@
 #include "hostfs.h"
 #include "overlay.h"
 #include "settings.h"
+#include "gfx/mcga.h"
 
 #include <stdio.h>
 #include <stdlib.h>
@@ -209,6 +210,7 @@ static void usage(void)
 		"  --run-ms N          end the session after N ms (tests)\n"
 		"  --keys SCRIPT       type keys at given times (tests): \"1500:up 2000:a\"\n"
 		"  --cpuspeed N        CpuSpeed, the delay loop's calibration (tests: DOS's under DOSBox-X)\n"
+		"  --game-args ARGS    GAME.EXE's command line (tests: a recording's; N, no music card)\n"
 		"  --scale N, --fullscreen, --no-aspect, --no-integer, --no-audio\n"
 		"F11 opens the settings screen in the game.\n");
 }
@@ -223,6 +225,7 @@ int main(int argc, char **argv)
 	PlatConfig cfg;
 	const char *game;
 	char *gargv[3];
+	char *game_args = 0;
 
 	for (i = 1; i < argc; i++) {
 		const char *a = argv[i];
@@ -241,6 +244,7 @@ int main(int argc, char **argv)
 		else if (!strcmp(a, "--keys")) key_script = ARG;
 		else if (!strcmp(a, "--cpuspeed")) osi_cpu_speed = (uint16_t)strtoul(ARG, 0, 0);
 		else if (!strcmp(a, "--run-ms")) run_ms = (uint32_t)atol(ARG);
+		else if (!strcmp(a, "--game-args")) game_args = ARG;
 		else if (!strcmp(a, "--help") || !strcmp(a, "-h")) { usage(); return 0; }
 		else { fprintf(stderr, "unknown option %s\n", a); usage(); return 2; }
 #undef ARG
@@ -315,11 +319,13 @@ int main(int argc, char **argv)
 	dos_set_exec_handler(on_exec);
 	dos_exit_hook = port_exit;
 
-	/* N: no music card (main.c's cfg_parse), until STRAX.DRV's AdLib layer is in C */
+	/* GAME.EXE's command line: none, as SAVAGE.EXE runs it (CONFIG.SE then picks the cards: VGA,
+	 * the mouse, AdLib, whose driver is port/sys/strax.c), or --game-args (a replay's: the DOS
+	 * recording's, rp.py's args.txt; N, no music card) */
 	gargv[0] = "GAME.EXE";
-	gargv[1] = "N";
+	gargv[1] = game_args && game_args[0] ? game_args : 0;
 	gargv[2] = 0;
-	port_exit(game_main(2, gargv));
+	port_exit(game_main(gargv[1] ? 2 : 1, gargv));
 	return 0;
 }
 
@@ -341,8 +347,19 @@ void session_new_game(void) {}
  * the test options */
 extern void overlay_pump_hook(void);
 void se_timer_pump(void);
+const void *mcga_info_ptr(void);       /* port/gfx/mcga.c: the tGr block */
 static void pump_hook_chain(void)
 {
+	static int have_font;
+	/* the settings screen draws with the game's own 8x8 font, SYSTEM.LZC entry 3 (LZW-packed:
+	 * taken once main.c has loaded it, the tGr block's font, 128 characters) */
+	if (!have_font) {
+		const void *f = ((const struct McgaInfo *)mcga_info_ptr())->font;
+		if (f) {
+			memcpy(font, f, 1024);
+			have_font = 1;
+		}
+	}
 	overlay_pump_hook();
 	se_timer_pump();
 	run_key_script();

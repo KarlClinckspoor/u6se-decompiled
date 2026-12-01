@@ -8,5 +8,5 @@ const struct se_dgs se_dgs_disk[] = {
 };
 
 const struct dg_fn se_dgf_disk[] = {
-	{(const void *)DISK_NullCallback, 0xF674, 0x0009},
+	{(const void *)DISK_NullCallback, 0xF673, 0x000D},
 };

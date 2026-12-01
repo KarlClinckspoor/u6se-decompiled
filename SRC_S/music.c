@@ -890,7 +890,7 @@ PlaySong(void far *);
 			D_34FA = (tDrv3)STRAX_pitchBend;
 			D_2814 = (tDrv2)STRAX_program;
 			D_34E4 = (void far *)STRAX_setPort;
-			D_2B2A = 0;
+			D_2B2A = (char far *)D_2BC2 + D_2BC2[10];/*as DOS's: into the loaded image (read nowhere)*/
 #endif
 			D_34E8 = (*D_2B6E)();
 			D_34E8->cb1 = HookVector;

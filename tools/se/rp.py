@@ -393,10 +393,9 @@ def port_replay(rec, out, timeout=1800, stage=None):
         shutil.copytree(os.path.join(gamedata(), sg[0]), os.path.join(home, 'SAVEGAME'))
     shutil.copytree(stage, home, dirs_exist_ok=True)
     clean_out(out)
-    args = rec_args(rec)
-    if args.strip().upper() != 'N':
-        print('rp: warning: %s was recorded with GAME.EXE %r; the port runs as with N (no music yet)' % (rec, args))
     a = ['--data', gamedata(), '--home', home, '--hidden', '--dos-replay', os.path.abspath(rec)]
+    if rec_args(rec):
+        a += ['--game-args', rec_args(rec)]       # GAME.EXE's command line, the recording's
     print('rp: replaying %s in the port (%s)' % (rec, exe))
     t0 = time.time()
     if on_wsl_side():
@@ -422,9 +421,21 @@ def port_replay(rec, out, timeout=1800, stage=None):
     return r.returncode
 
 
+def dgroup_para():
+    """DGROUP's paragraph in the replay build's map (its _DATA segment's start)"""
+    import re
+    t = open(os.path.join(WORK, 'RGAME.MAP'), encoding='latin-1').read()
+    m = re.search(r'^\s*([0-9A-F]{5})H\s+[0-9A-F]{5}H\s+[0-9A-F]{5}H\s+_DATA\s+DATA', t, re.M)
+    return int(m.group(1), 16) >> 4 if m else None
+
+
 def port_check(rec, out, timeout=1800):
     """replays REC in the port and compares its dumps and saved game with the DOS recording's
     (exhume.toml's masks, the cross ones included)"""
+    seg = tomllib.load(open(CONFIG, 'rb'))['replay'].get('segments', {}).get('first_block_para')
+    if dgroup_para() != seg:
+        sys.exit('rp: RGAME.MAP\'s DGROUP is at %04Xh, exhume.toml\'s [replay.segments] first_block_para %s: '
+                 'update it (and rp.py port-dgroup)' % (dgroup_para() or 0, '%04Xh' % seg if seg else 'unset'))
     if port_replay(rec, out, timeout):
         return 1
     d = os.path.dirname(os.path.abspath(rec))

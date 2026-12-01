@@ -315,6 +315,44 @@ static void dg_put_near(uint8_t *d, const void *p)
 		put16(d, 0xFFFF);              /* a string literal or other host memory */
 }
 
+/* the music driver: SRC_S/music.c's pointers into STRAX.DRV's loaded entry, DOS's segment:offset
+ * there (MK_FP(FP_SEG(D_2BC2), header word)); the port's entries are port/sys/strax.c's
+ * functions, its struct tDrvInfo strax.c's own (CS:0014 in DOS) */
+extern uint16 far *D_2BC2;
+static int dg_music(uint8_t *d, const void *p)
+{
+	static const struct { const void *f; int w; } ent[] = {
+		{(const void *)STRAX_init, 1}, {(const void *)STRAX_loadBank, 2}, {(const void *)STRAX_shutdown, 3},
+		{(const void *)STRAX_timer, 4}, {(const void *)STRAX_note, 5}, {(const void *)STRAX_controller, 6},
+		{(const void *)STRAX_pitchBend, 7}, {(const void *)STRAX_program, 8}, {(const void *)STRAX_setPort, 9},
+	};
+	long l;
+	unsigned i;
+	uint16_t seg;
+	if (!D_2BC2 || !p)
+		return 0;
+	l = dos_linear(D_2BC2);
+	seg = (uint16_t)(l >> 4);
+	for (i = 0; i < sizeof ent / sizeof ent[0]; i++)
+		if (p == ent[i].f) {
+			put16(d, D_2BC2[ent[i].w]);
+			put16(d + 2, seg);
+			return 1;
+		}
+	if (p == STRAX_init()) {
+		put16(d, 0x14);
+		put16(d + 2, seg);
+		return 1;
+	}
+	/* into the loaded entry (STRAX.DRV's AdLib entry is 3838 bytes; D_2B2A points at +hdr[10]) */
+	if (dos_linear(p) >= l && dos_linear(p) < l + 3838) {
+		put16(d, (uint16_t)(dos_linear(p) - (long)seg * 16));
+		put16(d + 2, seg);
+		return 1;
+	}
+	return 0;
+}
+
 int EMS_isVirtual(void far *p);
 const void *mcga_info_ptr(void);
 extern union tHandler D_ED10;          /* the graphics driver, in the conventional heap */
@@ -327,6 +365,8 @@ static void dg_put_far(uint8_t *d, const void *p)
 		put16(d + 2, 0);
 		return;
 	}
+	if (dg_music(d, p))
+		return;
 	if (p == mcga_info_ptr() && D_ED10.p) {
 		/* the tGr block (D_ED0C): DOS's is in the graphics driver's segment at offset 52h */
 		l = dos_linear(D_ED10.p);
@@ -356,6 +396,8 @@ static void dg_put_far(uint8_t *d, const void *p)
 static void dg_put_code(uint8_t *d, const void *f)
 {
 	unsigned i, t;
+	if (dg_music(d, f))
+		return;
 	for (i = 0; f && i < se_dg_nfns; i++)
 		if (se_dg_fns[i].f == f) {
 			put16(d, se_dg_fns[i].off);

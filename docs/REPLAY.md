@@ -23,6 +23,11 @@ From the repository's root, in Git Bash on Windows or on Linux:
 | `python tools/se/rp.py compare A B` | compare two dumps, masks applied |
 | `python tools/se/rp.py show STATE [PNGDIR]` | list the dumps' checkpoints, write each one's screen as a PNG |
 | `python tools/se/rp.py log REC` | what a recording holds |
+| `python tools/se/rp.py port REC OUT` | replay a DOS recording in the native port and compare the two: dumps and saved games |
+| `python tools/se/rp.py port-dgroup` | regenerate the port's DGROUP table and its masks from a port build (`port/tools/gen_dgroup.py`) |
+
+`record` and `check` take `--args ARGS`, GAME.EXE's command line (a session's `args`; `N`: no
+music card), kept beside the recording in `args.txt` for its replays, the port's too.
 
 Needs: Python 3.11+, DOSBox-X (`SE_DOSBOX_X`, `dosbox-x` on PATH, `tools/Dosbox-X`, or
 `../u6-decompiled/tools/Dosbox-X`), the gate's toolchain, and your copy of the game in
@@ -50,8 +55,11 @@ anything moved, the build fails and leaves no GAME.EXE.
 - the mouse reset and polls, in `MOUSERP.ASM`;
 - `HOOK_EXEC()` where GAME runs SAVAGE.EXE (no character, the ending): the session ends there.
 
-Not recorded yet: what `MEM_init(8)` finds (the conventional heap's DOS block, the EMS). Two runs
-in the one DOSBox-X configuration find the same; the port will have to give the same.
+- `RV_FARCORE`: LIB/HEAP.C's `farcoreleft()`, the DOS memory the conventional heap takes whole (it
+  moves with the replay build's size; the port places the heap from it where DOS does).
+
+Not recorded: what the expanded memory manager reports, which the port's emulated EMM gives as
+this DOSBox-X configuration does (`port/lib/ems.c`).
 
 ## Running
 
@@ -88,7 +96,8 @@ conversation (tests/replay/sessions.toml).
 
 `SRC/rpgame.h` lists the sections: GSTA (the saved state) and HEAP (the conventional heap, every far
 block of the game) once the game is set up; DATA and BSS (all of DGROUP's data) always; STAK, RAND,
-NULL, CNTS; PAL and SCRN (the frame). Not yet: the EMS pages, and SEGS for the port.
+NULL, CNTS; PAL and SCRN (the frame); SEGS (DGROUP's segment and the heap's, from which the compare
+of DOS with the port counts the far pointers' segments). Not yet: the EMS pages.
 
 ## Masks
 
@@ -97,8 +106,27 @@ player's state in DATA and BSS and STRAX.DRV's data in HEAP, which the player's 
 steps whenever it comes; the stack's low mark; and the two interrupt vectors KEYFEED.COM sets in
 a recording.
 
+The port against DOS adds cross masks (two DOS runs still compare these bytes): what
+`port/tools/gen_dgroup.py --masks` generates (DGROUP's ranges the port has no counterpart for:
+Turbo C's run-time data, string literals, the library assembly's own variables; and the near
+pointers to string literals), and by hand the replay build's file handles, the DOS stack measure,
+two stale DOS memory control blocks in the heap, Turbo C's environment strings in a buffer at the
+first dump, and 41 bytes of the graphics driver's block written from outside the game.
+
+## The port against DOS
+
+`rp.py port REC OUT` runs the native port (`port/`, built with gcc, in WSL on Windows:
+`~/seport-replay`; `SE_PORT` or `SE_PORT_WSL` name another) with `--dos-replay REC` and the
+recording's GAME.EXE arguments, from a home folder staged as a DOS run's game folder (its SAVEGAME,
+then the character's), and compares the two runs' dumps and saved games. The port writes DGROUP
+in DOS's layout from its own globals (`port/game/dgroup_port.c`, generated), every pointer in
+DOS's form, and lays its C graphics driver's state over the driver's block in HEAP.
+
 ## Results
 
 `smoke` (36 checkpoints), `walk` (80) and `save` (40, with the game's own save): the recording,
 and two replays of it, identical at every checkpoint, and their saved games file for file. Two
 recordings of one script are the same file.
+
+The port against DOS: each of the three recordings (AdLib music on) replayed in the port,
+identical to the DOS recording at every checkpoint, and the saved games file for file.
