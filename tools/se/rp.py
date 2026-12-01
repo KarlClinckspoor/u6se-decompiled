@@ -36,7 +36,7 @@ compare, show and log are Exhume's tools/replay.py with --config exhume.toml.
 Environment: SE_DOSBOX_X or EXHUME_DOSBOX_X (a DOSBox-X; else dosbox-x on PATH, tools/Dosbox-X,
 or ../u6-decompiled/tools/Dosbox-X), SE_GAMEDATA. Needs Python 3.11+.
 """
-import argparse, datetime, hashlib, os, shutil, struct, subprocess, sys, tempfile, time, tomllib, zlib
+import argparse, datetime, hashlib, os, re, shutil, struct, subprocess, sys, tempfile, time, tomllib, zlib
 sys.dont_write_bytecode = True
 
 HERE = os.path.dirname(os.path.abspath(__file__))
@@ -254,11 +254,21 @@ def rec_setup(rec):
 #                chocolatl, the totems of Aphazz, Motazz and Heluzz; status 08h, in the pouch,
 #                record 159) carried by Triolo himself (status 10h, holder NPC 9: bytes 1-3 09 00
 #                00, as his bow's), so they stay in his inventory's view when the turn changes
+#   moonstone    the dark moonstone (type 93h, OBJBLKAI's record 49, at 043,043,1), whose
+#                destruction is the end (LoseHP, Cutscene5), a quantity (its hit points) of 1
+#   tristia      the state the fault SE-001 leaves (Tristia chosen when Aiela already called the
+#                Avatar her mate): Aiela's talk flags 5 (mate) and 6 (spurned) set (TalkFlags[2],
+#                OBJLIST 18F1h + 2, bits 20h and 40h) and Tristia's flag 5 (TalkFlags[33h], bit
+#                20h)
+#   aiela        Aiela chosen: her flag 5 only
 # each: [(file in SAVEGAME, offset, 'or' or 'set', value)]
 SETUPS = {'debug': [('OBJLIST', 0x18F2, 'or', 0x40)], 'inprogress': [('OBJLIST', 0x1912, 'or', 0x01)],
           'weight255': [('OBJBLKDD', 2 + 8 * 13 + 6, 'set', 51)],
           'magic': [('OBJBLKDC', 2 + 8 * k + i, 'set', v) for k in range(160, 166)
-                    for i, v in enumerate((0x10, 0x09, 0x00, 0x00))]}
+                    for i, v in enumerate((0x10, 0x09, 0x00, 0x00))],
+          'moonstone': [('OBJBLKAI', 2 + 8 * 49 + 6, 'set', 1)],
+          'tristia': [('OBJLIST', 0x18F1 + 2, 'or', 0x60), ('OBJLIST', 0x18F1 + 0x33, 'or', 0x20)],
+          'aiela': [('OBJLIST', 0x18F1 + 2, 'or', 0x20)]}
 
 
 def stage_for(setup):
@@ -673,9 +683,27 @@ def dgroup_para():
     return int(m.group(1), 16) >> 4 if m else None
 
 
-def port_check(rec, out, timeout=1800):
+def port_check(rec, out, timeout=1800, ending=None):
     """replays REC in the port and compares its dumps and saved game with the DOS recording's
-    (exhume.toml's masks, the cross ones included)"""
+    (exhume.toml's masks, the cross ones included). With ENDING (LA, LT, or none): the session
+    reaches the last cut scene, and SAVAGE.EXE's last argument there, which the port logs
+    (objcmd.c's Cutscene5: "ending: savage.exe ..."; the dumps cannot show it, the session ends
+    at the exec), must be that one"""
+    bad = port_check_dumps(rec, out, timeout)
+    if ending is None:
+        return bad
+    log = open(os.path.join(out, 'port.log'), errors='replace').read()
+    m = re.search(r'^ending: savage\.exe (.*)$', log, re.M)
+    got = m.group(1).split()[4:] if m else None
+    if got is None:
+        print('rp: the session did not reach the ending (no "ending:" in %s)' % os.path.join(out, 'port.log'))
+        return 1
+    got = got[0] if got else 'none'
+    print('rp: ending %s (%s): %s' % (got, m.group(1), 'as expected' if got == ending else 'expected %s' % ending))
+    return bad or got != ending
+
+
+def port_check_dumps(rec, out, timeout=1800):
     seg = tomllib.load(open(CONFIG, 'rb'))['replay'].get('segments', {}).get('first_block_para')
     if dgroup_para() != seg:
         sys.exit('rp: RGAME.MAP\'s DGROUP is at %04Xh, exhume.toml\'s [replay.segments] first_block_para %s: '
@@ -710,6 +738,7 @@ def main():
     p = sub.add_parser('replay'); p.add_argument('rec'); p.add_argument('out'); p.add_argument('--timeout', type=int, default=600)
     p = sub.add_parser('port'); p.add_argument('rec'); p.add_argument('out'); p.add_argument('--timeout', type=int, default=1800)
     p.add_argument('--fixes', help="the port's fixes on (all, or names): where none is reached, still DOS's run")
+    p.add_argument('--ending', help='the session ends at the last cut scene: its ending argument (LA, LT, none)')
     sub.add_parser('port-dgroup')
     p = sub.add_parser('port-chargen'); p.add_argument('out'); p.add_argument('--timeout', type=int, default=300)
     p = sub.add_parser('port-switch'); p.add_argument('out'); p.add_argument('--timeout', type=int, default=300)
@@ -743,7 +772,7 @@ def main():
     if a.cmd == 'port':
         global PORT_FIXES
         PORT_FIXES = a.fixes
-        return port_check(a.rec, a.out, a.timeout)
+        return port_check(a.rec, a.out, a.timeout, a.ending)
     if a.cmd == 'port-dgroup':
         return port_dgroup()
     if a.cmd == 'port-chargen':

@@ -59,15 +59,25 @@ Ultima VI's other faults were checked against Savage Empire's code:
 ## How they are tested
 
 - **Off:** the DOS recordings (smoke, walk, save) replay identical to DOS (`rp.py port`).
-- **On:** `rp.py port ... --fixes all` on the same recordings is still identical: none of them
-  reaches the ending.
+- **On:** `rp.py port ... --fixes all` on the same recordings is still identical.
 - **weight-255 (SE-005):** the `inventory` session (setup `weight255`: the meat beside the
   workbench at 1DE,189 made a stack of 51, 255 tenths). Recorded in DOS: "Get-51 meat. Not
   possible." The port with the fix off is identical to DOS. With `--fixes weight-255` it goes
   its own way at that Get: no "Not possible", and the meat is taken.
-- **The ending itself:** not yet. It needs a session that reaches Cutscene5 (the object of type
-  93h destroyed) with Aiela's flags 5 and 6 and Tristia's 5 set; DOS gives `LA` there, the fix
-  `LT`.
+- **tristia-ending (SE-001):** the `ending-*` sessions. The party attacks the dark moonstone
+  (type 93h at 043,043,1, given one hit point by the setup `moonstone`) and the last cut scene
+  runs. The session ends where Cutscene5 runs SAVAGE.EXE. The ending argument is only in that
+  command line, which the port logs (`ending: savage.exe ...`), and `rp.py port --ending`
+  checks it:
+
+  | Session | Talk flags (setup) | Fix off (as DOS) | `--fixes all` |
+  |---|---|---|---|
+  | `ending-tristia` | Aiela's 5 and 6, Tristia's 5 (`tristia`: what the fault leaves) | `LA` | `LT` |
+  | `ending-aiela` | Aiela's 5 (`aiela`) | `LA` | `LA` |
+  | `ending-none` | neither | none | none |
+
+  Every run's dumps are identical to DOS's: the ending is decided at the exec, where the session
+  ends.
 
 Still to do: Ultima VI's code review run on the shared code. Its faults that apply here (the
 keg's fuse, the inventory scroll, the weight of 255, dismissing a member in combat, a bow without

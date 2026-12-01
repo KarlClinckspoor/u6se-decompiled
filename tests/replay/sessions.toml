@@ -115,6 +115,30 @@ feed = 40
 setup = "debug magic"
 keys = "space space space space t:weatherproof enter space space space space t:bye enter space altnum+214 t:197 enter t:142 enter t:0 enter b space space f2 u tab down right right right enter tab left enter enter enter enter f2 u tab down left left enter tab up right enter enter enter enter f2 u tab right right enter tab left left left enter enter enter enter f2 u tab right right right enter tab left left enter enter enter enter f2 u tab down left enter tab up enter enter enter enter f2 u tab down enter tab up right right enter enter enter enter space space space altnum+213 space"
 
+# The end (fix SE-001, tristia-ending): the party goes south of the dark moonstone (type 93h, at
+# 043,043,1; setup moonstone: one hit point) and attacks it (A, up, Enter): its explosions, the
+# last cut scene ("The Myrmidex are driven mad!", its pages), and Cutscene5 runs SAVAGE.EXE with
+# the ending: the session ends at that exec (HOOK_EXEC). The ending argument is only in the
+# port's log, which rp.py port --ending checks:
+#   ending-tristia  setup tristia (Aiela's flags 5 and 6, Tristia's 5: what the fault leaves):
+#                   DOS and the port LA; --fixes tristia-ending LT
+#   ending-aiela    setup aiela (her flag 5): LA, with the fix too
+#   ending-none     neither: no ending argument (none), with the fix too
+[ending-tristia]
+feed = 40
+setup = "debug moonstone tristia"
+keys = "space space space space t:weatherproof enter space space space space t:bye enter space altnum+214 t:043 enter t:044 enter t:1 enter a up enter space space space space space space space space space space"
+
+[ending-aiela]
+feed = 40
+setup = "debug moonstone aiela"
+keys = "space space space space t:weatherproof enter space space space space t:bye enter space altnum+214 t:043 enter t:044 enter t:1 enter a up enter space space space space space space space space space space"
+
+[ending-none]
+feed = 40
+setup = "debug moonstone"
+keys = "space space space space t:weatherproof enter space space space space t:bye enter space altnum+214 t:043 enter t:044 enter t:1 enter a up enter space space space space space space space space space space"
+
 [_chargen]
 # SAVAGE.EXE X (no title, no introduction) from a fresh copy of the game, typed by KEYFEED.COM
 # (mode dos: Turbo C's kbhit and getch, which SAVAGE.EXE reads keys with):

@@ -543,6 +543,14 @@ void FireSpreadQ1(int16, int16, int16);
 	else
 		flag[0] = 0;
 	BuildConfigString(config);
+#ifndef __TURBOC__
+	{
+		/*the port's log: SAVAGE.EXE's arguments, the ending among them, which a replay (ended
+		  by HOOK_EXEC below) cannot show otherwise (rp.py ending-check, fix SE-001)*/
+		extern void plat_log(const char *fmt, ...);
+		plat_log("ending: savage.exe %s %s %s %s %s", config, day, month, year, flag);
+	}
+#endif
 	HOOK_EXEC();/*the replay build and the port: a session ends here (hookgame.h)*/
 	OBJ_DeleteTmpBlocks();
 	DISK_confirm(1);
