@@ -35,6 +35,31 @@ keys = "space space space space t:weatherproof enter space space space space t:b
 feed = 40
 keys = "space space space space t:weatherproof enter space space space space t:bye enter space down down down down down left left left ctrl+s y down down"
 
+# Stress sessions: from the character's saved game with GAME.EXE's debug commands on (setup =
+# "debug": the Avatar's talk flag 6), typed as Alt+keypad codes: altnum+214 go to x,y,z (hex,
+# each ended by Enter), altnum+215 an hour later (PassTime(60)), altnum+213 time and position.
+# Places from tools/se/objdump.py.
+
+# an explosive: the grenade (type 89h) under a folded skin at 18A,032, in a hut on the surface.
+# The party goes to the tile north of it, takes the skin (Get, south), lights the grenade (Use,
+# south: "Grenade lit!", type 8Ah, its 3-minute fuse KegFuse starts), and an hour passes: the
+# fuse runs out and the grenade blows up beside the party (gameloop.c's PassTime, Detonate; the
+# explosions, the damage). Fix SE-003 (explosive-fuse) must not change it: the grenade is still
+# in its slot
+[grenade]
+feed = 40
+setup = "debug"
+keys = "space space space space t:weatherproof enter space space space space t:bye enter space altnum+214 t:18a enter t:031 enter t:0 enter g down u down altnum+215 space space altnum+213 space"
+
+# combat: the party goes 9 tiles north of the egg (type E6h) at 18C,137 (40%: eggs hatch when the
+# party is more than 8 tiles away), an hour passes, combat begins (B), and the party passes its
+# turns while what hatched comes at it (egg.c, npctrack.c's AI, combat.c: the attacks, the
+# damage, deaths); then combat ends (B) and Triolo is dismissed in talk ("leav")
+[combat]
+feed = 40
+setup = "debug"
+keys = "space space space space t:weatherproof enter space space space space t:bye enter space altnum+214 t:18c enter t:12e enter t:0 enter altnum+215 b space space space space space space space space space space space space space space space space space space space space space space space space space space space space space space b altnum+213 space"
+
 [_chargen]
 # SAVAGE.EXE X (no title, no introduction) from a fresh copy of the game, typed by KEYFEED.COM
 # (mode dos: Turbo C's kbhit and getch, which SAVAGE.EXE reads keys with):

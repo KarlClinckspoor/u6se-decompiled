@@ -402,6 +402,11 @@ extern int16 D_ED18;/*width - 1 of the shaken rectangle*/
 	/*sprite position in the map buffer*/
 	int16 spr_x[MAX_MISSILES],spr_y[MAX_MISSILES];
 
+	/*a projectile that stops before it is ever drawn extends the dirty rectangle with its
+	  sprite position, which nothing has set: DOS's stack held 0 there (an explosion's), the
+	  host's does not (as Ultima VI's)*/
+	STACK_JUNK_FILL(spr_x, 0);
+	STACK_JUNK_FILL(spr_y, 0);
 	unused = 0;
 	DrawMapWindow(0);
 

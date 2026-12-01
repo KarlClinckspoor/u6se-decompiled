@@ -31,6 +31,19 @@ void se_writable(char *buf, const char *init, unsigned n);
 #define WRITABLE_STR(s) ({ static char writable_[] = s; se_writable(writable_, s, sizeof writable_); writable_; })
 #endif
 
+/*STACK_JUNK_FILL(a, v): every element of the local array a starts as v, in the replay build and
+  the port, where the original reads elements it has not set (DOS: what its stack held; the replay
+  build's stack is zero-filled, the port's is the host's). Nothing in the DOS build, so its bytes
+  are the same (the gate proves it). Written as a statement after the declarations. Ultima VI's
+  u6port.h's*/
+#if defined(__TURBOC__) && !defined(REPLAY)
+#define STACK_JUNK_FILL(a, v)
+#else
+#define STACK_JUNK_FILL(a, v) { int stack_junk_i_; \
+	for(stack_junk_i_ = 0; stack_junk_i_ < (int)(sizeof(a) / sizeof((a)[0])); stack_junk_i_ ++) \
+		(a)[stack_junk_i_] = (v); }
+#endif
+
 /*a near pointer kept in an integer (16 bits in DOS): the conversation interpreter keeps string
   pointers on its value stack (talkdr.c's OP_VARSTR), whose elements are longs in DOS; on the host
   they hold the whole pointer. Ultima VI's u6port.h's*/

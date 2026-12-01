@@ -42,12 +42,13 @@ saves = ["SAVEGAME"]
 
 [replay.segments]
 # SEGS (rpgame.h): DGROUP, then the heap. DGROUP's paragraph in RGAME.MAP (its _DATA segment's
-# start: 341Fh since object.c's STACK_JUNK_SET, 341Eh since rpgame.h's SEGS, 3419h before); it
-# must follow the replay build (port/tools/gen_dgroup.py reads it from the map, this does not;
-# rp.py port checks it). The EXE's paragraphs, code and DGROUP (to its end, EFDCh bytes on), move
-# with the load segment; the heap is above them, at DOS's address in both builds.
-first_block_para = 0x341F
-exe_range = [0x0000, 0x4318]
+# start: 3422h since gfx.c's STACK_JUNK_FILL, 341Fh since object.c's STACK_JUNK_SET, 341Eh since
+# rpgame.h's SEGS, 3419h before); it must follow the replay build (port/tools/gen_dgroup.py reads
+# it from the map, this does not; rp.py port checks it). The EXE's paragraphs, code and DGROUP (to
+# its end, EFDCh bytes on), move with the load segment; the heap is above them, at DOS's address
+# in both builds.
+first_block_para = 0x3422
+exe_range = [0x0000, 0x431B]
 heap_block = 1
 
 # rpgame.h's sections: bytes that are the program's machinery or an interrupt's, not game state.
@@ -125,10 +126,10 @@ why = "a DOS memory control block's 'Z', left at 45BB:0004 from before farmalloc
 
 [[replay.mask]]
 section = "HEAP"
-lo = 0x100
+lo = 0xC0
 hi = 0x130
 scope = "cross"
-why = "a free memory control block DOS wrote before farmalloc took the memory ('Z', owner 0, its size), inside a buffer the game has not written there: DOS's bookkeeping, as above. It lies 11h or 12h paragraphs above the heap's start, with the replay build's size (heap offset 11Ch, then 10Ch), so the mask is a window"
+why = "a free memory control block DOS wrote before farmalloc took the memory ('Z', owner 0, its size), inside a buffer the game has not written there: DOS's bookkeeping, as above. It lies some paragraphs above the heap's start, moving with the replay build's size (heap offset 11Ch, 10Ch, then DCh since gfx.c's STACK_JUNK_FILL), so the mask is a window"
 
 [[replay.mask]]
 section = "HEAP"
