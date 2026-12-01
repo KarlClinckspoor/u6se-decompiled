@@ -10,13 +10,21 @@
 /*a drawing surface (16 bytes; the fields this module uses)*/
 struct tSurface {
 	int16 w00;
+#ifdef __TURBOC__
 	int16 w02;
+#else
+	uint16 *w02;/*the host: surface.c's line table (a pointer)*/
+#endif
 	int16 w04;
 	int16 x0;/*+06*/
 	int16 w08;
 	int16 y0;/*+0A*/
+#ifdef __TURBOC__
 	int16 w0C;
 	int16 w0E;
+#else
+	char huge *w0C;/*the host: surface.c's pixels (a pointer)*/
+#endif
 };
 
 /*a sparkle of the last scene (12 bytes; see segment 071C)*/

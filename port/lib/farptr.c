@@ -18,6 +18,10 @@
 void *LinearToPtr(int32_t linear)
 {
 	uint32_t l = (uint32_t)linear;
+	/* 0000:0000 is DOS's null far pointer: HEAP_alloc's "no room" (LinearToPtr(0)) must compare
+	 * equal to 0, as it does in DOS (the arena's own address 0 would not) */
+	if (l == 0)
+		return 0;
 	return dos_mk_fp((uint16_t)(l >> 4), (uint16_t)(l & 15));
 }
 

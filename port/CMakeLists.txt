@@ -82,9 +82,37 @@ if(CMAKE_C_COMPILER_ID MATCHES "Clang")
 	target_compile_options(segame PRIVATE -Wno-everything)
 endif()
 
+# ---- SAVAGE.EXE's C (SRC_S: its own modules; the library it shares with GAME.EXE is above),
+# its names renamed S_* (savage/sport.h, force-included; savage/srename.h and sbss.c from
+# port/tools/gen_savage.py), and the port's C of its drivers and assembly (savage/) ----
+set(SAVAGE_C ${LIB_SRC}/main.c ${LIB_SRC}/title.c ${LIB_SRC}/sprites.c ${LIB_SRC}/drvdata.c
+	${LIB_SRC}/LIB/screen.c ${LIB_SRC}/LIB/surface.c ${LIB_SRC}/LIB/tmdrv.c)
+file(GLOB SAVAGE_OSI_C ${LIB_SRC}/OSILIB/*.C)
+set_source_files_properties(${SAVAGE_OSI_C} PROPERTIES LANGUAGE C COMPILE_OPTIONS "-xc")
+file(GLOB SAVAGE_PORT_C savage/*.c savage/osilib/*.c)
+set(SAVAGE_INC ${CMAKE_CURRENT_SOURCE_DIR}/savage ${CMAKE_CURRENT_SOURCE_DIR}/savage/osilib ${LIB_SRC}
+	${CMAKE_CURRENT_SOURCE_DIR}/include ${RT_INCLUDE} ${EXHUME_INC} ${RT_DIR}/sys ${CMAKE_CURRENT_SOURCE_DIR}/sys
+	${CMAKE_CURRENT_SOURCE_DIR}/gfx
+	${CMAKE_CURRENT_SOURCE_DIR} ${RT_HOST_INC})
+add_library(ssavage OBJECT ${SAVAGE_C} ${SAVAGE_OSI_C})
+target_include_directories(ssavage PRIVATE ${SAVAGE_INC})
+target_compile_options(ssavage PRIVATE -std=gnu89 -fsigned-char -fwrapv -fno-strict-aliasing
+	"SHELL:-include ${CMAKE_CURRENT_SOURCE_DIR}/savage/sport.h" -w)
+add_library(ssavport OBJECT ${SAVAGE_PORT_C})
+target_include_directories(ssavport PRIVATE ${SAVAGE_INC})
+target_compile_options(ssavport PRIVATE -fsigned-char -fwrapv -fno-strict-aliasing
+	"SHELL:-include ${CMAKE_CURRENT_SOURCE_DIR}/savage/sport.h")
+if(CMAKE_C_COMPILER_ID MATCHES "Clang")
+	target_compile_options(ssavage PRIVATE -Wno-everything)
+endif()
+if(NOT WIN32)
+	target_compile_definitions(ssavport PRIVATE _POSIX_C_SOURCE=200809L _DEFAULT_SOURCE)
+endif()
+
 # ---- the port ----
 file(GLOB PORT_C sys/*.c gfx/*.c lib/*.c)
-add_executable(se ${PORT_C} $<TARGET_OBJECTS:rt> $<TARGET_OBJECTS:segame>)
+add_executable(se ${PORT_C} $<TARGET_OBJECTS:rt> $<TARGET_OBJECTS:segame> $<TARGET_OBJECTS:ssavage>
+	$<TARGET_OBJECTS:ssavport>)
 target_include_directories(se PRIVATE ${CMAKE_CURRENT_SOURCE_DIR} ${CMAKE_CURRENT_SOURCE_DIR}/sys ${RT_HOST_INC})
 target_compile_options(se PRIVATE -fsigned-char -fwrapv -fno-strict-aliasing "SHELL:-iquote ${RT_INCLUDE}")
 target_link_libraries(se PRIVATE ${SDL2_TARGET} m)

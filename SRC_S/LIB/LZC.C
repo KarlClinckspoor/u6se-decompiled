@@ -109,6 +109,16 @@ extern char far * pascal NormalizePtr(char far *p);
 	lzwDictSeg = FP_SEG(tbl);
 	if (FP_OFF(tbl))
 		lzwDictSeg++;
+#ifndef __TURBOC__
+	/* the host: a near malloc's buffer is the host's, not the DOS arena's (DGROUP's heap in DOS):
+	   LZW.ASM's port (port/lib/lzw.c) takes the dictionary by pointer, at the next paragraph as
+	   here, and the input buffer as it is */
+	{
+		extern unsigned char *lzwDictHost;
+		extern long dos_linear(const volatile void *p);
+		lzwDictHost = dos_linear(tbl) < 0 ? (unsigned char *)(((uintptr_t)tbl + 15) & ~(uintptr_t)15) : 0;
+	}
+#endif
 	if (LIB_seek(f, 0L, 0) == -1L) {
 		osiError = 5;
 		return 0;
@@ -180,3 +190,20 @@ extern char far * pascal NormalizePtr(char far *p);
 	}
 	return p;
 }
+
+#ifndef __TURBOC__
+/* the host: this module's data as DOS loads each program (see music.c's music_program_data) */
+void lzc_program_data(int restore)
+{
+	static char far *s_area;
+	static uint16 s_size;
+
+	if (restore) {
+		lzcWorkArea = s_area;
+		lzcWorkInSize = s_size;
+	} else {
+		s_area = lzcWorkArea;
+		s_size = lzcWorkInSize;
+	}
+}
+#endif

@@ -4,10 +4,10 @@
  *
  *   se [--data DIR] [--home DIR] [--record DIR] [--dos-replay FILE] [--hidden] [--scale N]
  *      [--fullscreen] [--no-aspect] [--no-integer] [--no-audio] [--screenshot FILE] [--run-ms N]
- *      [--keys SCRIPT] [--cpuspeed N] [--game-args ARGS] [--date DATE] [--help]
+ *      [--keys SCRIPT] [--cpuspeed N] [--game] [--game-args ARGS] [--date DATE] [--help]
  *
- * Not yet: SAVAGE.EXE (the title, the menu, character creation, the ending: a saved game with a
- * character is needed), the black box. */
+ * It starts with SAVAGE.EXE (port/savage: the title, the menu, character creation, the ending),
+ * which runs GAME.EXE, as in DOS. Not yet: the black box. */
 #include "dosfs.h"
 #include "dosmem.h"
 #include "dosint.h"
@@ -19,6 +19,7 @@
 #include "settings.h"
 #include "gfx/mcga.h"
 
+#include <setjmp.h>
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
@@ -86,14 +87,88 @@ static const char *find_game(const char *given)
 	return 0;
 }
 
-/* GAME.EXE's execs: SAVAGE.EXE, without a character (main.c) and for the ending (objcmd.c's
- * Cutscene5); the port has no SAVAGE.EXE yet, so the session ends */
+/* The two programs in one process, as DOS runs them one after the other: SAVAGE.EXE (port/savage,
+ * its names S_*) runs GAME.EXE (StartGame's execv); GAME.EXE runs SAVAGE.EXE without a character
+ * (main.c) and for the ending (objcmd.c's Cutscene5). An exec jumps back to main, which runs the
+ * program asked for, from a fresh DOS arena, with its command line. A recording or a replay is
+ * GAME.EXE's alone: an exec ends it. */
+enum { PROG_SAVAGE, PROG_GAME };
+int S_main(int argc, char **argv);
+static jmp_buf prog_jmp;
+static int next_prog = -1;
+static int next_argc;
+static char next_args[8][128];
+static char *next_argv[9];
+static int session_only_game;          /* --dos-replay, --record: GAME.EXE alone */
+
+/* Each program starts with its data as DOS loads it: its BSS zeroed (C0's start-up), and the data
+ * of the library both programs link (music.c, LZC.C, HEAP.C, and the port's C of its assembly) as
+ * it was before the first program ran. 0 keeps that data at the start, 1 gives it back at an exec.
+ * What stands for the machine stays as the program before left it: the EMM's pages, the interrupt
+ * vectors, the AdLib chip, the files (DOS closes a program's files: SAVAGE.EXE closes its own). */
+extern uint8_t se_bss[], s_bss[];
+extern const unsigned se_bss_size, s_bss_size;
+void music_program_data(int restore);
+void lzc_program_data(int restore);
+void heap_program_data(int restore);
+void ems_program_reset(void);
+void pit_program_reset(void);
+void dosfile_program_reset(void);
+
+static void program_data(int restore)
+{
+	music_program_data(restore);
+	lzc_program_data(restore);
+	heap_program_data(restore);
+	if (restore) {
+		memset(se_bss, 0, se_bss_size);
+		memset(s_bss, 0, s_bss_size);
+		ems_program_reset();
+		pit_program_reset();
+		dosfile_program_reset();
+	}
+}
+
+static int is_prog(const char *path, const char *name)
+{
+	const char *b = path, *p;
+	for (p = path; *p; p++)
+		if (*p == '\\' || *p == '/' || *p == ':')
+			b = p + 1;
+	for (; *b && *name; b++, name++)
+		if ((*b >= 'a' && *b <= 'z' ? *b - 32 : *b) != (*name >= 'a' && *name <= 'z' ? *name - 32 : *name))
+			return 0;
+	return *b == 0 && *name == 0;
+}
+
 static void on_exec(const char *path, int argc, const char *const *argv)
 {
-	(void)argc;
-	(void)argv;
-	plat_log("the game asked to run %s, which is not part of the port yet: the session ends", path);
-	port_exit(0);
+	int i, prog;
+
+	if (is_prog(path, "GAME.EXE"))
+		prog = PROG_GAME;
+	else if (is_prog(path, "SAVAGE.EXE"))
+		prog = PROG_SAVAGE;
+	else {
+		plat_log("the game asked to run %s, which the port does not have: it fails as in DOS", path);
+		return;
+	}
+	if (session_only_game) {
+		plat_log("the game asked to run %s: a recording or a replay ends there", path);
+		port_exit(0);
+	}
+	/* argv: execl's arg0 or execv's argv[0] (the caller's name: DOS gives the program its own
+	 * path as argv[0] anyway), then the arguments */
+	snprintf(next_args[0], sizeof next_args[0], "%s", prog == PROG_GAME ? "GAME.EXE" : "SAVAGE.EXE");
+	next_argv[0] = next_args[0];
+	for (i = 1; i < argc && i < 8 && argv[i]; i++) {
+		snprintf(next_args[i], sizeof next_args[i], "%s", argv[i]);
+		next_argv[i] = next_args[i];
+	}
+	next_argc = i;
+	next_argv[next_argc] = 0;
+	next_prog = prog;
+	longjmp(prog_jmp, 1);
 }
 
 static void write_screenshot(const char *path)
@@ -210,7 +285,9 @@ static void usage(void)
 		"  --run-ms N          end the session after N ms (tests)\n"
 		"  --keys SCRIPT       type keys at given times (tests): \"1500:up 2000:a\"\n"
 		"  --cpuspeed N        CpuSpeed, the delay loop's calibration (tests: DOS's under DOSBox-X)\n"
-		"  --game-args ARGS    GAME.EXE's command line (tests: a recording's; N, no music card)\n"
+		"  --game              start with GAME.EXE (a saved game with a character), not SAVAGE.EXE\n"
+		"  --game-args ARGS    the first program's command line (GAME.EXE's in tests: a recording's;\n"
+		"                      N, no music card; SAVAGE.EXE's: X, no introduction)\n"
 		"  --date DATE         a fixed clock, \"YYYY-MM-DD[ HH:MM[:SS[.hh]]]\" (time 12:00 if left out);\n"
 		"                      it seeds the random generator: \"1990-01-01\" is the DOS recordings'\n"
 		"  --scale N, --fullscreen, --no-aspect, --no-integer, --no-audio\n"
@@ -228,6 +305,7 @@ int main(int argc, char **argv)
 	const char *game;
 	char *gargv[3];
 	char *game_args = 0;
+	int start_game = 0;
 
 	for (i = 1; i < argc; i++) {
 		const char *a = argv[i];
@@ -247,6 +325,7 @@ int main(int argc, char **argv)
 		else if (!strcmp(a, "--cpuspeed")) osi_cpu_speed = (uint16_t)strtoul(ARG, 0, 0);
 		else if (!strcmp(a, "--run-ms")) run_ms = (uint32_t)atol(ARG);
 		else if (!strcmp(a, "--game-args")) game_args = ARG;
+		else if (!strcmp(a, "--game")) start_game = 1;
 		else if (!strcmp(a, "--date")) {
 			const char *d = ARG;
 			if (dos_set_fixed_clock(d) != 0) { fprintf(stderr, "--date: not a date: %s\n", d); return 2; }
@@ -325,13 +404,38 @@ int main(int argc, char **argv)
 	dos_set_exec_handler(on_exec);
 	dos_exit_hook = port_exit;
 
-	/* GAME.EXE's command line: none, as SAVAGE.EXE runs it (CONFIG.SE then picks the cards: VGA,
-	 * the mouse, AdLib, whose driver is port/sys/strax.c), or --game-args (a replay's: the DOS
-	 * recording's, rp.py's args.txt; N, no music card) */
-	gargv[0] = "GAME.EXE";
-	gargv[1] = game_args && game_args[0] ? game_args : 0;
-	gargv[2] = 0;
-	port_exit(game_main(gargv[1] ? 2 : 1, gargv));
+	/* The first program: SAVAGE.EXE, as in DOS (the title, the menu, character creation; it runs
+	 * GAME.EXE), or with --game, and always for a recording or a replay, GAME.EXE. Its command
+	 * line: none (CONFIG.SE then picks the cards: VGA, the mouse, AdLib, whose driver is
+	 * port/sys/strax.c), or --game-args (a replay's: the DOS recording's, rp.py's args.txt; N, no
+	 * music card; SAVAGE.EXE's: X, no introduction) */
+	session_only_game = dos_replay || record;
+	next_prog = start_game || session_only_game ? PROG_GAME : PROG_SAVAGE;
+	snprintf(next_args[0], sizeof next_args[0], "%s", next_prog == PROG_GAME ? "GAME.EXE" : "SAVAGE.EXE");
+	next_argv[0] = next_args[0];
+	next_argc = 1;
+	if (game_args && game_args[0]) {
+		snprintf(next_args[1], sizeof next_args[1], "%s", game_args);
+		next_argv[next_argc++] = next_args[1];
+	}
+	next_argv[next_argc] = 0;
+	(void)gargv;
+	program_data(0);
+	if (setjmp(prog_jmp)) {
+		/* an exec: the next program from a fresh DOS arena, as DOS loads it */
+		dosmem_reset();
+		dos_base[0x413] = 0x80;
+		dos_base[0x414] = 0x02;
+		program_data(1);
+	}
+	/* farcoreleft() as DOS gives each program: GAME.EXE's 5A430h (measured, see above); SAVAGE.EXE
+	 * loads 2CC50h bytes less (both EXE headers: load image 11E70h against 3EAC0h, no extra
+	 * paragraphs, the stack at the image's end), so 2CC50h more is free: 87080h */
+	dos_farcore_cap = next_prog == PROG_GAME ? 0x5A430 : 0x87080;
+	plat_log("running %s", next_argv[0]);
+	if (next_prog == PROG_GAME)
+		port_exit(game_main(next_argc, next_argv));
+	port_exit(S_main(next_argc, next_argv));
 	return 0;
 }
 

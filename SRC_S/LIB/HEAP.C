@@ -309,3 +309,22 @@ extern uint32 far pascal RP_VALUE(int id, uint32 v);
 		}
 	}
 }
+
+#ifndef __TURBOC__
+/* the host: this module's data as DOS loads each program (see music.c's music_program_data) */
+void heap_program_data(int restore)
+{
+	static int16 s_ready, s_spare;
+	static int32 s_moved;
+
+	if (restore) {
+		heapReady = s_ready;
+		heapSpareEntries = s_spare;
+		heapMovedBytes = s_moved;
+	} else {
+		s_ready = heapReady;
+		s_spare = heapSpareEntries;
+		s_moved = heapMovedBytes;
+	}
+}
+#endif

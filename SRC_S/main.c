@@ -18,9 +18,17 @@
 
 /*a drawing surface of the OSI library (16 bytes)*/
 struct tSurface {
+#ifdef __TURBOC__
 	int16 _00, _02;
+#else
+	uint16 _00; uint16 *_02;/*the host: surface.c's segment and line table (a pointer)*/
+#endif
 	int16 left, top, right, bottom;/*+04..+0A the clipping rectangle*/
+#ifdef __TURBOC__
 	int16 _0c, _0e;
+#else
+	char huge *_0c;/*the host: surface.c's pixels (a pointer)*/
+#endif
 };
 
 /*a text window of the OSI library (17 bytes; U.EXE's tText)*/

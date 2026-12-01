@@ -1,0 +1,198 @@
+/* SAVAGE.EXE in the port: the Turbo C library calls its C makes that GAME.EXE's does not (Ultima
+ * VI's port/u/osilib/conio.c and urun.c are the model). Not renamed: GAME.EXE's port has none of
+ * these names. SAVAGE.EXE's keys are read live (not recorded).
+ *
+ * kbhit, getch: Turbo C's are DOS functions 0Bh (input status: -1 when a character is there) and
+ * 07h (a character, no echo). DOS takes the BIOS word (int 16h AH=0) and gives its ASCII byte; for
+ * a key without one (ASCII 0; E0h, the enhanced keyboard's grey keys) it gives 0 and keeps the scan
+ * code for the next call: the next getch returns it at once, and kbhit says a character is there.
+ * Both are poll points: the platform pumped (which presents the screen), the busy-poll throttle of
+ * port/sys/timer.c. */
+#include "osi.h"
+#include "plat.h"
+#include "dosint.h"
+
+#include <stdint.h>
+#include <stdlib.h>
+
+static int pending = -1;   /* the scan code of an extended key, for the next getch */
+static uint16_t ahead;     /* a word taken by kbhit, for getch */
+
+static uint16_t take_key(void)
+{
+	return plat_key_available() ? plat_key_get() : 0;
+}
+
+int kbhit(void)
+{
+	plat_pump();
+	if (pending >= 0 || ahead) {
+		osi_poll_idle(1);
+		return -1;
+	}
+	ahead = take_key();
+	osi_poll_idle(ahead != 0);
+	return ahead ? -1 : 0;
+}
+
+int getch(void)
+{
+	uint16_t w;
+	uint8_t al;
+
+	if (pending >= 0) {
+		w = (uint16_t)pending;
+		pending = -1;
+		return w;
+	}
+	for (;;) {
+		if (ahead) {
+			w = ahead;
+			ahead = 0;
+			break;
+		}
+		plat_pump();
+		w = take_key();
+		if (w)
+			break;
+		plat_sleep_ms(1);
+	}
+	osi_poll_idle(1);
+	al = (uint8_t)w;
+	if (al == 0xE0 && (w >> 8) != 0)
+		al = 0;
+	if (al == 0) {
+		pending = (uint8_t)(w >> 8);
+		return 0;
+	}
+	return al;
+}
+
+/* dir.h: the port has one drive, the game's (dosint.c); setdisk gives the number of drives, as
+ * DOS function 0Eh does (LASTDRIVE: 26) */
+int setdisk(int drive)
+{
+	dos_select_drive(drive);
+	return 26;
+}
+
+int getdisk(void)
+{
+	return dos_current_drive();
+}
+
+/* the critical error handler (int 24h) and control-break: the port has no critical errors, and
+ * the window's close button ends the program (plat_quit_requested) */
+void harderr(int (*handler)())
+{
+	(void)handler;
+}
+
+void hardretn(int retcode)
+{
+	(void)retcode;
+}
+
+void ctrlbrk(int (*handler)(void))
+{
+	(void)handler;
+}
+
+int setcbrk(int value)
+{
+	return value;
+}
+
+/* the PC speaker (CritErrHandler's beep) */
+void sound(unsigned frequency)
+{
+	plat_speaker(frequency);
+}
+
+void nosound(void)
+{
+	plat_speaker(0);
+}
+
+/* Borland's number formatting (TXTPRINT.C's %d %u %D %U %x): digits in upper case as Borland's
+ * (strupr makes %x's so anyway); itoa takes Turbo C's 16-bit int, signed in radix 10 only */
+static char *fmt_ul(uint32_t v, char *s, int radix, int neg)
+{
+	char tmp[34];
+	int n = 0, i = 0;
+
+	if (radix < 2 || radix > 36) {
+		s[0] = 0;
+		return s;
+	}
+	do {
+		int d = (int)(v % (uint32_t)radix);
+		tmp[n++] = (char)(d < 10 ? '0' + d : 'a' + d - 10);
+		v /= (uint32_t)radix;
+	} while (v);
+	if (neg)
+		s[i++] = '-';
+	while (n)
+		s[i++] = tmp[--n];
+	s[i] = 0;
+	return s;
+}
+
+char *itoa(int value, char *s, int radix)
+{
+	int16_t v = (int16_t)value;
+	if (radix == 10 && v < 0)
+		return fmt_ul((uint32_t)(-(int32_t)v), s, radix, 1);
+	return fmt_ul(radix == 10 ? (uint32_t)v : (uint16_t)v, s, radix, 0);
+}
+
+char *ltoa(int32_t value, char *s, int radix)
+{
+	if (radix == 10 && value < 0)
+		return fmt_ul((uint32_t)0 - (uint32_t)value, s, radix, 1);
+	return fmt_ul((uint32_t)value, s, radix, 0);
+}
+
+char *ultoa(uint32_t value, char *s, int radix)
+{
+	return fmt_ul(value, s, radix, 0);
+}
+
+char *strupr(char *s)
+{
+	char *p;
+	for (p = s; *p; p++)
+		if (*p >= 'a' && *p <= 'z')
+			*p = (char)(*p - 32);
+	return s;
+}
+
+/* the vertical retrace: wait for the next frame of a fixed 70.086 Hz grid (Ultima VI's port's
+ * frame clock), pumping the platform, so that loops paced by it keep the original's speed
+ * (TM.DRV's dissolve, +2C) */
+void s_wait_retrace(void)
+{
+	uint64_t now = plat_real_ms();
+	uint64_t frame = now * 70086u / 1000000u;
+	uint64_t next_ms = ((frame + 1) * 1000000u + 70085u) / 70086u;
+
+	plat_pump();
+	while ((now = plat_real_ms()) < next_ms) {
+		if (next_ms - now > 1)
+			plat_sleep_ms(1);
+	}
+}
+
+/* execv: SAVAGE.EXE runs GAME.EXE (StartGame). The exec handler (port/sys/portmain.c) goes on
+ * with GAME.EXE in this process; without one it fails as DOS would */
+int execv(const char *path, char *const argv[])
+{
+	const char *args[18];
+	int n = 0;
+
+	args[n++] = path;
+	while (n < 17 && argv && argv[n - 1])
+		args[n] = argv[n - 1], n++;
+	args[n++] = 0;
+	return dos_execl_list(n, args);
+}

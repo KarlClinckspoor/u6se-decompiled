@@ -91,6 +91,19 @@ static void timerInt(void)
 static uint32_t last_ms;
 static double owed;
 
+/* an exec (port/sys/portmain.c): the next program's PIT.ASM data as DOS loads it (no hooks, no
+ * rate asked for). The vectors are the machine's and stay: the program before gave its back */
+void pit_program_reset(void)
+{
+	hookList = 0;
+	timerHook.hNext = 0;
+	timerHook.hIntNo = -1;
+	timerHook.hOld = 0;
+	timerDivisor = timerRate = 0;
+	timerStep = timerSum = 0;
+	oldInt8 = 0;
+}
+
 void SetTimerRate(int hz)
 {
 	hz = (int16_t)hz;

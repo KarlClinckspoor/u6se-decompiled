@@ -1107,3 +1107,20 @@ PlaySong(void far *);
 		}
 	}
 }
+
+#ifndef __TURBOC__
+/*the host: the port runs SAVAGE.EXE and GAME.EXE in one process, and each program starts with
+  this module's data as DOS loads it: kept at the start (0), given back at an exec (1)
+  (port/sys/portmain.c)*/
+#define PORT_KEEP(v) { static unsigned char s_[sizeof(v)]; unsigned char *p_ = (unsigned char *)&(v); \
+	unsigned i_; for(i_ = 0; i_ < sizeof(v); i_++) if(restore) p_[i_] = s_[i_]; else s_[i_] = p_[i_]; }
+void music_program_data(int restore) {
+	PORT_KEEP(soundCard) PORT_KEEP(sfxReady) PORT_KEEP(musicMarker) PORT_KEEP(musicCondition)
+	PORT_KEEP(noSongQueued) PORT_KEEP(musicNotesOn) PORT_KEEP(musicVolume) PORT_KEEP(musicVolumeSet)
+	PORT_KEEP(fadeStep) PORT_KEEP(fadeLevel) PORT_KEEP(fadeNoStop) PORT_KEEP(nextSongSet)
+	PORT_KEEP(nextSong) PORT_KEEP(curSong) PORT_KEEP(voices) PORT_KEEP(chanProgram)
+	PORT_KEEP(chanVolume) PORT_KEEP(chanPan) PORT_KEEP(chanMusicProgram) PORT_KEEP(chanList)
+	PORT_KEEP(chanPriority) PORT_KEEP(chanUser) PORT_KEEP(tickTime) PORT_KEEP(midiTime)
+	PORT_KEEP(drumChan) PORT_KEEP(drumNote) PORT_KEEP(musicStopped) PORT_KEEP(musicFlags)
+}
+#endif

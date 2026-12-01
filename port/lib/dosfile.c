@@ -22,6 +22,13 @@ void *EMS_map(void *p);
 int16_t osiError;                       /* D_240C in SAVAGE.EXE, the error of the last routine */
 static int handler_is_default = 1;      /* osiErrorHandler: DOS_defaultHandler */
 
+/* an exec (port/sys/portmain.c): the next program's data as DOS loads it */
+void dosfile_program_reset(void)
+{
+	osiError = 0;
+	handler_is_default = 1;
+}
+
 void DOS_defaultHandler(void)
 {
 }

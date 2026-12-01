@@ -377,6 +377,18 @@ none:
 	return ok;
 }
 
+/* an exec (port/sys/portmain.c): the next program's EMSINIT.ASM and EMSMAP.ASM data as DOS loads
+ * it, all 0. The EMM itself (its pages, their handles) is the machine's and stays: the program
+ * before freed its handles (EMS_shutdown) */
+void ems_program_reset(void)
+{
+	emsVersion = emsFrameSeg = emsTotalPages = emsHeapPages = 0;
+	emsMappedOff = emsMappedSeg = 0;
+	emsHandle = emsReservePages = emsReserveHandle = 0;
+	emsInUse = 0;
+	emsSavedOff = emsSavedSeg = 0;
+}
+
 void EMS_shutdown(void)
 {
 	if (!emsInUse)

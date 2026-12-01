@@ -42,6 +42,9 @@ extern int pascal AllocSurface(struct tSurface *s, int x, int n);/*AllocSurface*
 				return 0;
 			i = s->seg;
 			/*the CRT controller's start address (high byte): the surface*/
+#ifndef __TURBOC__
+			(void)i;/*the host: EGA's CRT start address; the port draws VGA only*/
+#else
 			asm mov dx,3d4h
 			asm mov ax,i
 			asm shl ax,1
@@ -50,6 +53,7 @@ extern int pascal AllocSurface(struct tSurface *s, int x, int n);/*AllocSurface*
 			asm shl ax,1
 			asm mov al,0ch
 			asm out dx,ax
+#endif
 		break;
 		case 4:
 			s->seg = 0xb800;
@@ -74,7 +78,11 @@ extern int pascal AllocSurface(struct tSurface *s, int x, int n);/*AllocSurface*
 				D_407C[i] = D_407C[i - 8] + 270;
 			/*break: Turbo C makes it a near JMP in its assembly output (-S) and TASM
 			  shortened it; MASM 3.0 would pad the short JMP with a NOP*/
+#ifndef __TURBOC__
+			goto done;
+#else
 			asm jmp short done
+#endif
 
 		case 9:
 			s->seg = 0xb800;

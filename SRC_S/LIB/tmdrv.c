@@ -6,6 +6,11 @@
 
 #include "seport.h"	/*int16, uint16, int32, uint32 (Exhume's portable.h)*/
 #include <dos.h>
+#ifndef __TURBOC__
+#include "tm.h"		/*the host: the drivers in C (port/savage)*/
+#include "supertm.h"
+void s_wait_retrace(void);
+#endif
 
 typedef void (far *tDrvFunc)();
 
@@ -61,6 +66,42 @@ extern tDrvFunc D_2BDC;/*+02*/
 	else
 		k = kind;
 	D_201A = LZC_load(tmDrvName, k, 0L, 0x12, 0L);
+#ifndef __TURBOC__
+	/*the host: the driver is C (port/savage/tm.c), given its image (loaded as in DOS, the heap
+	  as DOS's); its entries by header offset*/
+	if(D_201A) {
+		TM_attach(D_201A);
+		/*header +2E would get EMS_map's far pointer: an 8-byte one on the host would run into
+		  the driver's run buffer at CS:0034; the C driver is handed it instead. And the frame
+		  wait its dissolve (+2C) paces itself with (port/savage/srun.c)*/
+		TM_set_ems_map((TmEmsMapFn *)EMS_map);
+		tm_set_retrace(s_wait_retrace);
+		drvPutChar = (tDrvFunc)TM_02;
+		D_2020 = (tDrvFunc)TM_04;
+		D_2024 = (tDrvFunc)TM_06;
+		D_2BD6 = (tDrvFunc)TM_08;
+		D_2B84 = (tDrvFunc)TM_0A;
+		D_2B88 = (tDrvFunc)TM_0C;
+		D_2BC6 = (tDrvFunc)TM_0E;
+		D_3530 = (tDrvFunc)TM_10;
+		D_2B3A = (tDrvFunc)TM_12;
+		D_3534 = (tDrvFunc)TM_14;
+		D_2BBA = (tDrvFunc)TM_16;
+		D_3516 = (tDrvFunc)TM_18;
+		D_2B8C = (tDrvFunc)TM_1A;
+		D_2B34 = (tDrvFunc)TM_1C;
+		D_2B62 = (tDrvFunc)TM_1E;
+		D_353A = (tDrvFunc)TM_20;
+		D_352C = (tDrvFunc)TM_22;
+		D_2B90 = (tDrvFunc)TM_24;
+		D_34EE = (tDrvFunc)TM_26;
+		D_2BA8 = (tDrvFunc)TM_28;
+		D_2BB2 = (tDrvFunc)TM_2A;
+		D_34FE = (tDrvFunc)TM_2C;
+		D_2BBE = (tDrvFunc)TM_32;
+		return 1;
+	}
+#else
 	if(D_201A) {
 		seg = FP_SEG(D_201A);
 		drvPutChar = ENTRY(seg, D_201A[0x02 / 2]);
@@ -89,6 +130,7 @@ extern tDrvFunc D_2BDC;/*+02*/
 		*(tDrvFunc far *)(D_201A + 0x2E / 2) = (tDrvFunc)EMS_map;
 		return 1;
 	}
+#endif
 	return 0;
 }
 
@@ -103,6 +145,18 @@ extern tDrvFunc D_2BDC;/*+02*/
 		else
 			k = kind;
 		D_34F2 = LZC_load(superTmDrvName, k, 0L, 0x12, 0L);
+#ifndef __TURBOC__
+		/*the host: port/savage/supertm.c*/
+		if(D_34F2) {
+			STM_attach(D_34F2);
+			D_2BDC = (tDrvFunc)STM_02;
+			D_2BA4 = (tDrvFunc)STM_04;
+			D_2B6A = (tDrvFunc)STM_06;
+			D_2B30 = (tDrvFunc)STM_08;
+			D_2B94 = (tDrvFunc)STM_0A;
+			return 1;
+		}
+#else
 		if(D_34F2) {
 			seg = FP_SEG(D_34F2);
 			D_2BDC = ENTRY(seg, D_34F2[0x02 / 2]);
@@ -113,6 +167,7 @@ extern tDrvFunc D_2BDC;/*+02*/
 			*(tDrvFunc far *)(D_34F2 + 0x0C / 2) = (tDrvFunc)EMS_map;
 			return 1;
 		}
+#endif
 	}
 	return 0;
 }

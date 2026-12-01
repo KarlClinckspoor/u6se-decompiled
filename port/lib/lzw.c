@@ -47,10 +47,22 @@ uint16_t lzwInDos[2], lzwOutDos[2];
 #define out_seg lzwOutDos[1]
 static int out_host;                     /* lzwOut outside the arena: plain host bytes */
 static uint8_t *out_p;
+/* buffers outside the arena: LZC.C's near malloc (DGROUP's heap in DOS, the host's in the port),
+ * which SAVAGE.EXE's loads use when they give no work area. The input's offsets then count from
+ * in_host (in_seg unused); the dictionary is lzwDictHost (LZC.C's host branch sets it, else 0) */
+static uint8_t *in_host;
+uint8_t *lzwDictHost;
 
 static uint8_t *dict(uint16_t code)
 {
+	if (lzwDictHost)
+		return lzwDictHost + (uint16_t)(code * 3);
 	return (uint8_t *)dos_mk_fp(lzwDictSeg, (uint16_t)(code * 3));
+}
+
+static uint8_t *inp(uint16_t off)
+{
+	return in_host ? in_host + off : (uint8_t *)dos_mk_fp(in_seg, off);
 }
 
 /* lzwReadCode: the next code, or -1 when lzwNoRefill stops the decoding */
@@ -77,16 +89,16 @@ static int read_code(void)
 		}
 		left = (uint16_t)(start - (uint16_t)(old - bp));      /* the bytes after old */
 		{
-			uint8_t *d = (uint8_t *)dos_mk_fp(in_seg, start);
-			uint8_t *f = (uint8_t *)dos_mk_fp(in_seg, old);
+			uint8_t *d = inp(start);
+			uint8_t *f = inp(old);
 			uint16_t i;
 			for (i = 0; i < left; i++)
 				d[i] = f[i];
 		}
 		bp = (uint16_t)(bp - left);
-		dosfs_read(lzwFile, dos_mk_fp(in_seg, (uint16_t)(start + left)), bp, &got);
+		dosfs_read(lzwFile, inp((uint16_t)(start + left)), bp, &got);
 	}
-	s = (uint8_t *)dos_mk_fp(in_seg, in_off);
+	s = inp(in_off);
 	v = (uint32_t)s[0] | (uint32_t)s[1] << 8 | (uint32_t)s[2] << 16;
 	for (k = 0; k < (int)cx; k++)
 		v >>= 1;
@@ -107,11 +119,14 @@ void LZW_decompress(void)
 	int code;
 
 	if (dos_linear(lzwIn) < 0) {
-		plat_log("LZW: an input buffer outside the DOS arena");
-		return;
+		in_host = (uint8_t *)lzwIn;
+		in_seg = 0;
+		in_off = 0;
+	} else {
+		in_host = 0;
+		in_seg = dos_fp_seg(lzwIn);
+		in_off = dos_fp_off(lzwIn);
 	}
-	in_seg = dos_fp_seg(lzwIn);
-	in_off = dos_fp_off(lzwIn);
 	lzwInStart = in_off;
 	out_host = dos_linear(lzwOut) < 0;
 	if (out_host) {

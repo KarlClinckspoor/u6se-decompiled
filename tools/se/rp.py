@@ -380,6 +380,8 @@ def port_replay(rec, out, timeout=1800, stage=None):
     """replays REC (a RECORD.OUT of the replay DOS build) in the port (--dos-replay), from the
     character [_chargen] makes: a fresh home folder with its saved game, the game folder as
     --data; STATE.OUT and the home's SAVEGAME go to OUT, the port's output to OUT/port.log"""
+    if not os.path.isfile(rec):
+        sys.exit('rp: no recording %s' % rec)
     exe = port_build()
     stage = stage or chargen()
     out = os.path.abspath(out)

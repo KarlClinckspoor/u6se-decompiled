@@ -9,9 +9,13 @@
 #include <stdlib.h>
 #include <string.h>
 
-/*va_arg on a register ap (Turbo C++'s takes the address of ap)*/
+/*va_arg on a register ap (Turbo C++'s takes the address of ap); the host keeps its own*/
+#ifdef __TURBOC__
 #undef va_arg
 #define va_arg(ap, type) (*(type *)(((char *)(ap) += sizeof(type)) - sizeof(type)))
+#else
+#define register	/*the host's va_start takes ap's address*/
+#endif
 
 struct tSurface;
 /*a text window (see OSI.INC)*/

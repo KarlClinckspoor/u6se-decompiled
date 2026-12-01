@@ -1,0 +1,61 @@
+# SAVAGE.EXE in the port
+
+The port starts as DOS does, with `SAVAGE.EXE`: the title, the introduction, the main menu, the
+story so far, character creation (Intanya's questions) and the ending. It runs `GAME.EXE` in the
+same process. `--game` starts with `GAME.EXE` directly, and a recording or a replay
+(`--record`, `--dos-replay`) is always `GAME.EXE`'s alone. Ultima VI's port, which links `U.EXE`
+and `END.EXE` beside its `GAME.EXE`, is the model (u6-decompiled's `docs/LESSONS_PORT.md`, 4).
+
+## The pieces
+
+- **Its C**, `SRC_S/` as the DOS build compiles it, with host branches (`#ifndef __TURBOC__`)
+  where Turbo C and the host differ:
+  - inline assembly: `LIB/screen.c`, `OSILIB/VMODE.C`;
+  - near pointers declared as words: `main.c`'s and `title.c`'s `struct tSurface`, and
+    `sprites.c`'s `DrawSprites`;
+  - `TXTPRINT.C`'s `va_arg`;
+  - `LIB/tmdrv.c`: the drivers' entries are the C drivers' functions;
+  - `LIB/LZC.C`: near `malloc`'s buffers are the host's (the LZW decoder takes them by pointer).
+- **Its names**: every public name it defines that `GAME.EXE`'s port does not share becomes
+  `S_<name>` (`port/savage/srename.h`), and its BSS is one block in DOS's order
+  (`port/savage/sbss.c`). Both come from `port/tools/gen_savage.py`. The build force-includes
+  `port/savage/sport.h` on its sources. Not renamed: the library both programs link
+  (`SRC/modules.txt`'s `../SRC_S/` lines: `music.c`, `LIB/HEAP.C`, ...), which is `GAME.EXE`'s
+  port's, and every name that library uses.
+- **Its drivers in C**:
+  - `port/savage/tm.c`: TM.DRV entry 0, the VGA one (`port/tests/tm_diff.py`);
+  - `port/savage/supertm.c`: SUPERTM.DRV entry 0, rotated and scaled shapes
+    (`port/tests/supertm_diff.py`).
+
+  Each is tested against the original driver run in Unicorn, call by call. Both draw into the DOS
+  arena's A000:0000, which the platform shows.
+- **Its assembly in C**: `port/savage/osilib/` (`docs/port/SAVAGE_OSILIB.md`,
+  `port/tests/sosi_diff.py`).
+- **The Turbo C library calls** `GAME.EXE` does not make: `port/savage/srun.c`. These are
+  `kbhit`, `getch`, `setdisk`, `getdisk`, `harderr`, `ctrlbrk`, `sound`, `itoa`, ... and
+  `execv`, plus the frame wait (70.086 Hz).
+
+## One process, two programs
+
+`port/sys/portmain.c`: an exec (`SAVAGE.EXE`'s `execv` of `GAME.EXE`; `GAME.EXE`'s `execl` of
+`SAVAGE.EXE` without a character, and for the ending) jumps back to `main`. `main` runs the
+program asked for with its command line. Each program starts as DOS loads it:
+
+- a fresh DOS arena;
+- farcoreleft() as DOS gives it: `GAME.EXE`'s 5A430h as measured, `SAVAGE.EXE`'s 87080h (it
+  loads 2CC50h bytes less);
+- its BSS zeroed;
+- the shared library's data as it was before the first program (`music_program_data`,
+  `lzc_program_data`, `heap_program_data`, and the resets of `ems.c`, `pit.c`, `dosfile.c`).
+
+What stands for the machine stays as the program before left it: the EMM's pages, the interrupt
+vectors and the AdLib chip.
+
+## Checked
+
+With `--date 1990-01-01` (KEYFEED.COM's clock) and `rp.py chargen`'s keys, the port's character
+creation writes the OBJLIST of the DOS run, byte for byte (`objlist_sha1` in
+`tests/replay/sessions.toml`). The DOS gates are unchanged: `SAVAGE.EXE` and `GAME.EXE` are both
+identical to the originals.
+
+Not yet: `SAVAGE.EXE`'s replay build and sessions. Its keys are read live, not recorded.
