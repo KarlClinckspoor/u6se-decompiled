@@ -859,12 +859,14 @@ QuanType(int16);
 }
 
 /*create an object from a status and a struct coord (map location or
-  container depending on the status); does not return the new object*/
+  container depending on the status). It has no return, but the call is the last thing it does,
+  so AX holds the new object, and egg.c and objcmd.c use it (Ultima VI's CR-020): the host
+  returns it (AX_RETURN, seport.h)*/
 /*C_0A5D_0E57*/AddObj(register int16 status, struct coord location, int16 shapeType, int16 shapeNum, int16 amount) {
 	if((status & 0x18) == LOCXYZ)
-		AddMapObj(shapeType | (shapeNum << 10), status, amount, GetCoordX(location), GetCoordY(location), GetCoordZ(location));
+		AX_RETURN AddMapObj(shapeType | (shapeNum << 10), status, amount, GetCoordX(location), GetCoordY(location), GetCoordZ(location));
 	else
-		AddInvObj(shapeType | (shapeNum << 10), status, amount, GetCoordAssoc(location));
+		AX_RETURN AddInvObj(shapeType | (shapeNum << 10), status, amount, GetCoordAssoc(location));
 }
 
 /*create an object on the map at (x, y, z) (in front of the objects
@@ -1037,11 +1039,23 @@ QuanType(int16);
 /*C_0A5D_143E*/static OBJ_FixMapObjPtr(int16 x, int16 y, int16 z, int16 objNum, int16 nextObj) {
 	register int16 relX, relY;
 	int16 posMask;
+#ifndef __TURBOC__
+	/*what DOS leaves in AX, which DeleteObj returns (SPELL_ReviveNPC hands it to a healer's
+	  script): for an object not on the map, the callers' last argument computation, z*/
+	int16 ax_ = z;
+#endif
 
 	if(GetCoordUse(objNum) == LOCXYZ) {
 		posMask = z?0xff:0x3ff;
 		relX = (x - AreaX) & posMask;
 		relY = (y - AreaY) & posMask;
+#ifndef __TURBOC__
+		/*outside the area relY; then the cache entry when it holds another object, else the
+		  entry's byte offset, relY * 80 + relX * 2 (0A5D:143E)*/
+		ax_ = relY;
+		if(relX < AREA_W && relY < AREA_H)
+			ax_ = MapObjPtr[relY][relX] == objNum ? relY * 80 + relX * 2 : MapObjPtr[relY][relX];
+#endif
 		if(relX < AREA_W && relY < AREA_H && MapObjPtr[relY][relX] == objNum) {
 			if(GetCoordUse(nextObj) == LOCXYZ && (GetX(nextObj) != x || GetY(nextObj) != y))
 				MapObjPtr[relY][relX] = -1;
@@ -1049,6 +1063,9 @@ QuanType(int16);
 				MapObjPtr[relY][relX] = nextObj;
 		}
 	}
+#ifndef __TURBOC__
+	return ax_;
+#endif
 }
 
 /*delete an object: the other parts of a creature are deleted too; the
@@ -1060,7 +1077,11 @@ QuanType(int16);
 	register int16 content;
 
 	if(objNum < 0)
+#ifdef __TURBOC__
 		return;
+#else
+		return objNum;/*DOS: the caller's AX; no caller reads it on this path*/
+#endif
 	LastSpilledObj = -1;
 	if(StatusDisplay == 0x92 && OBJ_IsInside(objNum, Party[StatusMember]))
 		StatusDirty = 1;
@@ -1093,7 +1114,8 @@ QuanType(int16);
 			FreeObjCount ++;
 		}
 	}
-	OBJ_FixMapObjPtr(GetX(objNum), GetY(objNum), GetZ(objNum), objNum, Link[prev]);
+	/*no return: AX holds OBJ_FixMapObjPtr's (the host returns it, AX_RETURN)*/
+	AX_RETURN OBJ_FixMapObjPtr(GetX(objNum), GetY(objNum), GetZ(objNum), objNum, Link[prev]);
 }
 
 /*make objNum (again) an object of an inventory: status, owner, shape and

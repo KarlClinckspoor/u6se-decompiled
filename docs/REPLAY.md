@@ -139,9 +139,22 @@ What these comparisons caught in the port itself:
 `tools/se/missing_returns.py` looks for more of these. clang's `-Wreturn-type`, run with the
 port's own compile commands, lists the functions that can end without a value (gcc gives no such
 warning for implicit `int`). The script then finds the calls that use the value. Findings read
-and found harmless go in its REVIEWED table. It still lists four functions, not yet fixed:
-`AddObj` (Ultima VI's CR-020), `DeleteObj` (whose value `SPELL_ReviveNPC` passes to a healer's
-resurrect script), `PushBoulder` and `OrchidLoseHP`.
+and found harmless go in its REVIEWED table. It found four more, now fixed. Each returns, on the
+host only, what the disassembly shows DOS leaves in AX (`AX_RETURN` and `AX_KEEP`,
+`SRC/seport.h`):
+- **AddObj** (Ultima VI's CR-020), `SRC/object.c`: its last call's result, the new object, which
+  `egg.c` and `objcmd.c` use.
+- **DeleteObj**: OBJ_FixMapObjPtr's AX, which now returns it too. That is `z` for an object not
+  on the map. Otherwise it is `relY` outside the area, the cache entry when it holds another
+  object, or else the entry's byte offset. `SPELL_ReviveNPC` passes it to a healer's resurrect
+  script (`OP_RESURRECT`) for a body of quality 10h or more.
+- **PushBoulder**, `SRC/combat.c`: the result of its last IsCliffEdgeS, IsCliffEdgeE or
+  BoulderMoveTo call. BoulderMoveTo reads it when a boulder lands on another.
+- **OrchidLoseHP**: LoseHP returns its value, and `__DoHit` gives it to the attacker as
+  experience. For a hit segment that lives on it is the segment's hit points left. For a type
+  that is neither 124h nor 11Ah it is `y`. When a segment dies and the head lives, it is the
+  last distance over 5 from the party. Within 5 tiles DOS returns whatever the graphics driver
+  left in AX (DisplayTick, DrawMapWindow), which cannot be known; the port gives 0 there.
 
 ### Videos
 

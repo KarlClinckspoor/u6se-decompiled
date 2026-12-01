@@ -55,6 +55,20 @@ typedef int64_t NEARLONG;
 #define PTR2INT16(p) (intptr_t)(p)
 #endif
 
+/*A function the original lets fall off its end while a caller uses the value (tools/se/
+  missing_returns.py): Turbo C returns whatever AX holds there, and the host returns garbage.
+  AX_RETURN in front of the call whose result AX keeps is `return` on the host and nothing under
+  Turbo C (the same bytes, in both DOS builds). AX_KEEP(v, e) is e, and on the host also stores it
+  in v, for a function whose AX comes from one of several calls; the host then ends with
+  `return v` under #ifndef __TURBOC__. Each use says what AX holds in DOS (docs/REPLAY.md)*/
+#ifdef __TURBOC__
+#define AX_RETURN
+#define AX_KEEP(v, e) (e)
+#else
+#define AX_RETURN return
+#define AX_KEEP(v, e) ((v) = (e))
+#endif
+
 /*SE_FIX(f): whether the port's fix f of the original's faults is on (port/sys/fixes.h,
   docs/port/FIXES.md). Used only in lines under #ifndef __TURBOC__, so that neither DOS build sees
   a fix (GAME.EXE's bytes, the gate, and the replay build's size, which every recording depends

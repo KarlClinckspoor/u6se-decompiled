@@ -1053,10 +1053,16 @@ COMBAT_beginAttacked(void);
 }
 
 /*push the boulder obj away from (px,py), the pusher's position (a blast:
-  objcmd.c's AfterExplosion); it rolls on over cliffs; 0 if it is stuck*/
+  objcmd.c's AfterExplosion); it rolls on over cliffs; 0 if it is stuck. Past the loop it has no
+  return: AX holds the result of the last IsCliffEdgeS, IsCliffEdgeE or BoulderMoveTo call (the
+  conditions between them compare memory; 1810:14EA), which BoulderMoveTo reads when a boulder
+  lands on this one. The host keeps it in ax_ (AX_KEEP, seport.h) and returns it*/
 /*C_1810_14EA*/PushBoulder(int16 px, int16 py, int16 obj) {
 	int16 dy, dx, done, dirs, pushN, pushW, inPit, i, j, moved, otherObj;
 	int16 x, y;
+#ifndef __TURBOC__
+	int16 ax_ = 0;
+#endif
 
 	done = 0;
 	dirs = 0;
@@ -1090,13 +1096,13 @@ COMBAT_beginAttacked(void);
 		pushW = 1;
 		BoulderMoveTo(obj, x --, y, 0, 0, otherObj);
 		BoulderMoveTo(obj, x --, y, 1, 0, otherObj);
-		BoulderMoveTo(obj, x, y, 1, 0, otherObj);
+		AX_KEEP(ax_, BoulderMoveTo(obj, x, y, 1, 0, otherObj));
 	} else if((dirs & 0x80) && IsCliffEdgeS(TILE_AT(x, y))) {
 		pushN = 1;
 		BoulderMoveTo(obj, x, y --, 0, 0, otherObj);
 		BoulderMoveTo(obj, x, y --, 1, 0, otherObj);
-		BoulderMoveTo(obj, x, y, 1, 0, otherObj);
-	} else if(!BoulderMoveTo(obj, x, y, 0, 1, otherObj)) {
+		AX_KEEP(ax_, BoulderMoveTo(obj, x, y, 1, 0, otherObj));
+	} else if(!AX_KEEP(ax_, BoulderMoveTo(obj, x, y, 0, 1, otherObj))) {
 		return 0;
 	}
 	while(!done && GetQual(obj) != 1) {
@@ -1110,13 +1116,13 @@ COMBAT_beginAttacked(void);
 				x ++;
 				done = 0;
 			}
-			if(!IsCliffEdgeS(TILE_AT(x, y + 1))) {
+			if(!AX_KEEP(ax_, IsCliffEdgeS(TILE_AT(x, y + 1)))) {
 				y ++;
 				done = 0;
 			}
 			if(!done)
-				BoulderMoveTo(obj, x, y, 1, 0, otherObj);
-		} else if(!BoulderMoveTo(obj, x, y, 1, 1, otherObj)) {
+				AX_KEEP(ax_, BoulderMoveTo(obj, x, y, 1, 0, otherObj));
+		} else if(!AX_KEEP(ax_, BoulderMoveTo(obj, x, y, 1, 1, otherObj))) {
 			if(inPit || pushN || pushW) {
 				moved = 0;
 				for(i = 0; i < 3; i ++) {
@@ -1129,11 +1135,11 @@ COMBAT_beginAttacked(void);
 							continue;
 						if(inPit && i == 0 && j == 0)
 							continue;
-						if(j == 2 && IsCliffEdgeS(TILE_AT(x + i - 1, y + j - 1)))
+						if(j == 2 && AX_KEEP(ax_, IsCliffEdgeS(TILE_AT(x + i - 1, y + j - 1))))
 							continue;
-						if(i == 2 && IsCliffEdgeE(TILE_AT(x + i - 1, y + j - 1)))
+						if(i == 2 && AX_KEEP(ax_, IsCliffEdgeE(TILE_AT(x + i - 1, y + j - 1))))
 							continue;
-						if(BoulderMoveTo(obj, x + i - 1, y + j - 1, 1, 1, otherObj)) {
+						if(AX_KEEP(ax_, BoulderMoveTo(obj, x + i - 1, y + j - 1, 1, 1, otherObj))) {
 							moved = 1;
 							break;
 						}
@@ -1141,19 +1147,22 @@ COMBAT_beginAttacked(void);
 				}
 				if(!moved) {
 					if(inPit) {
-						BoulderMoveTo(obj, ++x, ++y, 1, 0, otherObj);
+						AX_KEEP(ax_, BoulderMoveTo(obj, ++x, ++y, 1, 0, otherObj));
 						done = 0;
 					} else if(pushN) {
-						BoulderMoveTo(obj, x, --y, 1, 0, otherObj);
+						AX_KEEP(ax_, BoulderMoveTo(obj, x, --y, 1, 0, otherObj));
 						done = 0;
 					} else if(pushW) {
-						BoulderMoveTo(obj, --x, y, 1, 0, otherObj);
+						AX_KEEP(ax_, BoulderMoveTo(obj, --x, y, 1, 0, otherObj));
 						done = 0;
 					}
 				}
 			}
 		}
 	}
+#ifndef __TURBOC__
+	return ax_;
+#endif
 }
 
 /*a grenade (object 0x89/0x8A) explodes at (x,y): hurts every actor around
@@ -1479,10 +1488,16 @@ COMBAT_beginAttacked(void);
 /*C_1810_22F0*/OrchidLoseHP(int16 objNum, int16 damage) {
 	int16 objType, i, x, y, obj, dir;
 	int16 head;
+#ifndef __TURBOC__
+	int16 ax_;
+#endif
 
 	objType = GetType(objNum);
 	x = GetX(objNum);
 	y = GetY(objNum);
+#ifndef __TURBOC__
+	ax_ = y;/*AX for a type neither 124h nor 11Ah: GetY's, the last thing computed (1810:22F0)*/
+#endif
 	if(objType == 0x124) {
 		COMBAT_showHit(objNum);
 		if(IsNPC(objNum)) {
@@ -1519,6 +1534,12 @@ COMBAT_beginAttacked(void);
 					DisplayTick();
 				}
 			} while(obj >= 0 && !IsNPC(obj));
+#ifndef __TURBOC__
+			/*AX if the head lives on (the end below): the last CLOSE_ENOUGH's, the distance
+			  that was over 5; within 5 what DisplayTick left, which ends in the graphics
+			  driver's calls (DrawMapWindow) and is not known: 0*/
+			ax_ = DELTA(x, MapX) > 5 ? DELTA(x, MapX) : DELTA(y, MapY) > 5 ? DELTA(y, MapY) : 0;
+#endif
 			if(GetQual(head) == 0 || GetQual(head) == 0xff) {
 				AddMapObj(0x4e, 0x20, 0, GetX(head), GetY(head), MapZ);
 				COMBAT_Kill(head);
@@ -1528,8 +1549,14 @@ COMBAT_beginAttacked(void);
 			}
 		} else {
 			HitPoints[objNum] -= damage;
+#ifndef __TURBOC__
+			ax_ = HitPoints[objNum];/*AX: the byte just stored, AH 0*/
+#endif
 		}
 	}
+#ifndef __TURBOC__
+	return ax_;
+#endif
 }
 
 /*an actor dies: experience for a hostile monster, removed from the

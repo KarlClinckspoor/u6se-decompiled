@@ -142,5 +142,10 @@ Ultima VI's other faults were checked against Savage Empire's code:
   (96 objects just across it): the area's origin had moved at every load. Ultima VI's fix was
   tried and never fired, so it was left out.
 
+**A candidate, not yet a fix:** hitting a segment of a segmented creature (type 11Ah) without
+killing it gives the attacker experience equal to the hit points it has left. LoseHP returns
+OrchidLoseHP's value, which falls off its end with those hit points in AX, and `__DoHit` passes
+it to `AddXP` (docs/REPLAY.md, "What these comparisons caught").
+
 With CR-013, CR-007 and CR-019, every one of Ultima VI's faults that was still to look at has
 been checked against Savage Empire's code.
