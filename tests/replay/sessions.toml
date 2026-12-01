@@ -115,6 +115,30 @@ feed = 40
 setup = "debug magic"
 keys = "space space space space t:weatherproof enter space space space space t:bye enter space altnum+214 t:197 enter t:142 enter t:0 enter b space space f2 u tab down right right right enter tab left enter enter enter enter f2 u tab down left left enter tab up right enter enter enter enter f2 u tab right right enter tab left left left enter enter enter enter f2 u tab right right right enter tab left left enter enter enter enter f2 u tab down left enter tab up enter enter enter enter f2 u tab down enter tab up right right enter enter enter enter space space space altnum+213 space"
 
+# A fuse for a grenade no longer there (fix SE-003, explosive-fuse): the party takes the folded
+# skin and the grenade under it at 18A,032 (from 18A,031: Get, south, twice), lights it in the
+# Avatar's inventory (F1; Use, Tab, its first slot: "Grenade lit!", KegFuse 3, KegObject its
+# slot), readies it (Tab, Enter) and throws it at a tile two west (Attack, left left, Enter:
+# "Attack with lit grenade-nothing!", the grenade gone; throwing clears no fuse, dropping does).
+# An hour passes: the fuse runs out and Detonate blows up what the slot then holds, off-screen at
+# its old place. With explosive-fuse on, nothing: the port goes its own way there
+[explosive-fuse]
+feed = 40
+setup = "debug"
+keys = "space space space space t:weatherproof enter space space space space t:bye enter space altnum+214 t:18a enter t:031 enter t:0 enter g down g down f1 u tab enter tab enter a left left enter enter enter enter altnum+215 enter enter enter altnum+213 enter"
+
+# Dismissing a member on a later member's turn (fix SE-006, dismiss-active): the party goes beside
+# Rafkin (go to NPC 7: south-east of him), talks to him (Talk, Home: north-west; five pages) and
+# he joins (third member); in his panel (F3, Tab, down x4, right: the combat mode button, Enter)
+# his combat mode goes from CLOSE to CMND, so his turn waits for keys. Combat (B), the Avatar
+# passes, and on Rafkin's turn (Active 2) he talks to Triolo (Talk, 2) and says "leave": Triolo
+# leaves (slot 1), and Active stays 2, past the party: the next prompts are "Triolo>" and the
+# game moves the companion who left. With dismiss-active on, Active 1: Rafkin keeps the turn
+[dismiss-active]
+feed = 40
+setup = "debug"
+keys = "space space space space t:weatherproof enter space space space space t:bye enter space altnum+224 t:07 enter t home enter space space space space space t:join enter space space t:bye enter space f3 tab down down down down right enter space b space t 2 space space t:leave enter space space t:bye enter space space space space space left left b altnum+213 space"
+
 # The end (fix SE-001, tristia-ending): the party goes south of the dark moonstone (type 93h, at
 # 043,043,1; setup moonstone: one hit point) and attacks it (A, up, Enter): its explosions, the
 # last cut scene ("The Myrmidex are driven mad!", its pages), and Cutscene5 runs SAVAGE.EXE with

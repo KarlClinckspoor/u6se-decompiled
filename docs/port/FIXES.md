@@ -21,7 +21,7 @@ Ultima VI's port (u6-decompiled's docs/port/FIXES.md).
 | `ems-release` | SE-002 | GAME.EXE started without a character ("You must first create a character") runs SAVAGE.EXE without freeing its memory (`SRC/main.c`; the ending's exec, Cutscene5, does `MEM_shutdown(8)`). Its EMS handle keeps every page, so SAVAGE.EXE's character creation and the GAME.EXE after it say "No EMS found; no music possible" and play without music. DOS and DOSBox-X do the same. | The memory is freed before SAVAGE.EXE runs, as at the ending. The character creation and the game after it have their music. |
 
 | `explosive-fuse` | SE-003 (U6 CR-004) | A lit grenade (type 8Ah) or an activated device (F1h) starts a 3-minute fuse on its object number (`KegObject`). If the explosive is gone before the fuse runs out (blown up early, moved apart, left on another level), the fuse blows up whatever object then holds that number (`SRC/gameloop.c`). | The fuse only blows up a lit grenade or a device. |
-| `inventory-scroll` | SE-004 (U6 CR-002) | The inventory's scroll can go past the items shown (an item readied or unreadied while a bag is open changes the count). The skip loop then reads object -1's status, a byte before the table, and loops for ever if that byte reads "readied" (`SRC/status.c`). Savage Empire's loop counts every slot that is not readied, where Ultima VI's counted only carried ones, so whether it hangs depends on that byte: not yet seen in a session. | The loop stops at the end of the list. |
+| `inventory-scroll` | SE-004 (U6 CR-002) | The inventory's scroll can go past the items shown (an item readied or unreadied while a bag is open changes the count). The skip loop then reads object -1's status, a byte before the table, and loops for ever if that byte reads "readied" (`SRC/status.c`). Savage Empire's loop counts every slot that is not readied, where Ultima VI's counted only carried ones, so whether it hangs depends on that byte. In Savage Empire the inventory never scrolls, so this cannot happen (see below). | The loop stops at the end of the list. |
 | `weight-255` | SE-005 (U6 CR-014) | "Can not be taken" and "can not go in a container" test the total weight against 255 (tenths of stones): a stack or a full container that comes to exactly 255 counts as immovable (`SRC/objcmd.c`: Get, and pushing onto a container). | Only a type whose own weight is 255 is immovable. |
 | `dismiss-active` | SE-006 (U6 CR-017) | Dismissing a companion during combat leaves the index of the member whose turn it is (`Active`) where it was: it then points at the next member, or past the party (`SRC/talkdr.c`, LeaveParty). | The member whose turn it is keeps it. |
 
@@ -78,7 +78,23 @@ Ultima VI's other faults were checked against Savage Empire's code:
 
   Every run's dumps are identical to DOS's: the ending is decided at the exec, where the session
   ends.
+- **explosive-fuse (SE-003):** the `explosive-fuse` session. The Avatar lights the grenade from
+  18A,032 in his inventory, readies it, and throws it at an empty tile ("Attack with lit
+  grenade-nothing!"): the grenade is gone, but throwing, unlike dropping, leaves the fuse
+  running. An hour passes and the fuse blows up whatever its slot then holds, off-screen, at
+  the slot's old place. The port with the fix off is identical to DOS; with
+  `--fixes explosive-fuse` nothing blows up, and the run goes its own way right after the hour.
+- **dismiss-active (SE-006):** the `dismiss-active` session. Rafkin joins (the third member)
+  and his combat mode is set to CMND in his panel, so his turn waits for keys. In combat, on
+  Rafkin's turn, he talks to Triolo, the second member, and dismisses him. In DOS the next
+  prompts read "Triolo>": the turn index points past the party, and the game moves the
+  companion who left. With `--fixes dismiss-active` the turn passes normally ("Avatar>"), and
+  the run goes its own way right after the dismissal.
+- **inventory-scroll (SE-004): not reachable.** Savage Empire's inventory never scrolls: its
+  scroll functions are empty (`STAT_InvenScrollDown`/`Up`, `SRC/status.c`), `+` and `-` change
+  the party member instead, and `InvenScroll` is only ever set to 0 or lowered from 4 or more.
+  So it stays 0 and the skip loop the fix guards never runs. The fix is kept: it costs nothing
+  and matches Ultima VI's.
 
-Still to do: Ultima VI's code review run on the shared code. Its faults that apply here (the
-keg's fuse, the inventory scroll, the weight of 255, dismissing a member in combat, a bow without
-arrows, a full object table) come next, each with its own session.
+Still to look at from Ultima VI's review: a bow without arrows (CR-013), a full object table
+(CR-007) and the region cache (CR-019).
