@@ -15,8 +15,10 @@
 #ifndef RPGAME_H
 #define RPGAME_H
 
+/* the port (not Turbo C): the same streams and dump from the port's own C, port/include/rpport.h;
+   the rest of this file is the replay DOS build's */
 #ifndef __TURBOC__
-#error "rpgame.h: the port's bindings (rpport.h) do not exist yet"
+#include "rpport.h"
 #else
 
 #include "seport.h"

@@ -18,4 +18,14 @@
 
 #include "portable.h"
 
+/*a string literal the game writes into (DOS has no read-only data; a host keeps literals
+  read-only): the port gives it a writable copy of its own. Exhume's WRITABLE_STR is a block-scope
+  compound literal, which dies with its block; this one is static, so the pointer may outlive the
+  block (talk.c keeps it in VarStr[]), hence the project's definition replaces Exhume's on the host
+  (the same `s` under Turbo C). Ultima VI's u6port.h's, without the replay dumps' note yet*/
+#ifndef __TURBOC__
+#undef WRITABLE_STR
+#define WRITABLE_STR(s) ({ static char writable_[] = s; writable_; })
+#endif
+
 #endif

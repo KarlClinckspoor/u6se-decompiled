@@ -68,26 +68,9 @@ struct tBgArea {
 	int16 bg;/*entry of bkgrnd.lzc*/
 };
 
-/*the graphic driver: D_ED10's offset selects the entry*/
-#define GR_INIT(a)                         (D_ED10.iii.ofs = 0x00, (struct tGr far *)(*D_ED10.f)(a))
-#define GR_SHUTDOWN()                      (D_ED10.iii.ofs = 0x03, (*D_ED10.f)())
-#define GR_SET_COLOR(c)                    (D_ED10.iii.ofs = 0x06, (*D_ED10.f)(c))
-#define GR_PUT_PIXEL(x,y)                  (D_ED10.iii.ofs = 0x09, (*D_ED10.f)(x,y))
-#define GR_FILL_RECT(x0,y0,x1,y1)          (D_ED10.iii.ofs = 0x12, (*D_ED10.f)(x0,y0,x1,y1))
-#define GR_PUT_TILE_SCREEN(tile,x,y)       (D_ED10.iii.ofs = 0x2d, (*D_ED10.f)(tile,x,y))
-/*draw a bitmap on a surface (surface, x, y, bitmap, 0)*/
-#define GR_DRAW_BITMAP(s,x,y,p,c)          (D_ED10.iii.ofs = 0x30, (*D_ED10.f)(s,x,y,p,c))
-/*(slot, tile, rotation, pivotX, pivotY) build a rotated sprite*/
-#define GR_DEFINE_SPRITE(i,a,b,c,d)        (D_ED10.iii.ofs = 0x33, (*D_ED10.f)(i,a,b,c,d))
-/*draw sprite slot at x,y in the back buffer (also puts a saved background back)*/
-#define GR_DRAW_SPRITE(i,x,y)              (D_ED10.iii.ofs = 0x36, (*D_ED10.f)(i,x,y))
-/*save the back buffer under x,y into a sprite slot*/
-#define GR_SAVE_SPRITE_BG(i,x,y)           (D_ED10.iii.ofs = 0x39, (*D_ED10.f)(i,x,y))
-#define GR_PUT_TILE(tile,x,y)              (D_ED10.iii.ofs = 0x42, (*D_ED10.f)(tile,x,y))
-/*copy back buffer rect x0,y0,x1,y1 to screen at x,y*/
-#define GR_COPY_TO_SCREEN(x0,y0,x1,y1,x,y) (D_ED10.iii.ofs = 0x45, (*D_ED10.f)(x0,y0,x1,y1,x,y))
-/*same with a fade-in effect*/
-#define GR_FADE_TO_SCREEN(x0,y0,x1,y1,x,y) (D_ED10.iii.ofs = 0x48, (*D_ED10.f)(x0,y0,x1,y1,x,y))
+/*the graphic driver: D_ED10's offset selects the entry (gr.h: GR_COPY_TO_SCREEN copies the back
+  buffer's rectangle x0,y0,x1,y1 to the screen at x,y, GR_FADE_TO_SCREEN with a fade-in)*/
+#include "gr.h"
 
 /*OSI*/
 extern int16 OSI_open(char *);/*OSI_open*/

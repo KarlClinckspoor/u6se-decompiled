@@ -16,16 +16,18 @@
    measures (RECORD_VAR in main.c). OSILIB/DELAYRP.ASM keeps OSI_delay's tick count out of
    DGROUP; it records nothing.
 
-   Not yet recorded: what MEM_init(8) finds (the DOS block the conventional heap takes, HEAP.C,
-   and the expanded memory, EMSINIT.ASM). Two DOS runs in one DOSBox-X configuration find the
-   same; the port will have to give the same, and these hooks are where it will say so. */
+   And the conventional heap's size, LIB/HEAP.C's farcoreleft() (RV_FARCORE). Not recorded: what
+   the expanded memory manager reports (EMSINIT.ASM: version, frame, 932 pages), which the port's
+   emulated EMM gives as the replay build's DOSBox-X does (port/lib/ems.c). */
 #define HOOK_KEY_ARG                    /* the key read takes an argument: KEY(a) */
 #define ORIG_KEY(a)     KBD_GetKey(a)
 #define HOOK_RECORDED                   /* RECORDED(id, x), replay.c's rp_value */
 
 /* The ids of the recorded values (a byte each in the recording, checked on replay). */
 #define RV_SEED         1   /* main: gettime()'s second word (seconds and hundredths), the seed */
-/*                      2      Ultima VI's farcoreleft(); Savage Empire's heap: not yet (above) */
+#define RV_FARCORE      2   /* LIB/HEAP.C's HEAP_init: farcoreleft(), the DOS memory the heap takes
+                               whole (it moves with the replay build's own size; DOS gives it ending
+                               at 9FFE4h, so the port places it from this: port/game/rpport.c) */
 #define RV_DOSVER_MAJOR 3   /* DISK_init: int 21h AH=30h, AL */
 #define RV_DOSVER_MINOR 4   /*            and AH */
 #define RV_DRV_ERROR    5   /* DISK_init: IOCTL 4408h of a drive, the carry */

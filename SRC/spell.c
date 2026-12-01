@@ -19,8 +19,7 @@
 #undef abs
 
 /*the graphic driver: D_ED10's offset selects the entry*/
-#define GR_SET_COLOR(c)           (D_ED10.iii.ofs = 0x06, (*D_ED10.f)(c))
-#define GR_FILL_RECT(x0,y0,x1,y1) (D_ED10.iii.ofs = 0x12, (*D_ED10.f)(x0,y0,x1,y1))
+#include "gr.h"
 
 extern char far NothingMsg[];/*NothingMsg*/
 extern char far OutOfRangeMsg[];/*OutOfRangeMsg*/

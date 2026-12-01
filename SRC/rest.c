@@ -131,7 +131,7 @@ extern int16 cdecl soundCard;
 #define GrDriver D_ED10
 
 
-#define GR_PUT_TILE_SCREEN(tile,x,y) (GrDriver.iii.ofs = 0x2d, (*GrDriver.f)(tile,x,y))
+#include "gr.h"/*the graphic driver's entries*/
 
 #define GetType(i) (ObjShapeType[i] & 0x3ff)
 #define GetCoordUse(i) (ObjStatus[i] & 0x18)

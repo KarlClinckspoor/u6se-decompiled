@@ -251,14 +251,7 @@ extern union tHandler D_ED10;/*GrDriver*/
 #define GrDriver D_ED10
 
 
-#define GR_SET_COLOR(c)              (GrDriver.iii.ofs = 0x06, (*GrDriver.f)(c))
-#define GR_PUT_PIXEL(x,y)            (GrDriver.iii.ofs = 0x09, (*GrDriver.f)(x,y))
-#define GR_FILL_RECT(x0,y0,x1,y1)    (GrDriver.iii.ofs = 0x12, (*GrDriver.f)(x0,y0,x1,y1))
-#define GR_SCROLL_RECT_Y(x0,y0,x1,y1,dy) (GrDriver.iii.ofs = 0x15, (*GrDriver.f)(x0,y0,x1,y1,dy))
-#define GR_PUT_CHAR(ch,x,y)          (GrDriver.iii.ofs = 0x1e, (*GrDriver.f)(ch,x,y))
-#define GR_PUT_TILE_SCREEN(tile,x,y) (GrDriver.iii.ofs = 0x2d, (*GrDriver.f)(tile,x,y))
-#define GR_PUT_TILE(tile,x,y)        (GrDriver.iii.ofs = 0x42, (*GrDriver.f)(tile,x,y))
-#define GR_COPY_TO_SCREEN(x0,y0,x1,y1,a,b) (GrDriver.iii.ofs = 0x45, (*GrDriver.f)(x0,y0,x1,y1,a,b))
+#include "gr.h"/*the graphic driver's entries*/
 
 #define GetType(i) (ObjShapeType[i] & 0x3ff)
 #define GetFrame(i) (ObjShapeType[i] >> 10)

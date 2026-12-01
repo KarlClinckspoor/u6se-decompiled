@@ -257,11 +257,7 @@ extern union tHandler D_ED10;/*GrDriver*/
 #define SelectionY D_B66C
 #define GrDriver D_ED10
 
-#define GR_SHUTDOWN()                      (GrDriver.iii.ofs = 0x03, (*GrDriver.f)())
-#define GR_SET_COLOR(c)                    (GrDriver.iii.ofs = 0x06, (*GrDriver.f)(c))
-#define GR_FILL_RECT(x0,y0,x1,y1)          (GrDriver.iii.ofs = 0x12, (*GrDriver.f)(x0,y0,x1,y1))
-#define GR_PUT_TILE_SCREEN(tile,x,y)       (GrDriver.iii.ofs = 0x2d, (*GrDriver.f)(tile,x,y))
-#define GR_SET_ANIM_FRAME(a,b)             (GrDriver.iii.ofs = 0x4b, (*GrDriver.f)(a,b))
+#include "gr.h"/*the graphic driver's entries*/
 
 #define LOCXYZ 0
 #define CONTAINED 8

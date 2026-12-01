@@ -31,8 +31,7 @@ struct tClipInfo/*size:9*/ {
 };
 
 /*the graphic driver: D_ED10's offset selects the entry*/
-#define GR_PUT_TILE_SCREEN(tile,x,y) (D_ED10.iii.ofs = 0x2d, (*D_ED10.f)(tile,x,y))
-#define GR_SET_ANIM_FRAME(a,b)       (D_ED10.iii.ofs = 0x4b, (*D_ED10.f)(a,b))
+#include "gr.h"
 
 /*OSI file routines (asm)*/
 extern int16 OSI_open(char *);/*OSI_open*/

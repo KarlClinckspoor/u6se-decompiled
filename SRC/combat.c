@@ -237,10 +237,9 @@ extern int16 OSI_rand(int16, int16);/*OSI_rand(lo, hi)*/
 #define GrDriver D_ED10
 
 
-#define GR_PUT_TILE_SCREEN(tile,x,y) (GrDriver.iii.ofs = 0x2d, (*GrDriver.f)(tile,x,y))
+#include "gr.h"/*the graphic driver's entries*/
 
 #define TILE_AT(x, y) GetTileAtXYZ(x, y, MapZ)
-#define GR_PUT_TILE_SCREEN(tile,x,y) (GrDriver.iii.ofs = 0x2d, (*GrDriver.f)(tile,x,y))
 #define GetType(i) (ObjShapeType[i] & 0x3ff)
 #define GetFrame(i) (ObjShapeType[i] >> 10)
 #define TILE_FRAME(i) (BaseTile[GetType(i)] + GetFrame(i))

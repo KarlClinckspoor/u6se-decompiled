@@ -59,23 +59,22 @@ struct tGr {
 	void far *pDriverMem;/*_20*/
 };
 
-/*Turbo C's in-line port output (TC++ 1.00's dos.h makes outportb a call)*/
+/*Turbo C's in-line port output (TC++ 1.00's dos.h makes outportb a call); the host's is the
+  runtime's outportb (dos.h), to the port's emulated VGA DAC*/
+#ifdef __TURBOC__
 void cdecl __outportb__(int portid, unsigned char value);
 #undef outportb
 #define outportb(portid, value) __outportb__(portid, value)
+#endif
 
 /*a palette entry*/
 struct tRGB {
 	unsigned char content[3];
 };
 
-/*the graphic driver: D_ED10's offset selects the entry*/
-#define GR_SHUTDOWN()             (D_ED10.iii.ofs = 0x03, (*D_ED10.f)())
-#define GR_INIT_PALETTE()         (D_ED10.iii.ofs = 0x24, (*D_ED10.f)())
-#define GR_CYCLE_PALETTE(a)       (D_ED10.iii.ofs = 0x27, (*D_ED10.f)(a))
-#define GR_INIT_MEMORY(seg,size)  (D_ED10.iii.ofs = 0x2a, (*D_ED10.f)(seg,size))
-/*0x30: draw a bitmap on a surface (surface, 0, 0, bitmap, 0)*/
-#define GR_DRAW_BITMAP(s,a,b,p,c) (D_ED10.iii.ofs = 0x30, (*D_ED10.f)(s,a,b,p,c))
+/*the graphic driver: D_ED10's offset selects the entry (0x30: draw a bitmap on a surface:
+  surface, 0, 0, bitmap, 0)*/
+#include "gr.h"
 
 /*OSI file routines (asm)*/
 extern union tHandler OSI_ErrorHandler;/*OSI_ErrorHandler*/

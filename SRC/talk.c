@@ -46,7 +46,7 @@ extern char D_E6F2[10][100];/*TalkStrBuf: storage of the string variables $0-$9*
 	int16 i;
 
 	/*set strings $*/
-	D_B66E['N' - 0x37] = "Winona Ryder is a really hot babe";/*[n]ame of NPC (a buffer)*/
+	D_B66E['N' - 0x37] = WRITABLE_STR("Winona Ryder is a really hot babe");/*[n]ame of NPC (a buffer, written into: seport.h)*/
 	D_B66E['P' - 0x37] = D_5104;/*name of [p]layer*/
 	/*set variables #*/
 	D_B5FA['D' - 0x37] = Date_D;/*[d]ay*/

@@ -1,0 +1,353 @@
+/* replaces C0M.OBJ's start-up: the port's main (Ultima VI's port/sys/portmain.c is the model). It
+ * finds the game, sets up the files and replay.c's mode, opens the window and runs GAME.EXE's own
+ * main (renamed game_main by compat.h).
+ *
+ *   se [--data DIR] [--home DIR] [--record DIR] [--dos-replay FILE] [--hidden] [--scale N]
+ *      [--fullscreen] [--no-aspect] [--no-integer] [--no-audio] [--screenshot FILE] [--run-ms N]
+ *      [--keys SCRIPT] [--cpuspeed N] [--help]
+ *
+ * Not yet: SAVAGE.EXE (the title, the menu, character creation, the ending: a saved game with a
+ * character is needed), the black box, the settings screen's font. */
+#include "dosfs.h"
+#include "dosmem.h"
+#include "dosint.h"
+#include "osi.h"
+#include "fixes.h"
+#include "plat.h"
+#include "hostfs.h"
+#include "overlay.h"
+#include "settings.h"
+
+#include <stdio.h>
+#include <stdlib.h>
+#include <string.h>
+
+int game_main(int argc, char **argv);
+void se_rp_set_off(void);
+void se_rp_set_record(const char *dir);
+void se_rp_set_replay(const char *file, const char *out_dir);
+
+static uint8_t font[2048];
+static const char *screenshot_path;
+static int hidden;
+static uint32_t run_ms;	/* --run-ms: end the session after this long (tests) */
+static char game_home[1100];
+void port_exit(int code);
+
+/* the folder the game's writes go to and its reads look in first (rpport.c's files too) */
+const char *se_game_home(void)
+{
+	return game_home;
+}
+
+/* files that mark the game folder */
+static const char *const marks[] = {"MAPTILES.VGA", "SAVAGE.PAL", "BASETILE", "OBJTILES.VGA", "SYSTEM.LZC", 0};
+
+static int is_game_folder(const char *dir)
+{
+	int i;
+	if (!dir || !dir[0] || !hostfs_is_dir(dir))
+		return 0;
+	if (dosfs_init(dir, plat_home_dir()) != 0)
+		return 0;
+	for (i = 0; marks[i]; i++)
+		if (!dosfs_exists(marks[i]))
+			return 0;
+	return 1;
+}
+
+static const char *find_game(const char *given)
+{
+	static const char *const guesses[] = {
+		".", "SAVAGE", "gamedata/SAVAGE", "gamedata", "..", "../gamedata/SAVAGE",
+#ifdef _WIN32
+		"C:\\GOG Games\\Worlds of Ultima - The Savage Empire\\SAVAGE",
+		"C:\\Program Files (x86)\\GOG Galaxy\\Games\\Worlds of Ultima - The Savage Empire\\SAVAGE",
+#endif
+		0};
+	static char buf[1100];
+	const char *env = getenv("SE_DATA");
+	int i;
+	if (given)
+		return is_game_folder(given) ? given : 0;
+	if (env && is_game_folder(env))
+		return env;
+	if (settings.data[0] && is_game_folder(settings.data))
+		return settings.data;
+	for (i = 0; guesses[i]; i++)
+		if (is_game_folder(guesses[i]))
+			return guesses[i];
+	for (i = 0; guesses[i]; i++) {
+		hostfs_join(buf, sizeof buf, plat_base_dir(), guesses[i]);
+		if (is_game_folder(buf))
+			return buf;
+	}
+	return 0;
+}
+
+/* GAME.EXE's execs: SAVAGE.EXE, without a character (main.c) and for the ending (objcmd.c's
+ * Cutscene5); the port has no SAVAGE.EXE yet, so the session ends */
+static void on_exec(const char *path, int argc, const char *const *argv)
+{
+	(void)argc;
+	(void)argv;
+	plat_log("the game asked to run %s, which is not part of the port yet: the session ends", path);
+	port_exit(0);
+}
+
+static void write_screenshot(const char *path)
+{
+	/* a 320x200 8-bit BMP of what is on the screen */
+	static uint8_t px[320 * 200], pal[768];
+	FILE *f;
+	uint8_t hdr[54 + 1024];
+	int y, i;
+	uint32_t size = 54 + 1024 + 320 * 200;
+	if (plat_video_capture(px, pal) != 0 || !(f = fopen(path, "wb")))
+		return;
+	memset(hdr, 0, sizeof hdr);
+	hdr[0] = 'B'; hdr[1] = 'M';
+	hdr[2] = (uint8_t)size; hdr[3] = (uint8_t)(size >> 8); hdr[4] = (uint8_t)(size >> 16);
+	hdr[10] = (uint8_t)(54 + 1024); hdr[11] = (uint8_t)((54 + 1024) >> 8);
+	hdr[14] = 40; hdr[18] = 0x40; hdr[19] = 1; hdr[22] = 200; hdr[26] = 1; hdr[28] = 8;
+	hdr[47] = 1;	/* 256 colours */
+	for (i = 0; i < 256; i++) {
+		hdr[54 + i * 4 + 2] = (uint8_t)(pal[i * 3] << 2 | pal[i * 3] >> 4);
+		hdr[54 + i * 4 + 1] = (uint8_t)(pal[i * 3 + 1] << 2 | pal[i * 3 + 1] >> 4);
+		hdr[54 + i * 4 + 0] = (uint8_t)(pal[i * 3 + 2] << 2 | pal[i * 3 + 2] >> 4);
+	}
+	fwrite(hdr, 1, sizeof hdr, f);
+	for (y = 199; y >= 0; y--)
+		fwrite(px + y * 320, 1, 320, f);
+	fclose(f);
+}
+
+/* Called by the game's exit (compat.h renames exit to port_exit), and by replay.c's at the end of
+ * a replay or a --record session. */
+void port_exit(int code)
+{
+	if (screenshot_path)
+		write_screenshot(screenshot_path);
+	plat_shutdown();
+	exit(code);
+}
+
+/* --keys "MS:KEY MS:KEY ...": keys typed at those times (tests), each one once the game has taken
+ * the one before (KBD_GetKey(1) keeps only the last key). KEY: a character, or up down left right
+ * enter esc space bksp tab, f1..f12, ^x for Ctrl+x. */
+static const char *key_script;
+static const char scan_row[] = "1234567890-=\0\0qwertyuiop[]\0\0asdfghjkl;'`\0\\zxcvbnm,./";
+
+static uint16_t bios_word(const char *k, size_t n)
+{
+	static const struct { const char *name; uint16_t w; } named[] = {
+		{"up", 0x4800}, {"down", 0x5000}, {"left", 0x4B00}, {"right", 0x4D00},
+		{"enter", 0x1C0D}, {"esc", 0x011B}, {"space", 0x3920}, {"bksp", 0x0E08}, {"tab", 0x0F09},
+		{0, 0}};
+	int i;
+	if (n == 1) {
+		char c = *k, lc = (char)(c >= 'A' && c <= 'Z' ? c + 32 : c);
+		for (i = 0; i < (int)sizeof scan_row - 1; i++)
+			if (scan_row[i] && scan_row[i] == lc)
+				return (uint16_t)((i + 2) << 8 | (unsigned char)c);
+		return (unsigned char)c;
+	}
+	for (i = 0; named[i].name; i++)
+		if (strlen(named[i].name) == n && !strncmp(named[i].name, k, n))
+			return named[i].w;
+	if (n == 2 && k[0] == '^') {
+		uint16_t w = bios_word(k + 1, 1);
+		return (uint16_t)((w & 0xff00) | ((w & 0x1f)));
+	}
+	if (n >= 2 && (k[0] == 'f' || k[0] == 'F')) {
+		int f = atoi(k + 1);
+		if (f >= 1 && f <= 10)
+			return (uint16_t)((0x3A + f) << 8);
+		if (f == 11 || f == 12)
+			return (uint16_t)((0x57 + f - 11) << 8);
+	}
+	return 0;
+}
+
+static void run_key_script(void)
+{
+	while (key_script && *key_script) {
+		const char *p = key_script, *colon, *end;
+		unsigned long at;
+		while (*p == ' ')
+			p++;
+		if (!*p) {
+			key_script = 0;
+			return;
+		}
+		at = strtoul(p, 0, 10);
+		if (plat_real_ms() < at || plat_key_available())
+			return;
+		colon = strchr(p, ':');
+		if (!colon) {
+			key_script = 0;
+			return;
+		}
+		end = strchr(colon + 1, ' ');
+		if (!end)
+			end = colon + 1 + strlen(colon + 1);
+		plat_push_key(bios_word(colon + 1, (size_t)(end - colon - 1)));
+		key_script = end;
+	}
+}
+
+static void usage(void)
+{
+	printf("The Savage Empire, native port\n\n"
+		"  --data DIR          the game folder (remembered)\n"
+		"  --home DIR          where settings and saved games go (the game runs there)\n"
+		"  --record DIR        record this session into DIR, with the dumps; F9 ends it (tests)\n"
+		"  --dos-replay FILE   replay a RECORD.OUT (of the replay DOS build, or the port's) from the\n"
+		"                      saved game in --home, writing STATE.OUT there (tests)\n"
+		"  --hidden            no window (replays, tests)\n"
+		"  --screenshot FILE   write the screen as a BMP when the game ends\n"
+		"  --run-ms N          end the session after N ms (tests)\n"
+		"  --keys SCRIPT       type keys at given times (tests): \"1500:up 2000:a\"\n"
+		"  --cpuspeed N        CpuSpeed, the delay loop's calibration (tests: DOS's under DOSBox-X)\n"
+		"  --scale N, --fullscreen, --no-aspect, --no-integer, --no-audio\n"
+		"F11 opens the settings screen in the game.\n");
+}
+
+static void pump_hook_chain(void);
+
+int main(int argc, char **argv)
+{
+	const char *data = 0, *home = 0, *record = 0, *dos_replay = 0;
+	int audio = 1, i;
+	int scale = 0, fullscreen = -1, aspect = -1, integer = -1;
+	PlatConfig cfg;
+	const char *game;
+	char *gargv[3];
+
+	for (i = 1; i < argc; i++) {
+		const char *a = argv[i];
+#define ARG (i + 1 < argc ? argv[++i] : (usage(), exit(2), (char *)0))
+		if (!strcmp(a, "--data")) data = ARG;
+		else if (!strcmp(a, "--home")) home = ARG;
+		else if (!strcmp(a, "--record")) record = ARG;
+		else if (!strcmp(a, "--dos-replay")) dos_replay = ARG;
+		else if (!strcmp(a, "--hidden")) hidden = 1;
+		else if (!strcmp(a, "--screenshot")) screenshot_path = ARG;
+		else if (!strcmp(a, "--scale")) scale = atoi(ARG);
+		else if (!strcmp(a, "--fullscreen")) fullscreen = 1;
+		else if (!strcmp(a, "--no-aspect")) aspect = 0;
+		else if (!strcmp(a, "--no-integer")) integer = 0;
+		else if (!strcmp(a, "--no-audio")) audio = 0;
+		else if (!strcmp(a, "--keys")) key_script = ARG;
+		else if (!strcmp(a, "--cpuspeed")) osi_cpu_speed = (uint16_t)strtoul(ARG, 0, 0);
+		else if (!strcmp(a, "--run-ms")) run_ms = (uint32_t)atol(ARG);
+		else if (!strcmp(a, "--help") || !strcmp(a, "-h")) { usage(); return 0; }
+		else { fprintf(stderr, "unknown option %s\n", a); usage(); return 2; }
+#undef ARG
+	}
+
+	se_rp_set_off();
+	settings_defaults();
+	snprintf(game_home, sizeof game_home, "%s", home ? home : plat_home_dir());
+	hostfs_mkdirs(game_home);
+	settings_load(game_home);
+	{
+		char logp[1100];
+		hostfs_join(logp, sizeof logp, game_home, "seport.log");
+		plat_log_to(logp);
+	}
+	memset(&cfg, 0, sizeof cfg);
+	cfg.scale = scale ? scale : settings.scale;
+	cfg.fullscreen = fullscreen >= 0 ? fullscreen : settings.fullscreen;
+	cfg.aspect = aspect >= 0 ? aspect : settings.aspect;
+	cfg.integer_scale = integer >= 0 ? integer : settings.integer_scale;
+	cfg.audio = audio && !hidden;
+	cfg.volume = settings.sound ? settings.volume : 0;
+	cfg.hidden = hidden;
+	cfg.title = "The Savage Empire";
+	if (plat_init(&cfg) != 0)
+		return 1;
+
+	game = find_game(data);
+	if (!game) {
+		plat_message("The Savage Empire's files were not found. Start the port with --data <the game "
+			"folder> (the folder with GAME.EXE, MAPTILES.VGA, SAVAGE.PAL, ...).");
+		plat_shutdown();
+		return 1;
+	}
+	if (data || !settings.data[0] || strcmp(settings.data, game)) {
+		snprintf(settings.data, sizeof settings.data, "%s", game);
+		settings_save();
+	}
+
+	if (dosfs_init(settings.data, game_home) != 0) {
+		fprintf(stderr, "cannot use the game folder %s\n", settings.data);
+		return 1;
+	}
+	dosmem_init();
+	/* DOS's memory as the replay build sees it under tests/replay/dosbox-x.conf: HEAP_init takes
+	 * farcoreleft() whole (recorded, RV_FARCORE; live, DOS's figure for a build of 289664 bytes,
+	 * 5A430h), which the port then gives where DOS did (port/game/rpport.c's se_heap_place), and
+	 * reads the BIOS's memory size at 0040:0013, 640 KB. */
+	dos_farcore_cap = 0x5A430;
+	dos_base[0x413] = 0x80;
+	dos_base[0x414] = 0x02;
+	{
+		static uint8_t black[320 * 200], pal[768];
+		int16_t h;
+		uint16_t got = 0;
+		if (dosfs_open("SAVAGE.PAL", 0, &h) == 0) {
+			dosfs_read(h, pal, sizeof pal, &got);
+			dosfs_close(h);
+		}
+		plat_video_source(black, pal);
+		overlay_init(font);
+	}
+	plat_set_pump_hook(pump_hook_chain);
+
+	if (dos_replay)
+		se_rp_set_replay(dos_replay, game_home);
+	else if (record)
+		se_rp_set_record(record);
+	osi_set_replay(dos_replay != 0);
+	if (dos_replay)
+		osi_set_replay_speed(0);
+	dos_set_exec_handler(on_exec);
+	dos_exit_hook = port_exit;
+
+	/* N: no music card (main.c's cfg_parse), until STRAX.DRV's AdLib layer is in C */
+	gargv[0] = "GAME.EXE";
+	gargv[1] = "N";
+	gargv[2] = 0;
+	port_exit(game_main(2, gargv));
+	return 0;
+}
+
+/* what the settings screen asks of the session (runtime/ui/overlay.h): no black box or recordings
+ * to list yet */
+int session_is_replaying(void) { return osi_replaying(); }
+int session_is_recording(void) { return 0; }
+const char *session_status(void) { return osi_replaying() ? "Replaying a recording" : "Not recording"; }
+int session_recordings(char names[][64], int max) { (void)names; (void)max; return 0; }
+void session_play_recording(const char *name) { (void)name; }
+void session_take_over(void) {}
+int session_replay_speed(void) { return osi_replay_speed(); }
+void session_set_replay_speed(int speed) { osi_set_replay_speed(speed); }
+void session_apply_settings(void) {}
+int session_can_start_new_game(void) { return 0; }
+void session_new_game(void) {}
+
+/* the overlay's pump hook runs first, then the timer's interrupt (the music, port/lib/pit.c), then
+ * the test options */
+extern void overlay_pump_hook(void);
+void se_timer_pump(void);
+static void pump_hook_chain(void)
+{
+	overlay_pump_hook();
+	se_timer_pump();
+	run_key_script();
+	if (run_ms && plat_real_ms() >= run_ms)
+		port_exit(0);
+	if (plat_quit_requested())
+		port_exit(0);
+}

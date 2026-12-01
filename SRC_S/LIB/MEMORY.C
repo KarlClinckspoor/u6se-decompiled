@@ -21,6 +21,9 @@ extern void far *HEAP_alloc(int32 size, int flags);
 extern void HEAP_free(void far *p);
 extern int32 HEAP_totalFree(void);
 extern int32 HEAP_largestFree(void);
+#ifndef __TURBOC__
+extern int EMS_isVirtual(void far *p);	/* the port's (port/lib/ems.c) */
+#endif
 
 /* empty the heap(s): everything allocated is freed */
 /*C_0BC5_000B*/void MEM_reset(int flags)
@@ -91,8 +94,9 @@ extern int32 HEAP_largestFree(void);
 #ifdef __TURBOC__
 	if ((((unsigned)((uint32)p >> 16)) & 0xC000) == 0xC000)
 #else
-	/* the host: the pointer's segment in the DOS arena (the port's EMS frame is at C000h up) */
-	if ((FP_SEG(p) & 0xC000) == 0xC000)
+	/* the host: the port's EMS heap gives virtual pointers of its own (port/lib/ems.c), which it
+	   tells apart; the conventional heap's are the DOS arena's, below C000h */
+	if (EMS_isVirtual(p))
 #endif
 		EMS_free(p);
 	else

@@ -24,6 +24,9 @@ extern int32 D_4074;  /* linear address of the lowest table entry */
 extern struct heapent far * pascal LinearToPtr(int32 linear);
 extern int32 pascal PtrToLinear(void far *p);
 extern void pascal MemMove(void far *dest, void far *src, unsigned n);
+#ifndef __TURBOC__
+void se_heap_place(int32 size);	/* the port's (port/game/rpport.c) */
+#endif
 
 /*23DA*/int16 heapReady = 0;  /* 1: the heap is set up */
 /*23DC*/int16 heapSpareEntries = 0x80;	/* table entries kept at the top */
@@ -96,14 +99,24 @@ extern void pascal MemMove(void far *dest, void far *src, unsigned n);
 /*C_0AF9_029D*/int HEAP_init(void)
 {
 	if (!heapReady) {
-		D_4070 = farcoreleft();
+		/* the free DOS memory, an input (GAME.EXE's replay build records it: SRC/hookgame.h's
+		   RV_FARCORE; SAVAGE.EXE's has no such hook yet: the original tokens) */
+		D_4070 = RECORDED(RV_FARCORE, farcoreleft());
+#ifndef __TURBOC__
+		se_heap_place(D_4070);	/* the port: farmalloc gives it where DOS did (port/game/rpport.c) */
+#endif
 		D_406C = 0;
 		if (heapSpareEntries * 8 < D_4070)
 			D_406C = farmalloc(D_4070);
 		if (D_406C) {
 			heapReady++;
 			D_4068 = PtrToLinear(D_406C);
+#ifdef __TURBOC__
 			if (*(int16 far *)0x00400013L == 0x270) {
+#else
+			/* the host: the BIOS data area in the DOS arena (the port puts DOS's 640 there) */
+			if (*(int16 far *)MK_FP(0x40, 0x13) == 0x270) {
+#endif
 				heapMovedBytes = 0x9C000L - D_4068 - D_4070;
 				D_4070 = 0x98000L - D_4068 - heapMovedBytes;
 				if (heapSpareEntries * 8 < D_4070) {

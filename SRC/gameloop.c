@@ -57,12 +57,7 @@ struct tGr {
 };
 
 /*the graphic driver: D_ED10's offset selects the entry*/
-#define GR_SET_COLOR(c)               (D_ED10.iii.ofs = 0x06, (*D_ED10.f)(c))
-#define GR_PUT_PIXEL(x,y)             (D_ED10.iii.ofs = 0x09, (*D_ED10.f)(x,y))
-#define GR_PUT_TILE(tile,x,y)         (D_ED10.iii.ofs = 0x42, (*D_ED10.f)(tile,x,y))
-#define GR_COPY_TO_SCREEN(a,b,c,d,e,g) (D_ED10.iii.ofs = 0x45, (*D_ED10.f)(a,b,c,d,e,g))
-#define GR_FADE_TO_SCREEN(a,b,c,d,e,g) (D_ED10.iii.ofs = 0x48, (*D_ED10.f)(a,b,c,d,e,g))
-#define GR_SET_ANIM_FRAME(a,b)        (D_ED10.iii.ofs = 0x4b, (*D_ED10.f)(a,b))
+#include "gr.h"
 
 /*OSI library (asm)*/
 extern int16 OSI_rand(int16, int16);/*OSI_rand(lo, hi)*/

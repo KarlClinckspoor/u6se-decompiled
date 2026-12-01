@@ -29,7 +29,8 @@ extern int32 pascal DOS_seek(int handle, int32 pos, int whence);
    there is no such entry) */
 /*C_0C27_000A*/int pascal LIB_open(char far *name, int index, struct libfile *f)
 {
-	int count;
+	int16 count;	/* 16 bits: first / 4 - 1 keeps only its low word (the first entry's offset
+			   carries the type in its high byte), as Turbo C's int does */
 	int type;
 	int32 filesize;
 	int32 first;

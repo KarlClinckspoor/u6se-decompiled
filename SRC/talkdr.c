@@ -252,8 +252,7 @@ extern int16 D_E6EC;/*Talk_PC*/
 extern int32 D_E6EE;/*TalkSavedPC*/
 extern union tHandler D_ED10;/*GrDriver*/
 
-#define GR_SHUTDOWN()                (D_ED10.iii.ofs = 0x03, (*D_ED10.f)())
-#define GR_PUT_TILE_SCREEN(tile,x,y) (D_ED10.iii.ofs = 0x2d, (*D_ED10.f)(tile,x,y))
+#include "gr.h"/*the graphic driver's entries*/
 
 #define PartySize D_9CF6
 #define Party D_4EDA
