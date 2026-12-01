@@ -235,7 +235,43 @@ def rec_args(rec):
     return open(p).read().strip() if os.path.exists(p) else ''
 
 
-def record(out, keys, feed=40, timeout=600, stage=None, args=''):
+def rec_setup(rec):
+    """the saved game's setup a recording was made from (setup.txt beside it), '' if none"""
+    p = os.path.join(os.path.dirname(os.path.abspath(rec)), 'setup.txt')
+    return open(p).read().strip() if os.path.exists(p) else ''
+
+
+# a session's `setup`: changes to the character's saved game (rp.py chargen's) before it runs,
+# each a name: the stage made from it is build/dos/stage-NAME[-NAME...]
+#   debug        the Avatar's talk flag 6 (OBJLIST 18F1h + 1, bit 40h): GAME.EXE's debug commands,
+#                typed as Alt+keypad codes (altnum+214 go to x,y,z; altnum+242 talk flag bits;
+#                altnum+215 an hour later; altnum+224 go to an NPC; altnum+213 time and position)
+#   inprogress   the game marked as played (OBJLIST 1912h, bit 0)
+SETUPS = {'debug': (0x18F2, 0x40), 'inprogress': (0x1912, 0x01)}
+
+
+def stage_for(setup):
+    """the stage directory for a setup ('' or 'debug inprogress' ...): rp.py chargen's, changed"""
+    names = setup.split()
+    base = chargen()
+    if not names:
+        return base
+    for n in names:
+        if n not in SETUPS:
+            sys.exit('rp: unknown setup %s (there are: %s)' % (n, ' '.join(SETUPS)))
+    d = base + '-' + '-'.join(names)
+    shutil.rmtree(d, ignore_errors=True)
+    shutil.copytree(base, d)
+    ol = os.path.join(d, 'SAVEGAME', 'OBJLIST')
+    b = bytearray(open(ol, 'rb').read())
+    for n in names:
+        off, bit = SETUPS[n]
+        b[off] |= bit
+    open(ol, 'wb').write(b)
+    return d
+
+
+def record(out, keys, feed=40, timeout=600, stage=None, args='', setup=''):
     """records KEYS, then the stop key, into OUT (RECORD.OUT, STATE.OUT, the saved game), typed by
     KEYFEED.COM in mode bios at the game's own key polls, `feed` polls apart unless a key says
     KEY/GAP. args: GAME.EXE's command line (a session's `args`: "N", no music card), kept in
@@ -247,7 +283,7 @@ def record(out, keys, feed=40, timeout=600, stage=None, args=''):
     if stop in [k.lower() for k in keys]:
         sys.exit('rp: the keys contain the stop key %s; it is sent after them' % stop)
     keys.append(stop)
-    stage = stage or chargen()
+    stage = stage or stage_for(setup)
     out = os.path.abspath(out)
     clean_out(out)
     tmp, g = stage_run(stage)
@@ -262,6 +298,7 @@ def record(out, keys, feed=40, timeout=600, stage=None, args=''):
         collect(g, out)
         open(os.path.join(out, 'keys.txt'), 'w').write('feed %d\n%s\n' % (feed, ' '.join(keys)))
         open(os.path.join(out, 'args.txt'), 'w').write(args + '\n')
+        open(os.path.join(out, 'setup.txt'), 'w').write(setup + '\n')
     finally:
         shutil.rmtree(tmp, ignore_errors=True)
     if not os.path.exists(os.path.join(out, 'RECORD.OUT')) or not os.path.getsize(os.path.join(out, 'RECORD.OUT')):
@@ -275,7 +312,7 @@ def replay(rec, out, timeout=600, stage=None):
     """replays REC (a RECORD.OUT) into OUT (STATE.OUT, the saved game)"""
     if build():
         return 1
-    stage = stage or chargen()
+    stage = stage or stage_for(rec_setup(rec))
     out = os.path.abspath(out)
     clean_out(out)
     tmp, g = stage_run(stage)
@@ -294,10 +331,10 @@ def replay(rec, out, timeout=600, stage=None):
     return 0
 
 
-def check(out, keys=None, feed=40, rec=None, timeout=600, args=''):
+def check(out, keys=None, feed=40, rec=None, timeout=600, args='', setup=''):
     out = os.path.abspath(out)
     if rec is None:
-        if record(os.path.join(out, 'rec'), keys, feed, timeout, args=args):
+        if record(os.path.join(out, 'rec'), keys, feed, timeout, args=args, setup=setup):
             return 1
         rec = os.path.join(out, 'rec', 'RECORD.OUT')
     bad = 0
@@ -580,7 +617,7 @@ def port_replay(rec, out, timeout=1800, stage=None):
     if not os.path.isfile(rec):
         sys.exit('rp: no recording %s' % rec)
     exe = port_build()
-    stage = stage or chargen()
+    stage = stage or stage_for(rec_setup(rec))
     out = os.path.abspath(out)
     home = os.path.join(out, 'home')
     shutil.rmtree(home, ignore_errors=True)
@@ -651,6 +688,7 @@ def main():
         p.add_argument('--keys')
         p.add_argument('--feed', type=int)
         p.add_argument('--args', help="GAME.EXE's command line (e.g. N: no music card)")
+        p.add_argument('--setup', help='changes to the saved game first (SETUPS: debug, inprogress)')
         p.add_argument('--timeout', type=int, default=600)
         if name == 'check':
             p.add_argument('--rec')
@@ -673,16 +711,18 @@ def main():
         return 0
     if a.cmd in ('record', 'check'):
         rec = getattr(a, 'rec', None)
-        keys, feed, args = a.keys, a.feed, a.args
+        keys, feed, args, setup = a.keys, a.feed, a.args, a.setup
         if not rec and not keys:
             s = session(a.session or 'smoke')
             keys, feed = s['keys'], feed or s.get('feed', 40)
             args = args if args is not None else s.get('args', '')
+            setup = setup if setup is not None else s.get('setup', '')
         feed = feed or 40
         args = args or ''
+        setup = setup or ''
         if a.cmd == 'record':
-            return record(a.out, keys, feed, a.timeout, args=args)
-        return check(a.out, keys, feed, rec, a.timeout, args=args)
+            return record(a.out, keys, feed, a.timeout, args=args, setup=setup)
+        return check(a.out, keys, feed, rec, a.timeout, args=args, setup=setup)
     if a.cmd == 'replay':
         return replay(a.rec, a.out, a.timeout)
     if a.cmd == 'port':
