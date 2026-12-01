@@ -9,6 +9,13 @@
 #include "compat.h"
 #include "srename.h"
 
+/* Borland's number formatting (srun.c), declared: an implicit declaration returns int, and the
+ * pointers these return would lose their upper half (MinGW's own declarations have the same types) */
+char *itoa(int value, char *s, int radix);
+char *ltoa(long value, char *s, int radix);
+char *ultoa(unsigned long value, char *s, int radix);
+char *strupr(char *s);
+
 /* compat.h makes a game's main game_main: SAVAGE.EXE's is S_main (srun.c runs it) */
 #undef main
 #define main S_main

@@ -192,16 +192,17 @@ char *itoa(int value, char *s, int radix)
 	return fmt_ul(radix == 10 ? (uint32_t)v : (uint16_t)v, s, radix, 0);
 }
 
-char *ltoa(int32_t value, char *s, int radix)
+char *ltoa(long value, char *s, int radix)
 {
-	if (radix == 10 && value < 0)
-		return fmt_ul((uint32_t)0 - (uint32_t)value, s, radix, 1);
-	return fmt_ul((uint32_t)value, s, radix, 0);
+	int32_t v = (int32_t)value;   /* Turbo C's long: 32 bits */
+	if (radix == 10 && v < 0)
+		return fmt_ul((uint32_t)0 - (uint32_t)v, s, radix, 1);
+	return fmt_ul((uint32_t)v, s, radix, 0);
 }
 
-char *ultoa(uint32_t value, char *s, int radix)
+char *ultoa(unsigned long value, char *s, int radix)
 {
-	return fmt_ul(value, s, radix, 0);
+	return fmt_ul((uint32_t)value, s, radix, 0);
 }
 
 char *strupr(char *s)

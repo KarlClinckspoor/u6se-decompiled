@@ -63,4 +63,10 @@ The OBJLIST it writes is the DOS run's, byte for byte (`objlist_sha1` in
 `tests/replay/sessions.toml`). The DOS gates are unchanged: `SAVAGE.EXE` and `GAME.EXE` are both
 identical to the originals.
 
+Seen headless, with screenshots:
+- the ending, run as GAME.EXE runs it (`--game-args "VMA D105 B103 Y101 LA"`, keys from
+  `--feed-dos`): every scene and text, then "CONGRATULATIONS", text mode, and the exit;
+- GAME.EXE without a character (`--game` from the game folder's saved game): "You must first
+  create a character", then SAVAGE.EXE X at its main menu.
+
 Not yet: `SAVAGE.EXE`'s replay build and sessions. Its keys are read live, not recorded.
