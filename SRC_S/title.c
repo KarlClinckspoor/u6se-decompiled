@@ -5,45 +5,47 @@
  * the sun sets behind the mountains, sparkles
  */
 
+#include "seport.h"	/*int16, uint16, int32, uint32 (Exhume's portable.h)*/
+
 /*a drawing surface (16 bytes; the fields this module uses)*/
 struct tSurface {
-	int w00;
-	int w02;
-	int w04;
-	int x0;/*+06*/
-	int w08;
-	int y0;/*+0A*/
-	int w0C;
-	int w0E;
+	int16 w00;
+	int16 w02;
+	int16 w04;
+	int16 x0;/*+06*/
+	int16 w08;
+	int16 y0;/*+0A*/
+	int16 w0C;
+	int16 w0E;
 };
 
 /*a sparkle of the last scene (12 bytes; see segment 071C)*/
 struct tSprite {
-	int frame;/*+00 -1: free*/
-	int x;/*+02*/
-	int y;/*+04*/
-	int kind;/*+06*/
+	int16 frame;/*+00 -1: free*/
+	int16 x;/*+02*/
+	int16 y;/*+04*/
+	int16 kind;/*+06*/
 	void far *sound;/*+08*/
 };
 
 /*how a letter of the title moves*/
 struct tLetter {
-	int x;
-	int y;
-	int dx;
-	int dy;
+	int16 x;
+	int16 y;
+	int16 dx;
+	int16 dy;
 };
 
 extern unsigned char far C_07D9_0021;/*nonzero when a key was pressed (the event module's code segment)*/
-extern int soundCard;/*the sound card? (1, 2: sounds are played; 3)*/
-extern int musicMarker;/*how far the music has got?*/
+extern int16 soundCard;/*the sound card? (1, 2: sounds are played; 3)*/
+extern int16 musicMarker;/*how far the music has got?*/
 extern int (*D_2B6A)();/*the graphics driver: draws a shape, reports its rectangle*/
 extern void (pascal *D_2B9E)();/*the sound driver: plays a sound*/
 extern int (*D_2BBA)();/*the graphics driver: shows a surface*/
 extern int (*D_2BC6)();/*the graphics driver: draws a shape*/
 extern int (*D_2BDC)();/*the graphics driver: draws a shape, scaled*/
 extern int (*D_3516)();
-extern int D_353E;/*nonzero: music?*/
+extern int16 D_353E;/*nonzero: music?*/
 extern void far *D_3540[13];/*the shapes of TITLE.LZC*/
 extern void far *D_3574;
 extern struct tSprite D_3578[30];
@@ -214,7 +216,7 @@ extern int kbhit(void);
 
 /*draws the mountains in front of the sun at x, y*/
 /*C_0636_0564*/void DrawMountains(struct tSurface *surf, int x, int y) {
-	int r[4];
+	int16 r[4];
 
 	(*D_2B6A)(surf, 0xa2, x, D_3540[0], 2, 0, y, 0, r);
 	(*D_2BDC)(surf, r[0], x, D_3540[0], 1, 0, y, 0);
@@ -262,7 +264,7 @@ extern int kbhit(void);
 	int c2;
 	int moved;
 	int behind;
-	int r[4];
+	int16 r[4];
 	int t;
 	int x;
 

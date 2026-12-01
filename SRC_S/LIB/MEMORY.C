@@ -5,20 +5,22 @@
    conventional one), 8 the other one too if the first fails; 10h is passed
    on to the conventional heap. */
 
+#include "seport.h"	/* int16, uint16, int32, uint32 (Exhume's portable.h) */
+
 extern int EMS_init(void);
 extern void EMS_reset(void);
 extern void EMS_shutdown(void);
-extern void far *EMS_alloc(long size);
+extern void far *EMS_alloc(int32 size);
 extern void EMS_free(void far *p);
-extern long EMS_totalFree(void);
-extern long EMS_largestFree(void);
+extern int32 EMS_totalFree(void);
+extern int32 EMS_largestFree(void);
 extern void HEAP_reset(int flags);
 extern int HEAP_init(void);
 extern void HEAP_shutdown(void);
-extern void far *HEAP_alloc(long size, int flags);
+extern void far *HEAP_alloc(int32 size, int flags);
 extern void HEAP_free(void far *p);
-extern long HEAP_totalFree(void);
-extern long HEAP_largestFree(void);
+extern int32 HEAP_totalFree(void);
+extern int32 HEAP_largestFree(void);
 
 /* empty the heap(s): everything allocated is freed */
 /*C_0BC5_000B*/void MEM_reset(int flags)
@@ -66,7 +68,7 @@ extern long HEAP_largestFree(void);
 }
 
 /* allocate size bytes; NULL if there is not enough memory */
-/*C_0BC5_00AD*/void far *MEM_alloc(long size, int flags)
+/*C_0BC5_00AD*/void far *MEM_alloc(int32 size, int flags)
 {
 	void far *p;
 
@@ -86,16 +88,16 @@ extern long HEAP_largestFree(void);
 /* free what MEM_alloc allocated (an EMS pointer has segment C000h-FFFFh) */
 /*C_0BC5_0126*/void MEM_free(void far *p)
 {
-	if ((((unsigned)((unsigned long)p >> 16)) & 0xC000) == 0xC000)
+	if ((((unsigned)((uint32)p >> 16)) & 0xC000) == 0xC000)
 		EMS_free(p);
 	else
 		HEAP_free(p);
 }
 
 /* the total free memory */
-/*C_0BC5_0151*/long MEM_totalFree(int flags)
+/*C_0BC5_0151*/int32 MEM_totalFree(int flags)
 {
-	long n;
+	int32 n;
 
 	n = 0;
 	if (flags & 4)
@@ -112,10 +114,10 @@ extern long HEAP_largestFree(void);
 }
 
 /* the largest block that can be allocated */
-/*C_0BC5_01A6*/long MEM_largestFree(int flags)
+/*C_0BC5_01A6*/int32 MEM_largestFree(int flags)
 {
-	long ems;
-	long conv;
+	int32 ems;
+	int32 conv;
 
 	ems = conv = 0;
 	if ((flags & 4) || (flags & 8))

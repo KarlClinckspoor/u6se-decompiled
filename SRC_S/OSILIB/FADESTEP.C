@@ -4,20 +4,21 @@
  * the OSI library: palette fades, a step (U.EXE's FADE_step, made pascal; it gives up
  * when it has no memory)
  */
+#include "seport.h"	/*int16, uint16, int32, uint32 (Exhume's portable.h)*/
 #include <stdlib.h>
 
-/*20C8*/int fadeStart = 1;/*1: the next FADE_step starts a fade*/
+/*20C8*/int16 fadeStart = 1;/*1: the next FADE_step starts a fade*/
 /*this module's _BSS (uninitialised: declared only; each 2 bytes)*/
-extern int D_3EE0;/*fadeSteps: the largest distance: the number of steps*/
-extern int *D_3EE2;/*fadeDist: the distance of each value*/
-extern int D_3EE4;/*fadeLeft: the steps left*/
-extern int *D_3EE6;/*fadeDir: the direction of each value (+1/-1)*/
-extern int *D_3EE8;/*fadeErr: the error term of each value*/
+extern int16 D_3EE0;/*fadeSteps: the largest distance: the number of steps*/
+extern int16 *D_3EE2;/*fadeDist: the distance of each value*/
+extern int16 D_3EE4;/*fadeLeft: the steps left*/
+extern int16 *D_3EE6;/*fadeDir: the direction of each value (+1/-1)*/
+extern int16 *D_3EE8;/*fadeErr: the error term of each value*/
 
 /*move each of the n values of cur one step towards target (all of them arrive in the
   same number of steps, as the points of Bresenham's lines): 0 when they have arrived
   (or there is no memory)*/
-/*C_08AF_000A*/int pascal FADE_step(int *cur, int *target, int n) {
+/*C_08AF_000A*/int pascal FADE_step(int16 *cur, int16 *target, int n) {
 	register int i;
 	register int d;
 

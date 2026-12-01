@@ -5,12 +5,14 @@
  * panned by where they are)
  */
 
+#include "seport.h"	/*int16, uint16, int32, uint32 (Exhume's portable.h)*/
+
 /*a sparkle (12 bytes)*/
 struct tSprite {
-	int frame;/*+00 -1: free*/
-	int x;/*+02*/
-	int y;/*+04*/
-	int kind;/*+06*/
+	int16 frame;/*+00 -1: free*/
+	int16 x;/*+02*/
+	int16 y;/*+04*/
+	int16 kind;/*+06*/
 	void far *sound;/*+08*/
 };
 

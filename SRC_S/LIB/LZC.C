@@ -5,42 +5,43 @@
    dictionary (3000h) and an input buffer (400h, which may overlap the end of
    it); lzcWorkArea, if set, is one to use. */
 
+#include "seport.h"	/* int16, uint16, int32, uint32 (Exhume's portable.h) */
 #include <dos.h>
 #include <stdlib.h>
 
 /* an open library entry (LIBOPEN.C) */
 struct libfile {
-	int handle;	/* +00 */
-	int last;	/* +02 1: the last entry (it ends at the end of the file) */
-	int count;	/* +04 entries in the library */
-	int type;	/* +06 1: LZW compressed */
-	long start;	/* +08 offset of the entry in the file */
-	long pos;	/* +0C position in the entry */
-	long length;	/* +10 */
+	int16 handle;	/* +00 */
+	int16 last;	/* +02 1: the last entry (it ends at the end of the file) */
+	int16 count;	/* +04 entries in the library */
+	int16 type;	/* +06 1: LZW compressed */
+	int32 start;	/* +08 offset of the entry in the file */
+	int32 pos;	/* +0C position in the entry */
+	int32 length;	/* +10 */
 };
 
-extern int osiError;		/* error code of the file routines */
-extern int lzwNoRefill;		/* LZW.ASM: stop when the input runs out */
-extern int lzwFile;		/* LZW.ASM: the file */
-extern unsigned lzwDictSeg;		/* LZW.ASM: segment of the dictionary */
+extern int16 osiError;  /* error code of the file routines */
+extern int16 lzwNoRefill;  /* LZW.ASM: stop when the input runs out */
+extern int16 lzwFile;  /* LZW.ASM: the file */
+extern uint16 lzwDictSeg;    /* LZW.ASM: segment of the dictionary */
 extern char far *lzwOut;	/* LZW.ASM: output */
 extern char far *lzwIn;	/* LZW.ASM: input buffer */
-extern unsigned lzwInSize;		/* LZW.ASM: its length */
-extern int lzwBitPos;		/* LZW.ASM: bit offset */
+extern uint16 lzwInSize;    /* LZW.ASM: its length */
+extern int16 lzwBitPos;  /* LZW.ASM: bit offset */
 extern void far *D_4078;	/* the data loaded (uninitialised) */
 
 extern void far *EMS_map(void far *p);
 extern void LZW_decompress(void);
-extern void far *MEM_alloc(long size, int flags);
+extern void far *MEM_alloc(int32 size, int flags);
 extern void MEM_free(void far *p);
 extern int pascal LIB_open(char far *name, int index, struct libfile *f);
 extern void pascal LIB_close(struct libfile *f);
-extern int pascal LIB_read(struct libfile *f, void far *buf, long n);
-extern long pascal LIB_seek(struct libfile *f, long offset, int whence);
+extern int pascal LIB_read(struct libfile *f, void far *buf, int32 n);
+extern int32 pascal LIB_seek(struct libfile *f, int32 offset, int whence);
 extern char far * pascal NormalizePtr(char far *p);
 
 /*2412*/char far *lzcWorkArea = 0;	/* a work area to use (3020h bytes) */
-/*2416*/unsigned lzcWorkInSize = 0;	/* the length of the input buffer in it (0: 400h) */
+/*2416*/uint16 lzcWorkInSize = 0;	/* the length of the input buffer in it (0: 400h) */
 
 /* decompress the open entry f (type 1) to out, or, if out is NULL, to memory
    allocated with flags memflags (MEM_alloc); work: a work area or NULL.
@@ -52,7 +53,7 @@ extern char far * pascal NormalizePtr(char far *p);
 	char far *buf1;
 	char far *buf2;
 	char allocated;
-	long len;
+	int32 len;
 	void far *result;
 	int unused;
 

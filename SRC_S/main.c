@@ -7,6 +7,7 @@
  * character creation (Intanya's questions) and saving the new character,
  * the endgame, starting GAME.EXE.
  */
+#include "seport.h"	/*int16, uint16, int32, uint32 (Exhume's portable.h)*/
 #include <conio.h>
 #include <ctype.h>
 #include <dir.h>
@@ -17,15 +18,15 @@
 
 /*a drawing surface of the OSI library (16 bytes)*/
 struct tSurface {
-	int _00, _02;
-	int left, top, right, bottom;/*+04..+0A the clipping rectangle*/
-	int _0c, _0e;
+	int16 _00, _02;
+	int16 left, top, right, bottom;/*+04..+0A the clipping rectangle*/
+	int16 _0c, _0e;
 };
 
 /*a text window of the OSI library (17 bytes; U.EXE's tText)*/
 struct tText {
 	struct tSurface *surface;/*+00 the surface it prints on*/
-	int curX, curY;/*+02,+04 the cursor*/
+	int16 curX, curY;/*+02,+04 the cursor*/
 	void far *font;/*+06*/
 	unsigned char fg, bg;/*+0A,+0B the colours*/
 	char *buffer;/*+0C the formatted output*/
@@ -39,59 +40,59 @@ the virtue an answer of (a) and of (b) raise (0 strength, 1 dexterity,
 struct tQuestion {
 	char *deed, *deed2;
 	char *choice, *choice2;
-	int virtueA, virtueB;
+	int16 virtueA, virtueB;
 };
 
 /*other modules' initialised data*/
 extern struct tText *pText;/*the current text window*/
-extern int soundCard;/*music card: 0 none, 1 Roland, 2 AdLib (main sets 3 first)*/
-extern int musicMarker;/*how far the music has played (the intro waits on it)*/
-extern int osiError;/*the last file operation failed*/
+extern int16 soundCard;/*music card: 0 none, 1 Roland, 2 AdLib (main sets 3 first)*/
+extern int16 musicMarker;/*how far the music has played (the intro waits on it)*/
+extern int16 osiError;/*the last file operation failed*/
 
 /*uninitialised data*/
-extern int D_2818;/*a saved game exists (0: run INSTALL first)*/
+extern int16 D_2818;/*a saved game exists (0: run INSTALL first)*/
 extern char D_281A[0x300];/*the palette being set*/
 extern struct tSurface D_2B1A;/*the screen*/
-extern int D_2B2E;/*endgame: months taken*/
-extern int D_2B38;
+extern int16 D_2B2E;/*endgame: months taken*/
+extern int16 D_2B38;
 extern struct tSurface D_2B3E;/*the text window's area*/
 extern void far *D_2B4E;/*the font (savage.fnt)*/
 extern struct tSurface D_2B52;/*the back buffer*/
-extern int D_2B66;
-extern int D_2B68;/*graphic adapter: 0 VGA, 1 EGA, 3 Tandy*/
+extern int16 D_2B66;
+extern int16 D_2B68;/*graphic adapter: 0 VGA, 1 EGA, 3 Tandy*/
 extern struct tText D_2B72;/*the text window*/
 extern void (far *D_2B90)();/*fill a rectangle (surface, x1, y1, x2, y2, colour)*/
-extern int D_2B98;/*show the endgame (D, B or Y given)*/
+extern int16 D_2B98;/*show the endgame (D, B or Y given)*/
 extern char **D_2B9A;/*argv, passed on to GAME.EXE*/
-extern int D_2B9C;/*skip the title and introduction (X)*/
-extern int D_2BA2;/*frame skipping on slow machines: 2 never, else every other frame*/
-extern int D_2BAC;/*mouse (M) or keyboard (K)*/
+extern int16 D_2B9C;/*skip the title and introduction (X)*/
+extern int16 D_2BA2;/*frame skipping on slow machines: 2 never, else every other frame*/
+extern int16 D_2BAC;/*mouse (M) or keyboard (K)*/
 extern char D_2BB6, D_2BB7;/*DOS version: major, minor*/
-extern int D_2BB8;/*endgame: days taken*/
+extern int16 D_2BB8;/*endgame: days taken*/
 extern void (far *D_2BBA)();/*copy a surface onto another (from, to)*/
 extern void (far *D_2BC6)();/*draw a shape (surface, x, y, shapes, n)*/
-extern int D_2BCA;/*endgame: years taken*/
+extern int16 D_2BCA;/*endgame: years taken*/
 extern char D_2BCC, D_2BCD, D_2BCE;/*the new character's strength, dexterity, intelligence*/
 extern char *D_2BCF;/*the new character's name*/
-extern int D_2BDA;
+extern int16 D_2BDA;
 extern char D_2BE4[3][0x300];/*the palettes (savage.pal)*/
-extern int D_34EC;/*a game is in progress*/
+extern int16 D_34EC;/*a game is in progress*/
 extern void (far *D_34FE)();/*dissolve a surface onto another (from, to, n)*/
 extern struct tSurface D_3506;/*the text window's area, saved*/
 extern void (far *D_3516)();/*clear a surface (surface, colour)*/
 extern struct tText D_351A;/*the text window, saved*/
 extern void (far *D_3534)();/*draw a shape (surface, x, y, shapes, n, m)*/
-extern int D_3538;/*a character has been created*/
-extern int D_353E;/*music on*/
+extern int16 D_3538;/*a character has been created*/
+extern int16 D_353E;/*music on*/
 
 /*the OSI library (pascal) and Origin's other routines*/
 extern int pascal DOS_open(char far *name);/*open a file (-1: error)*/
 extern void pascal DOS_close(int fd);/*close a file*/
-extern long pascal DOS_read(int fd, long offset, long length, void far *buf);/*read*/
-extern long pascal DOS_write(int fd, long offset, long length, void far *buf);/*write*/
-extern long pascal LIB_entrySize(char far *name, int n);/*size of item n of an .lzc archive*/
-extern void far * pascal LZC_load(char far *name, int n, void far *buf, int a, long b);/*load item n of an .lzc archive*/
-extern void far *MEM_alloc(long size, int flags);/*allocate far memory*/
+extern int32 pascal DOS_read(int fd, int32 offset, int32 length, void far *buf);/*read*/
+extern int32 pascal DOS_write(int fd, int32 offset, int32 length, void far *buf);/*write*/
+extern int32 pascal LIB_entrySize(char far *name, int n);/*size of item n of an .lzc archive*/
+extern void far * pascal LZC_load(char far *name, int n, void far *buf, int a, int32 b);/*load item n of an .lzc archive*/
+extern void far *MEM_alloc(int32 size, int flags);/*allocate far memory*/
 extern void MEM_free(void far *p);/*free far memory*/
 extern void MEM_reset(int);
 extern void MEM_init(int);
@@ -109,9 +110,9 @@ extern void FadeOutMusic(int);/*fade the music out*/
 extern void InitSound(char far *name);/*load the timbres*/
 extern void ShutdownSound(void);/*stop the music*/
 extern void PlaySong(void far *song);/*play a song*/
-extern long EMS_totalFree(void);/*free far memory*/
+extern int32 EMS_totalFree(void);/*free far memory*/
 extern int DrvCalibrate(void);/*speed of the machine*/
-extern void TimerDelay(long t);/*wait (2383 per millisecond)*/
+extern void TimerDelay(int32 t);/*wait (2383 per millisecond)*/
 extern int pascal Random(int lo, int hi);/*random number from lo to hi*/
 extern void pascal SeedRandom(int seed);/*seed the random numbers*/
 extern void pascal ScreenSurface(struct tSurface *, int);/*make the screen surface*/
@@ -147,7 +148,7 @@ void Endgame(void);
 /*00C0*/char *diskNames[9] = {"", "DISK 1", "DISK 2", "DISK 3", "DISK 2", "DISK 1", "DISK 1", "DISK 2", "DISK 3"};
 /*00D2*/char copyright[] =/*unused*/ "SAVAGE EMPIRE (c) 1990 Origin Systems, All Rights Reserved.";
 /*010E*/char textBuffer[0x400] = "";/*the text window's buffer*/
-/*050E*/int textColor = 7;/*the text window's background colour*/
+/*050E*/int16 textColor = 7;/*the text window's background colour*/
 /*0510*/void far *introShapes = 0;/*intro.lzc 1*/
 /*0514*/void far *introShapes2 = 0;/*intro.lzc 2*/
 /*0518*/void far *introShapes0 = 0;/*intro.lzc 0*/
@@ -167,10 +168,10 @@ void Endgame(void);
 /*0550*/void far *menuShapes = 0;/*create.lzc 0*/
 /*0554*/void far *storyShapes = 0;/*create.lzc 5*/
 /*0558*/void far *creditShapes = 0;/*create.lzc 6*/
-/*055C*/int exitCode = 0;/*1 file not found, 2 out of memory*/
-/*055E*/int D_055E = 0;/*unused*/
-/*0560*/int endingChoice = 0;/*endgame (L): 1 Aiela, -1 Tristia*/
-/*0562*/int curPalette = 1;
+/*055C*/int16 exitCode = 0;/*1 file not found, 2 out of memory*/
+/*055E*/int16 D_055E = 0;/*unused*/
+/*0560*/int16 endingChoice = 0;/*endgame (L): 1 Aiela, -1 Tristia*/
+/*0562*/int16 curPalette = 1;
 /*0564*/struct tQuestion questions[6] = {
 	{"Your chief has told you to guard the village while a battle rages nearby. Your chief fights in the battle.\n",
 		0,
@@ -197,15 +198,15 @@ void Endgame(void);
 		"He could trade a few of your gems for food, and they will not be missed.\n",
 		"Will you (a) deliver the gems as you were charged, or (b) give the warrior a gem? ", 2, 1}
 };
-/*05AC*/int curDisk = 0;/*the disk in the drive*/
-/*05AE*/int curDrive = 0;
-/*05B0*/int D_05B0 = 0x20;/*unused*/
+/*05AC*/int16 curDisk = 0;/*the disk in the drive*/
+/*05AE*/int16 curDrive = 0;
+/*05B0*/int16 D_05B0 = 0x20;/*unused*/
 /*05B2*/char diskDrive[9] = {-1, -1, -1, -1, -1, -1, -1, -1, -1};/*drive of each game disk (0 = A:), -1 unknown*/
 /*05BB*/char driveKind[26] = {0};/*kind of each drive: 0 none, 1 fixed, 2 removable*/
 /*05D5*/char markerFile[] = "se.1";/*a disk's marker file; [3] is the disk number*/
-/*05DA*/int menuLast = 3;/*the last choice of the main menu*/
-/*05DC*/int menuY[4] = {0x74, 0x86, 0x98, 0xaa};/*the main menu's buttons: y*/
-/*05E4*/int menuShape[4] = {5, 1, 9, 3};/*the main menu's buttons: shape*/
+/*05DA*/int16 menuLast = 3;/*the last choice of the main menu*/
+/*05DC*/int16 menuY[4] = {0x74, 0x86, 0x98, 0xaa};/*the main menu's buttons: y*/
+/*05E4*/int16 menuShape[4] = {5, 1, 9, 3};/*the main menu's buttons: shape*/
 /*05EC*/char playerName[14] = "0123456789012";
 
 /*is disk n in the drive (its marker file there)*/
@@ -353,7 +354,7 @@ found in one of the removable drives*/
 
 /*load item n of an .lzc archive; 0 (and exitCode) on error*/
 /*C_034C_03DB*/void far *LoadLzc(char *name, int n) {
-	long size;
+	int32 size;
 	void far *buf;
 
 	size = LIB_entrySize(name, n);
@@ -376,7 +377,7 @@ found in one of the removable drives*/
 
 /*the same, allocating with flag 4*/
 /*C_034C_0471*/void far *LoadLzc4(char *name, int n) {
-	long size;
+	int32 size;
 	void far *buf;
 
 	size = LIB_entrySize(name, n);
@@ -463,7 +464,7 @@ found in one of the removable drives*/
 		if(kbhit())
 			SkipIntro(0);
 		else
-			TimerDelay((long)step * 2383);
+			TimerDelay((int32)step * 2383);
 	}
 }
 
@@ -604,7 +605,7 @@ the days, months, years of the endgame*/
 /*C_034C_09F7*/main(int argc, char **argv) {
 	char *pal;
 	char cfg[10];
-	unsigned now[2];
+	uint16 now[2];
 	int i;
 	int fd;
 
@@ -882,7 +883,7 @@ the days, months, years of the endgame*/
 }
 
 /*choose choice n of the main menu: show its button pressed*/
-/*C_034C_1544*/int MenuPick(int *sel, int n) {
+/*C_034C_1544*/int MenuPick(int16 *sel, int n) {
 	*sel = n;
 	DrawMenu(*sel, 1);
 	VID_waitRetrace();

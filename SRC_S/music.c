@@ -6,10 +6,11 @@
  * interrupt, with Origin's 0xFE loop events, and sound effects ("voices": sequences of
  * 8-byte steps) on MIDI channels 2-9, borrowed from the music and given back.
  */
+#include "seport.h"	/*int16, uint16, int32, uint32 (Exhume's portable.h)*/
 #include <dos.h>
 
 #undef MK_FP/*Turbo C 2.0's*/
-#define MK_FP(seg, ofs) ((void far *)(((unsigned long)(seg) << 16) | (unsigned)(ofs)))
+#define MK_FP(seg, ofs) ((void far *)(((uint32)(seg) << 16) | (unsigned)(ofs)))
 
 /*a step of a sound effect (8 bytes)*/
 struct tSfxStep {
@@ -17,7 +18,7 @@ struct tSfxStep {
 	unsigned char program;/*_01*//*1+: MIDI program + 1; 0: the end*/
 	unsigned char note;/*_02*/
 	unsigned char velocity;/*_03*/
-	int duration;/*_04*//*in timer ticks*/
+	int16 duration;/*_04*//*in timer ticks*/
 	unsigned char target;/*_06*//*the note a glide goes to*/
 	unsigned char pad;/*_07*/
 };
@@ -30,8 +31,8 @@ struct tVoice {
 	unsigned char note;/*_03*/
 	unsigned char volume;/*_04*/
 	unsigned char pan;/*_05*/
-	int id;/*_06*/
-	int counter;/*_08*//*ticks left of the step*/
+	int16 id;/*_06*/
+	int16 counter;/*_08*//*ticks left of the step*/
 	struct tSfxStep far *step;/*_0A*/
 };
 
@@ -45,14 +46,14 @@ struct tDrvInfo {
 };
 
 typedef void (far pascal *tDrv3)(int, int, int);
-typedef long (far pascal *tDrv3L)(int, int, int);/*see SetSoundParam*/
+typedef int32 (far pascal *tDrv3L)(int, int, int);/*see SetSoundParam*/
 typedef void (far pascal *tDrv2)(int, int);
 typedef void (far pascal *tDrv1)(void far *);
 typedef void (far pascal *tDrv0)(void);
 typedef struct tDrvInfo far *(far pascal *tDrvInit)(void);
 
 /*other modules*/
-extern void far * pascal LZC_load(char far *, int, long, int, long);/*(name, index, 0L, flags, 0L): load entry index of a file into memory*/
+extern void far * pascal LZC_load(char far *, int, int32, int, int32);/*(name, index, 0L, flags, 0L): load entry index of a file into memory*/
 extern MEM_free(void far *);/*free memory loaded by LZC_load*/
 extern void far *EMS_map(void far *);/*maps (expanded memory) data, returns its address*/
 extern EMS_saveMap(void);/*saves the expanded memory mapping (0: failed)*/
@@ -61,7 +62,7 @@ extern HookVector(int, void far *, void *, void far *);/*(vector, routine, save,
 extern SetTimerRate(int);/*sets the timer rate (Hz)*/
 extern UnhookAll(void);/*unhooks the interrupts*/
 extern LoopDelay();/*a callback given to the driver*/
-extern int emsInUse;/*expanded memory in use*/
+extern int16 emsInUse;/*expanded memory in use*/
 
 /*uninitialised data*/
 extern tDrv2 D_2814;/*driver: program change (channel, program)*/
@@ -69,38 +70,38 @@ extern void far *D_2B2A;/*driver entry +14h*/
 extern tDrvInit D_2B6E;/*driver: init*/
 extern tDrv3 D_2B9E;/*driver: note (channel, note, velocity; 0: off)*/
 extern tDrv1 D_2BAE;/*driver: load timbre bank*/
-extern unsigned far *D_2BC2;/*STRAX.DRV in memory: entry offsets at +2..+14h*/
+extern uint16 far *D_2BC2;/*STRAX.DRV in memory: entry offsets at +2..+14h*/
 extern tDrv0 D_2BD2;/*driver: shutdown*/
 extern void far *D_2BE0;/*driver: timer routine*/
 extern void far *D_34E4;/*driver entry +12h*/
 extern struct tDrvInfo far *D_34E8;/*what the driver's init returned*/
 extern tDrv3 D_34F6;/*driver: controller (channel, controller, value)*/
 extern tDrv3 D_34FA;/*driver: pitch bend (channel, lsb, msb)*/
-extern int D_3EEA[32];/*the track has ended*/
+extern int16 D_3EEA[32];/*the track has ended*/
 extern unsigned char far *D_3F2A[32];/*where each track is*/
 extern char D_3FAA[8];/*hook of the driver's timer routine*/
 extern void interrupt (far *D_3FB2)();/*the timer interrupt's previous routine*/
 extern void far *D_3FB6;/*the timbre bank in memory*/
 extern unsigned char D_3FBA[32];/*running status of each track*/
-extern int D_3FDA;/*MThd: ticks per quarter note*/
+extern int16 D_3FDA;/*MThd: ticks per quarter note*/
 extern char D_3FDC[8];/*hook of the timer routine*/
-extern int D_3FE4;/*MThd: number of tracks*/
-extern long D_3FE6[32];/*ticks until each track's next event*/
-extern int D_4066;/*MThd: format*/
+extern int16 D_3FE4;/*MThd: number of tracks*/
+extern int32 D_3FE6[32];/*ticks until each track's next event*/
+extern int16 D_4066;/*MThd: format*/
 
 /*08E4's initialised data*/
-/*20CA*/int soundCard = 0;/*0: none, 1: Roland, 2: AdLib, 3: the third driver (timer at 7680 Hz); STRAX.DRV entry soundCard - 1*/
-/*20CC*/int sfxReady = 0;/*the sound effects may be updated (0 while they are changed)*/
-/*20CE*/int musicMarker = 0;/*the last 0xFE type 3 event's value*/
-/*20D0*/int musicCondition = 0;/*value the 0xFE type 4 and 5 events test*/
-/*20D2*/int noSongQueued = 1;/*1 when a song starts, 0 when the next song is set (not read here)*/
-/*20D4*/int musicNotesOn = 1;/*music notes are played*/
-/*20D6*/int musicVolume = 0x100;/*music volume (0x100: full)*/
-/*20D8*/int musicVolumeSet = 0x100;/*music volume set (fades go back to it)*/
-/*20DA*/int fadeStep = 0;/*fade step*/
-/*20DC*/int fadeLevel = 0;/*fade level*/
-/*20DE*/int fadeNoStop = 0;/*the fade does not stop the music*/
-/*20E0*/int nextSongSet = 0;/*the next song is set: 0xFE loops of type 0 are skipped, type 1 ends the song*/
+/*20CA*/int16 soundCard = 0;/*0: none, 1: Roland, 2: AdLib, 3: the third driver (timer at 7680 Hz); STRAX.DRV entry soundCard - 1*/
+/*20CC*/int16 sfxReady = 0;/*the sound effects may be updated (0 while they are changed)*/
+/*20CE*/int16 musicMarker = 0;/*the last 0xFE type 3 event's value*/
+/*20D0*/int16 musicCondition = 0;/*value the 0xFE type 4 and 5 events test*/
+/*20D2*/int16 noSongQueued = 1;/*1 when a song starts, 0 when the next song is set (not read here)*/
+/*20D4*/int16 musicNotesOn = 1;/*music notes are played*/
+/*20D6*/int16 musicVolume = 0x100;/*music volume (0x100: full)*/
+/*20D8*/int16 musicVolumeSet = 0x100;/*music volume set (fades go back to it)*/
+/*20DA*/int16 fadeStep = 0;/*fade step*/
+/*20DC*/int16 fadeLevel = 0;/*fade level*/
+/*20DE*/int16 fadeNoStop = 0;/*the fade does not stop the music*/
+/*20E0*/int16 nextSongSet = 0;/*the next song is set: 0xFE loops of type 0 are skipped, type 1 ends the song*/
 /*20E2*/void far *nextSong = 0;/*the song to play when the music stops*/
 /*20E6*/void far *curSong = 0;/*the song playing*/
 /*20EA*/struct tVoice voices[32] = {0};/*the sound effects*/
@@ -111,8 +112,8 @@ extern int D_4066;/*MThd: format*/
 /*22D6*/unsigned char chanList[13] = {0, 1, 3, 4, 5, 6, 7, 8, 9, 11, 10, 2, 12};/*channels 2-9 in two lists: free (from 11), in use (from 12), oldest first*/
 /*22E3*/signed char chanPriority[13] = {0};/*priority of the sound effect on each channel*/
 /*22F0*/unsigned char chanUser[13] = {0};/*channel: 0 free, 1 music, 2 sound effect*/
-/*22FD*/unsigned long tickTime = 10000;/*time of a MIDI tick*/
-/*2301*/long midiTime = 0;/*MIDI time to play (0x10000 a timer tick)*/
+/*22FD*/uint32 tickTime = 10000;/*time of a MIDI tick*/
+/*2301*/int32 midiTime = 0;/*MIDI time to play (0x10000 a timer tick)*/
 /*2305*/unsigned char drumChan[77] = {/*AdLib: the channel (10-26, see InitSound) of each percussion note*/
 	0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0,
 	0, 0, 0, 0, 0, 10, 10, 18, 11, 0, 12, 13, 17, 13, 16, 13, 14, 13, 13, 15, 13, 19, 0, 0,
@@ -123,8 +124,8 @@ extern int D_4066;/*MThd: format*/
 	0, 0, 0, 0, 0, 48, 48, 48, 48, 0, 48, 42, 71, 42, 71, 47, 71, 47, 52, 79, 52, 77, 0, 0,
 	0, 0, 71, 0, 0, 0, 72, 79, 79, 64, 58, 0, 0, 89, 84, 48, 72, 0, 0, 36, 0, 96, 0
 };
-/*239F*/int musicStopped = 1;/*the music is stopped*/
-/*23A1*/int musicFlags = 0;/*music flags: 1 looped or ended, 2 started, 4 keep the next song*/
+/*239F*/int16 musicStopped = 1;/*the music is stopped*/
+/*23A1*/int16 musicFlags = 0;/*music flags: 1 looped or ended, 2 started, 4 keep the next song*/
 
 void interrupt SoundTimer(void);
 PlaySong(void far *);
@@ -473,9 +474,9 @@ PlaySong(void far *);
 }
 
 /*reads a MIDI variable-length number from track t*/
-/*C_08E4_093B*/long MidiVarLen(register int t)
+/*C_08E4_093B*/int32 MidiVarLen(register int t)
 {
-	long n;
+	int32 n;
 
 	n = 0;
 	while (*D_3F2A[t] & 0x80)
@@ -499,7 +500,7 @@ PlaySong(void far *);
 /*the length of the chunk at p (only 16 bits of it)*/
 /*C_08E4_0A0A*/ChunkLength(unsigned char far *p)
 {
-	long n;
+	int32 n;
 
 	n = (p[4] << 24) + (p[5] << 16) + (p[6] << 8) + p[7];
 	return n;
@@ -508,7 +509,7 @@ PlaySong(void far *);
 /*a meta event of track t: sets the tempo*/
 /*C_08E4_0A4B*/void MidiMetaEvent(int t, int type, register int len)
 {
-	long tempo;
+	int32 tempo;
 	register int i;
 
 	switch (type) {
@@ -527,7 +528,7 @@ PlaySong(void far *);
 }
 
 /*adds a delta time to track t*/
-/*C_08E4_0AF6*/void TrackAddDelta(int t, long delta)
+/*C_08E4_0AF6*/void TrackAddDelta(int t, int32 delta)
 {
 	D_3FE6[t] += delta;
 }
@@ -535,7 +536,7 @@ PlaySong(void far *);
 /*the track whose event comes next; advances the time to it*/
 /*C_08E4_0B10*/NextTrack()
 {
-	long min;
+	int32 min;
 	register int i;
 	register int t;
 
@@ -564,7 +565,7 @@ PlaySong(void far *);
 	int type;
 	int len;
 	int ofs;
-	long delta;
+	int32 delta;
 	register int ch;
 	register int t;
 

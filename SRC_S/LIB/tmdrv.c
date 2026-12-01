@@ -4,21 +4,22 @@
  * (far pointers made of the driver's segment and the offsets in its header)
  */
 
+#include "seport.h"	/*int16, uint16, int32, uint32 (Exhume's portable.h)*/
 #include <dos.h>
 
 typedef void (far *tDrvFunc)();
 
 /*the entry points: driver segment and an offset of its header*/
-#define ENTRY(seg, off) ((tDrvFunc)(((long)(seg) << 16) | (off)))
+#define ENTRY(seg, off) ((tDrvFunc)(((int32)(seg) << 16) | (off)))
 
 extern char tmDrvName[];/*"TM.DRV"*/
 extern char superTmDrvName[];/*"SUPERTM.DRV"*/
 
 /*LZC_load: load a file (into buf, or allocated when buf is 0)*/
-extern void far * pascal LZC_load(char far *name, int kind, void far *buf, int flags, long x);
+extern void far * pascal LZC_load(char far *name, int kind, void far *buf, int flags, int32 x);
 extern void far *EMS_map(void far *p);/*map an EMS pointer: handed to the drivers (header +2E / +0C)*/
 
-extern unsigned far *D_201A;/*TM.DRV: its header (an offset per entry point)*/
+extern uint16 far *D_201A;/*TM.DRV: its header (an offset per entry point)*/
 extern tDrvFunc D_2020;/*TM.DRV entry points, by header offset: +04*/
 extern tDrvFunc D_2024;/*+06*/
 extern tDrvFunc drvPutChar;/*+02*/
@@ -43,7 +44,7 @@ extern tDrvFunc D_3530;/*+10*/
 extern tDrvFunc D_3534;/*+14*/
 extern tDrvFunc D_353A;/*+20*/
 
-extern unsigned far *D_34F2;/*SUPERTM.DRV: its header*/
+extern uint16 far *D_34F2;/*SUPERTM.DRV: its header*/
 extern tDrvFunc D_2B30;/*SUPERTM.DRV entry points: +08*/
 extern tDrvFunc D_2B6A;/*+06*/
 extern tDrvFunc D_2B94;/*+0A*/

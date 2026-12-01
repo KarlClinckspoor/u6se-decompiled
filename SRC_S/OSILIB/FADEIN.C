@@ -4,24 +4,25 @@
  * the OSI library: palette fades, fading a picture in (U.EXE's FADE_in, through the
  * driver; in other modes than 13h the picture is just shown)
  */
+#include "seport.h"	/*int16, uint16, int32, uint32 (Exhume's portable.h)*/
 #include <stdlib.h>
 
 /*a drawing surface (see OSI.INC)*/
 struct tSurface {
-	unsigned segment;/*+00 segment of the pixels*/
-	unsigned *scanlines;/*+02 offset of each line*/
-	int left, top, right, bottom;/*+04 the clipping window (inclusive)*/
+	uint16 segment;/*+00 segment of the pixels*/
+	uint16 *scanlines;/*+02 offset of each line*/
+	int16 left, top, right, bottom;/*+04 the clipping window (inclusive)*/
 };
-struct tRGB { int r, g, b; };
+struct tRGB { int16 r, g, b; };
 
-extern int vidMode;/*vidMode: the video mode last set*/
+extern int16 vidMode;/*vidMode: the video mode last set*/
 extern int (*D_2B34)(struct tSurface *s, int x, int y);/*driver: the color of a pixel*/
 extern void (*D_2BBA)(struct tSurface *src, struct tSurface *dst);/*driver: copy a surface's window*/
 extern void (pascal *D_2B84)(int index, struct tRGB *c);/*driver: get a palette entry*/
 extern void (pascal *D_2B88)(int index, struct tRGB *c);/*driver: set a palette entry*/
 extern void far VID_waitRetrace(void);/*VID_waitRetrace*/
 extern int pascal PAL_colorsUsed(struct tSurface *s, unsigned char *out, int n);/*PAL_colorsUsed*/
-extern int pascal FADE_step(int *cur, int *target, int n);/*FADE_step*/
+extern int pascal FADE_step(int16 *cur, int16 *target, int n);/*FADE_step*/
 
 /*show the picture src on dst, its colors fading in from the color of dst's top left
   pixel*/
@@ -55,7 +56,7 @@ extern int pascal FADE_step(int *cur, int *target, int n);/*FADE_step*/
 			target[i] = rgb;
 		}
 		(*D_2BBA)(src, dst);
-		while(FADE_step((int *)target, (int *)cur, count * 3)) {
+		while(FADE_step((int16 *)target, (int16 *)cur, count * 3)) {
 			VID_waitRetrace();
 			for(i = 0; i < count; i++)
 				(*D_2B88)(list[i], &target[i]);

@@ -4,17 +4,18 @@
  * the OSI library: palette fades, fading a picture out (U.EXE's FADE_out, through the
  * driver; only in mode 13h)
  */
+#include "seport.h"	/*int16, uint16, int32, uint32 (Exhume's portable.h)*/
 #include <stdlib.h>
 
 struct tSurface;
-struct tRGB { int r, g, b; };
+struct tRGB { int16 r, g, b; };
 
-extern int vidMode;/*vidMode: the video mode last set*/
+extern int16 vidMode;/*vidMode: the video mode last set*/
 extern void (pascal *D_2B84)(int index, struct tRGB *c);/*driver: get a palette entry*/
 extern void (pascal *D_2B88)(int index, struct tRGB *c);/*driver: set a palette entry*/
 extern void far VID_waitRetrace(void);/*VID_waitRetrace*/
 extern int pascal PAL_colorsUsed(struct tSurface *s, unsigned char *out, int n);/*PAL_colorsUsed*/
-extern int pascal FADE_step(int *cur, int *target, int n);/*FADE_step*/
+extern int pascal FADE_step(int16 *cur, int16 *target, int n);/*FADE_step*/
 
 /*fade the colors used in s's window to the palette's color "color", waiting delay
   retraces between the steps*/
@@ -44,7 +45,7 @@ extern int pascal FADE_step(int *cur, int *target, int n);/*FADE_step*/
 			(*D_2B84)(list[i], &cur[i]);
 			target[i] = rgb;
 		}
-		while(FADE_step((int *)cur, (int *)target, count * 3)) {
+		while(FADE_step((int16 *)cur, (int16 *)target, count * 3)) {
 			if(delay)
 				for(i = delay; i--; )
 					VID_waitRetrace();

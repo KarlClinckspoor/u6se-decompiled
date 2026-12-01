@@ -4,6 +4,7 @@
  * the OSI library: formatted output to the text window
  * (U.EXE's TXTPRINT, newer: far strings, pascal output routines, %J)
  */
+#include "seport.h"	/*int16, uint16, int32, uint32 (Exhume's portable.h)*/
 #include <stdarg.h>
 #include <stdlib.h>
 #include <string.h>
@@ -16,7 +17,7 @@ struct tSurface;
 /*a text window (see OSI.INC)*/
 struct tText {
 	struct tSurface *surface;/*+00*/
-	int curX, curY;/*+02 the cursor*/
+	int16 curX, curY;/*+02 the cursor*/
 	unsigned char far *font;/*+06 height (word), ..., width of each character at +4*/
 	char fgColor;/*+0A*/
 	char bgColor;/*+0B*/
@@ -53,8 +54,8 @@ extern void pascal TXT_bufc(int c);/*TXT_bufc: add a character to the window's s
 				switch(c2) {
 					case 'd': outstr(out, itoa(va_arg(ap, int), buf, 10)); break;
 					case 'u': outstr(out, ultoa(va_arg(ap, unsigned), buf, 10)); break;
-					case 'D': outstr(out, ltoa(va_arg(ap, long), buf, 10)); break;
-					case 'U': outstr(out, ultoa(va_arg(ap, unsigned long), buf, 10)); break;
+					case 'D': outstr(out, ltoa(va_arg(ap, int32), buf, 10)); break;
+					case 'U': outstr(out, ultoa(va_arg(ap, uint32), buf, 10)); break;
 					case 'x': outstr(out, strupr(ultoa(va_arg(ap, unsigned), buf, 16))); break;
 					case 'c': (*out)(va_arg(ap, int)); break;
 					case 's': outstr(out, va_arg(ap, char *)); break;

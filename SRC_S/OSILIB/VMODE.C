@@ -4,12 +4,13 @@
  * the OSI library: setting the video mode, and the allocation of the palette's colors
  */
 #pragma inline
+#include "seport.h"	/*int16, uint16, int32, uint32 (Exhume's portable.h)*/
 #include <stdio.h>
 
-extern int D_3CE0[256];/*colors allocated: at each color of a run, the run's length (0: free)*/
+extern int16 D_3CE0[256];/*colors allocated: at each color of a run, the run's length (0: free)*/
 extern void far VID_initPort(void);/*VID_initPort: the CRT status port*/
 
-/*204A*/int vidMode = -1;/*the video mode last set (a graphics mode)*/
+/*204A*/int16 vidMode = -1;/*the video mode last set (a graphics mode)*/
 
 /*set a video mode, through the BIOS (the BIOS equipment word says monochrome for mode 7,
   color otherwise); a graphics mode frees all the palette's colors*/

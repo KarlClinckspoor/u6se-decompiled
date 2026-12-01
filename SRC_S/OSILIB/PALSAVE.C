@@ -3,7 +3,9 @@
  * Worlds of Ultima: The Savage Empire - SAVAGE.EXE
  * the OSI library: save and restore the whole palette
  */
-struct tRGB { int r, g, b; };
+#include "seport.h"	/*int16, uint16, int32, uint32 (Exhume's portable.h)*/
+
+struct tRGB { int16 r, g, b; };
 
 extern void (pascal *D_2B84)(int index, struct tRGB *c);/*driver: get a palette entry*/
 extern void (pascal *D_2B88)(int index, struct tRGB *c);/*driver: set a palette entry*/

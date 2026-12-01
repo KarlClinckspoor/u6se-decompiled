@@ -5,20 +5,22 @@
  * (inline assembly: compiled through the assembler, its fixups in TASM's order)
  */
 
+#include "seport.h"	/*int16, uint16, int32, uint32 (Exhume's portable.h)*/
+
 /*a drawing surface (see surface.c)*/
 struct tSurface {
-	unsigned seg;/*+00 segment of the pixels*/
-	unsigned *lines;/*+02 offset of each line (from line top)*/
-	int left;/*+04 clipping window (inclusive)*/
-	int top;/*+06*/
-	int right;/*+08*/
-	int bottom;/*+0A*/
+	uint16 seg;/*+00 segment of the pixels*/
+	uint16 *lines;/*+02 offset of each line (from line top)*/
+	int16 left;/*+04 clipping window (inclusive)*/
+	int16 top;/*+06*/
+	int16 right;/*+08*/
+	int16 bottom;/*+0A*/
 	char huge *pixels;/*+0C the memory allocated for it*/
 };
 
-extern int vidMode;/*the video mode*/
+extern int16 vidMode;/*the video mode*/
 extern void (far *D_3516)(struct tSurface *, int);/*a TM.DRV routine (header +18)*/
-extern unsigned D_407C[200];/*the screen's line offsets*/
+extern uint16 D_407C[200];/*the screen's line offsets*/
 extern struct tSurface *D_420C;/*the screen*/
 extern struct tSurface *D_420E;/*the back buffer*/
 
