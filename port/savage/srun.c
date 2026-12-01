@@ -11,8 +11,11 @@
 #include "osi.h"
 #include "plat.h"
 #include "dosint.h"
+#include "dosmem.h"
+#include "vgadac.h"
 
 #include <stdint.h>
+#include <stdio.h>
 #include <stdlib.h>
 
 static int pending = -1;   /* the scan code of an extended key, for the next getch */
@@ -53,6 +56,29 @@ void s_set_feed(const char *script)
 	}
 }
 
+/* --dump-screens FILE (tests): at each key read from the feed, before it is given, the screen
+ * (A000:0000, 64000 bytes) and the DAC (768 bytes, 6 bits each) appended to FILE, as KEYFEED.COM's
+ * dump does in DOS (tools/se/keyfeed.py; rp.py savage-screens compares the two) */
+static const char *dump_path;
+
+void s_set_dump(const char *path)
+{
+	FILE *f = fopen(path, "wb");
+	if (f)
+		fclose(f);
+	dump_path = path;
+}
+
+static void dump_screen(void)
+{
+	FILE *f;
+	if (!dump_path || !(f = fopen(dump_path, "ab")))
+		return;
+	fwrite(dos_mk_fp(0xA000, 0), 1, 64000, f);
+	fwrite(vga_palette, 1, 768, f);
+	fclose(f);
+}
+
 static uint16_t take_key(void)
 {
 	return plat_key_available() ? plat_key_get() : 0;
@@ -83,6 +109,7 @@ int getch(void)
 
 	if (feed_i < feed_n) {
 		plat_pump();
+		dump_screen();
 		feed_cnt = 0;
 		return feed[feed_i++].b;
 	}

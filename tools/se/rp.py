@@ -36,7 +36,7 @@ compare, show and log are Exhume's tools/replay.py with --config exhume.toml.
 Environment: SE_DOSBOX_X or EXHUME_DOSBOX_X (a DOSBox-X; else dosbox-x on PATH, tools/Dosbox-X,
 or ../u6-decompiled/tools/Dosbox-X), SE_GAMEDATA. Needs Python 3.11+.
 """
-import argparse, datetime, hashlib, os, shutil, subprocess, sys, tempfile, time, tomllib
+import argparse, datetime, hashlib, os, shutil, struct, subprocess, sys, tempfile, time, tomllib, zlib
 sys.dont_write_bytecode = True
 
 HERE = os.path.dirname(os.path.abspath(__file__))
@@ -433,6 +433,94 @@ def port_chargen(out, timeout=300):
     return 0
 
 
+FRAME = 64000 + 768     # a SCREENS.BIN frame: A000:0000, then the DAC (6 bits each)
+
+
+def frame_png(frame, path):
+    """a SCREENS.BIN frame as a 320x200 PNG"""
+    pal = frame[64000:]
+    rows = b''.join(b'\0' + bytes(c for i in frame[y * 320:(y + 1) * 320]
+                                  for c in (pal[i * 3] * 255 // 63, pal[i * 3 + 1] * 255 // 63,
+                                            pal[i * 3 + 2] * 255 // 63)) for y in range(200))
+
+    def chunk(t, d):
+        return struct.pack('>I', len(d)) + t + d + struct.pack('>I', zlib.crc32(t + d) & 0xffffffff)
+    open(path, 'wb').write(b'\x89PNG\r\n\x1a\n' + chunk(b'IHDR', struct.pack('>IIBBBBB', 320, 200, 8, 2, 0, 0, 0))
+                           + chunk(b'IDAT', zlib.compress(rows, 6)) + chunk(b'IEND', b''))
+
+
+def savage_screens(out, name='_chargen', timeout=600):
+    """a SAVAGE.EXE session in DOS and in the port, the screen and DAC at each key it reads (KEYFEED
+    .COM's dump, the port's --dump-screens), compared frame by frame. The session's keys, gap, date,
+    time and args (SAVAGE.EXE's command line; [_chargen]'s: X) from tests/replay/sessions.toml; it
+    starts from the game folder's saved game (with saved = "stage": the character's) and ends where
+    SAVAGE.EXE runs GAME.EXE (a stub in DOS) or exits. Frames that differ go to OUT as PNGs."""
+    s = session(name, private=True)
+    args = s.get('args', 'X')
+    d = [int(x) for x in s['date'].split('-')]
+    dow = (datetime.date(*d).weekday() + 1) % 7
+    clock = tuple(int(x) for x in s['time'].split(':'))
+    keys = keyfeed.parse_keys(s['keys'], s.get('gap', 30))
+    com = keyfeed.code(keys, (d[0], d[1], d[2], dow), clock, dump=True)[1]
+    out = os.path.abspath(out)
+    shutil.rmtree(out, ignore_errors=True)
+    os.makedirs(out)
+    stage = chargen() if s.get('saved') == 'stage' else None
+    # DOS
+    tmp = tempfile.mkdtemp(prefix='sescr-', dir=tmp_base())
+    try:
+        g = os.path.join(tmp, 'c')
+        shutil.copytree(gamedata(), g)
+        if stage:
+            shutil.copytree(stage, g, dirs_exist_ok=True)
+        open(os.path.join(g, 'KEYFEED.COM'), 'wb').write(com)
+        open(os.path.join(g, 'GAME.EXE'), 'wb').write(STUB_EXE)
+        print('rp: %s in DOS: SAVAGE.EXE %s, %d keys, the screen at each' % (name, args, len(keys)))
+        secs = run_dosbox(g, ['KEYFEED.COM', 'SAVAGE.EXE ' + args, 'echo done > DONE.TXT'], timeout)
+        n = names_in(g)
+        if secs is None or 'SCREENS.BIN' not in n:
+            sys.exit('rp: the DOS run did not finish (%s)' % ('timeout' if secs is None else 'no SCREENS.BIN'))
+        shutil.copy(os.path.join(g, n['SCREENS.BIN']), os.path.join(out, 'dos.bin'))
+    finally:
+        shutil.rmtree(tmp, ignore_errors=True)
+    # the port
+    exe = port_build()
+    home = os.path.join(out, 'home')
+    os.makedirs(home)
+    sg = [x for x in os.listdir(gamedata()) if x.upper() == 'SAVEGAME']
+    if sg:
+        shutil.copytree(os.path.join(gamedata(), sg[0]), os.path.join(home, 'SAVEGAME'))
+    if stage:
+        shutil.copytree(stage, home, dirs_exist_ok=True)
+    pbin = os.path.join(out, 'port.bin')
+    open(pbin, 'wb').close()
+    a = ['--data', gamedata(), '--home', home, '--hidden', '--game-args', args,
+         '--date', '%s %s' % (s['date'], s['time']), '--exit-on-exec', '--dump-screens', pbin,
+         '--feed-dos', ' '.join('%d:%x' % (gg, v) for gg, v in keys)]
+    print('rp: %s in the port (%s)' % (name, exe))
+    r = run_port(exe, a, timeout)
+    open(os.path.join(out, 'port.log'), 'w').write(r.stdout + r.stderr)
+    # compare
+    A, B = open(os.path.join(out, 'dos.bin'), 'rb').read(), open(pbin, 'rb').read()
+    na, nb = len(A) // FRAME, len(B) // FRAME
+    bad = []
+    for i in range(min(na, nb)):
+        fa, fb = A[i * FRAME:(i + 1) * FRAME], B[i * FRAME:(i + 1) * FRAME]
+        if fa != fb:
+            px = sum(1 for k in range(64000) if fa[k] != fb[k])
+            pal = sum(1 for k in range(64000, FRAME) if fa[k] != fb[k])
+            bad.append(i)
+            print('rp: frame %d differs: %d pixels, %d DAC bytes' % (i, px, pal))
+            if len(bad) <= 4:
+                frame_png(fa, os.path.join(out, 'frame%03d_dos.png' % i))
+                frame_png(fb, os.path.join(out, 'frame%03d_port.png' % i))
+    if na != nb:
+        print('rp: DOS has %d frames, the port %d' % (na, nb))
+    ok = not bad and na == nb and na > 0
+    print('rp: %s: %d frames, %s' % (name, na, 'identical to DOS' if ok else 'DIFFERENT from DOS'))
+    return 0 if ok else 1
+
+
 def port_replay(rec, out, timeout=1800, stage=None):
     """replays REC (a RECORD.OUT of the replay DOS build) in the port (--dos-replay), from the
     character [_chargen] makes: a fresh home folder with its saved game, the game folder as
@@ -516,6 +604,8 @@ def main():
     p = sub.add_parser('port'); p.add_argument('rec'); p.add_argument('out'); p.add_argument('--timeout', type=int, default=1800)
     sub.add_parser('port-dgroup')
     p = sub.add_parser('port-chargen'); p.add_argument('out'); p.add_argument('--timeout', type=int, default=300)
+    p = sub.add_parser('savage-screens'); p.add_argument('out'); p.add_argument('--session', default='_chargen')
+    p.add_argument('--timeout', type=int, default=600)
     p = sub.add_parser('compare'); p.add_argument('a'); p.add_argument('b')
     p = sub.add_parser('show'); p.add_argument('state'); p.add_argument('pngdir', nargs='?')
     p = sub.add_parser('log'); p.add_argument('rec')
@@ -545,6 +635,8 @@ def main():
         return port_dgroup()
     if a.cmd == 'port-chargen':
         return port_chargen(a.out, a.timeout)
+    if a.cmd == 'savage-screens':
+        return savage_screens(a.out, a.session, a.timeout)
     if a.cmd == 'compare':
         return exhume('compare', a.a, a.b, '--same-build')
     if a.cmd == 'show':

@@ -50,3 +50,28 @@ time = "12:00:00"
 gap = 30
 timeout = 300
 keys = "c space space space t:Avatar enter b b b b b b j"
+
+# SAVAGE.EXE's screens, DOS against the port (rp.py savage-screens OUT --session NAME): the screen
+# and the DAC at each key it reads. [_chargen] is one; these two cover the rest of SAVAGE.EXE.
+
+[_menu]
+# SAVAGE.EXE X: the main menu's other entries, then ^Q:
+#   s space x10           the story so far: its ten pictures and texts
+#   a space/150           about the game: the credits scroll until a key, 150 polls in
+#   ctrl+q                quit
+args = "X"
+date = "1990-06-01"
+time = "12:00:00"
+gap = 30
+keys = "s space space space space space space space space space space a space/150 ctrl+q"
+
+[_ending]
+# SAVAGE.EXE as GAME.EXE runs it at the end (objcmd.c's Cutscene5): the configuration, the days,
+# months and years taken, Aiela's ending (LA). Its thirteen texts, then it quits. From the
+# character's saved game.
+args = "VMA D105 B103 Y101 LA"
+saved = "stage"
+date = "1990-06-01"
+time = "12:00:00"
+gap = 3
+keys = "space space space space space space space space space space space space space space space"

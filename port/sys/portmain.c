@@ -106,6 +106,7 @@ static int session_only_game;          /* --dos-replay, --record: GAME.EXE alone
 static int exit_on_exec;               /* --exit-on-exec: an exec ends the run (tests) */
 void kbd_set_feed(const char *script); /* port/sys/kbd.c: KEYFEED's mode bios (GAME's KBD_GetKey) */
 void s_set_feed(const char *script);   /* port/savage/srun.c: its mode dos (SAVAGE's kbhit, getch) */
+void s_set_dump(const char *path);     /* port/savage/srun.c: the screen at each fed key */
 
 /* Each program starts with its data as DOS loads it: its BSS zeroed (C0's start-up), and the data
  * of the library both programs link (music.c, LZC.C, HEAP.C, and the port's C of its assembly) as
@@ -325,6 +326,7 @@ static void usage(void)
 		"  --feed SCRIPT       keys typed at GAME.EXE's polls, KEYFEED's mode bios: \"GAP:AX ...\" (tests)\n"
 		"  --feed-dos SCRIPT   keys typed at SAVAGE.EXE's polls, its mode dos: \"GAP:BYTE ...\" (tests)\n"
 		"  --exit-on-exec      end the run where one program would run the other (tests)\n"
+		"  --dump-screens FILE the screen and DAC at each key of --feed-dos, appended to FILE (tests)\n"
 		"  --game-args ARGS    the first program's command line (GAME.EXE's in tests: a recording's;\n"
 		"                      N, no music card; SAVAGE.EXE's: X, no introduction)\n"
 		"  --date DATE         a fixed clock, \"YYYY-MM-DD[ HH:MM[:SS[.hh]]]\" (time 12:00 if left out);\n"
@@ -334,6 +336,7 @@ static void usage(void)
 }
 
 static void pump_hook_chain(void);
+static void overlay_idle(void);
 
 int main(int argc, char **argv)
 {
@@ -368,6 +371,7 @@ int main(int argc, char **argv)
 		else if (!strcmp(a, "--feed")) kbd_set_feed(ARG);
 		else if (!strcmp(a, "--feed-dos")) s_set_feed(ARG);
 		else if (!strcmp(a, "--exit-on-exec")) exit_on_exec = 1;
+		else if (!strcmp(a, "--dump-screens")) s_set_dump(ARG);
 		else if (!strcmp(a, "--date")) {
 			const char *d = ARG;
 			if (dos_set_fixed_clock(d) != 0) { fprintf(stderr, "--date: not a date: %s\n", d); return 2; }
@@ -438,6 +442,7 @@ int main(int argc, char **argv)
 		overlay_init(font);
 	}
 	plat_set_pump_hook(pump_hook_chain);
+	overlay_set_idle_hook(overlay_idle);
 
 	if (dos_replay)
 		se_rp_set_replay(dos_replay, game_home);
@@ -503,6 +508,15 @@ void session_new_game(void) {}
 extern void overlay_pump_hook(void);
 void se_timer_pump(void);
 const void *mcga_info_ptr(void);       /* port/gfx/mcga.c: the tGr block */
+/* while the settings screen is open its loop pumps the platform without the chain below (the pump
+ * hook is not re-entered): the test options still run (--keys, --run-ms) */
+static void overlay_idle(void)
+{
+	run_key_script();
+	if (run_ms && plat_real_ms() >= run_ms)
+		port_exit(0);
+}
+
 static void pump_hook_chain(void)
 {
 	static int have_font;

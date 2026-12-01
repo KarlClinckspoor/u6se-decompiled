@@ -135,7 +135,7 @@ section = "HEAP"
 lo = 0x6F1C
 hi = 0x6F45
 scope = "cross"
-why = "the graphics driver's block at CS:2DB0..2DD8 (the driver loads at heap offset 416Ch, in the same order every run): zeros in the driver's image that no instruction of the driver addresses, which in DOS hold stack-like words written from outside the game (a far pointer to MapSurface's scan lines and its clip rectangle, small words); not yet explained, and the port's C driver has no such bytes"
+why = "the graphics driver's block at CS:2DB0..2DD8 (the driver loads at heap offset 416Ch, in the same order every run): zeros in the driver's image that no instruction of the driver addresses, which in DOS hold stack-like words written from outside the game (a far pointer to MapSurface's scan lines and its clip rectangle, small words); not yet explained, and the port's C driver has no such bytes. Ruled out: the driver's own stack (no instruction loads SS), and the replay build's STACKRP.ASM (it fills and measures the game's stack only)"
 
 [[replay.mask]]
 section = "BSS"

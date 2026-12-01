@@ -1003,7 +1003,7 @@ Journey onward; fromTitle: it comes after the introduction*/
 /*the acknowledgments: the 13 shapes of create.lzc 6 scrolling up*/
 /*C_034C_1829*/void Credits() {
 	int y;
-	int total;
+	int total STACK_JUNK(0);/*never set before the sum: DOS starts from what the stack held*/
 	int i;
 	int h;
 

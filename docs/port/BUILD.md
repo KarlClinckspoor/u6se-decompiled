@@ -40,7 +40,14 @@ options).
 
 ## Tests
 
-Both builds pass the same checks: `rp.py port-chargen` and `rp.py port` on each DOS recording.
-For the Windows build, set `SE_PORT` to its `se.exe`:
+Both builds pass the same checks:
+- `rp.py port-chargen`;
+- `rp.py savage-screens` for `_chargen`, `_menu` and `_ending`;
+- `rp.py port` on each DOS recording.
 
-    $env:SE_PORT = "C:\...\build\win\se.exe"; python tools/se/rp.py port-chargen build/win_chargen
+For the Windows build, set `SE_PORT` to its `se.exe`, from Git Bash:
+
+    SE_PORT="$(pwd -W)/build/win/se.exe" python tools/se/rp.py port-chargen build/win_chargen
+
+(DOSBox-X's runs timed out when started from a PowerShell whose TMP named a scratch folder; from
+Git Bash they did not.)

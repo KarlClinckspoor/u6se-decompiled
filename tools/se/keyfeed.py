@@ -109,9 +109,14 @@ def parse_keys(text, gap=30, mode='dos'):
     return out
 
 
-def code(keys, date=(1990, 1, 1, 1), clock=(12, 0, 0), mode='dos'):
+def code(keys, date=(1990, 1, 1, 1), clock=(12, 0, 0), mode='dos', dump=False):
     """the program: [(offset, bytes, text)] and the whole image. date = (year, month, day, day of
-    the week), clock = (hours, minutes, seconds), both for mode dos"""
+    the week), clock = (hours, minutes, seconds), both for mode dos. dump (mode dos): at each key
+    read from the script, before it is given, the screen (A000:0000, 64000 bytes) and the DAC (768
+    bytes, 6 bits each) are appended to C:\\SCREENS.BIN, which the TSR creates empty. The file is
+    opened, appended to and closed each time, in the program's own PSP, before DOS is entered:
+    the program's handles are as they were (rp.py savage-screens compares these with the port's)"""
+    assert not dump or mode == 'dos'
     year, month, day, dow = date
     hh, mm, ss = clock
     vec = 0x21 if mode == 'dos' else 0x16
@@ -213,6 +218,8 @@ def code(keys, date=(1990, 1, 1, 1), clock=(12, 0, 0), mode='dos'):
 
     at('read')
     entry('rend')
+    if dump:
+        op(lambda L, o: b'\xe8' + w(L['dump'] - (o + 3)), 'call dump')
     if mode == 'dos':
         ref([0x2e, 0x8a, 0x84], 'script', [], 'mov al,cs:[si+script+2] ; the key', add=2)
     else:
@@ -242,12 +249,77 @@ def code(keys, date=(1990, 1, 1, 1), clock=(12, 0, 0), mode='dos'):
         op(b'\xba' + w(ss << 8), 'mov dx,%04Xh            ; %02d.00 s' % (ss << 8, ss))
         op(b'\xcf', 'iret')
 
+    if dump:
+        at('dump')                   # every register kept; DS and ES set as needed
+        for r, t in ((0x50, 'ax'), (0x53, 'bx'), (0x51, 'cx'), (0x52, 'dx'), (0x57, 'di')):
+            op(bytes([r]), 'push ' + t)
+        op(b'\x1e', 'push ds')
+        op(b'\x06', 'push es')
+        op(b'\x0e', 'push cs')
+        op(b'\x1f', 'pop ds')
+        ref([0xba], 'fname', [], 'mov dx,offset fname')
+        op(b'\xb8\x01\x3d', 'mov ax,3D01h            ; open, write only')
+        op(b'\xcd\x21', 'int 21h')
+        jcc(0x72, 'dout', 'jc dout')
+        op(b'\x8b\xd8', 'mov bx,ax')
+        op(b'\x33\xc9', 'xor cx,cx')
+        op(b'\x33\xd2', 'xor dx,dx')
+        op(b'\xb8\x02\x42', 'mov ax,4202h            ; to its end')
+        op(b'\xcd\x21', 'int 21h')
+        op(b'\xb8\x00\xa0', 'mov ax,0A000h')
+        op(b'\x8e\xd8', 'mov ds,ax')
+        op(b'\x33\xd2', 'xor dx,dx')
+        op(b'\xb9\x00\xfa', 'mov cx,64000')
+        op(b'\xb4\x40', 'mov ah,40h              ; the screen')
+        op(b'\xcd\x21', 'int 21h')
+        op(b'\x0e', 'push cs')
+        op(b'\x1f', 'pop ds')
+        op(b'\x0e', 'push cs')
+        op(b'\x07', 'pop es')
+        op(b'\x53', 'push bx')
+        op(b'\xba\xc7\x03', 'mov dx,3C7h')
+        op(b'\x32\xc0', 'xor al,al')
+        op(b'\xee', 'out dx,al               ; the DAC, read from 0')
+        op(b'\xba\xc9\x03', 'mov dx,3C9h')
+        ref([0xbf], 'dac', [], 'mov di,offset dac')
+        op(b'\xb9\x00\x03', 'mov cx,768')
+        op(b'\xfc', 'cld                     ; (iret gives the caller its flags back)')
+        at('dloop')
+        op(b'\xec', 'in al,dx')
+        op(b'\xaa', 'stosb')
+        op(lambda L, o: b'\xe2' + rel8(o + 2, L['dloop']), 'loop dloop')
+        op(b'\x5b', 'pop bx')
+        ref([0xba], 'dac', [], 'mov dx,offset dac')
+        op(b'\xb9\x00\x03', 'mov cx,768')
+        op(b'\xb4\x40', 'mov ah,40h')
+        op(b'\xcd\x21', 'int 21h')
+        op(b'\xb4\x3e', 'mov ah,3Eh              ; close')
+        op(b'\xcd\x21', 'int 21h')
+        at('dout')
+        op(b'\x07', 'pop es')
+        op(b'\x1f', 'pop ds')
+        for r, t in ((0x5f, 'di'), (0x5a, 'dx'), (0x59, 'cx'), (0x5b, 'bx'), (0x58, 'ax')):
+            op(bytes([r]), 'pop ' + t)
+        op(b'\xc3', 'ret')
+        at('fname')
+        op(b'C:\\SCREENS.BIN\0', "db 'C:\\SCREENS.BIN',0")
+        at('dac')
+        op(bytes(768), 'db 768 dup(0)')
+
     at('script')
     for g, v in keys:
         op(w(g) + w(v), 'dw %5d, %04Xh' % (g, v))
     op(w(0xffff) + w(0), 'dw 0FFFFh, 0              ; the end')
 
     at('init')                       # kept resident with the rest: it is small
+    if dump:
+        ref([0xba], 'fname', [], 'mov dx,offset fname')
+        op(b'\x33\xc9', 'xor cx,cx')
+        op(b'\xb4\x3c', 'mov ah,3Ch              ; C:\\SCREENS.BIN, empty')
+        op(b'\xcd\x21', 'int 21h')
+        op(b'\x8b\xd8', 'mov bx,ax')
+        op(b'\xb4\x3e', 'mov ah,3Eh')
+        op(b'\xcd\x21', 'int 21h')
     op(b'\xb8' + w(0x3500 | vec), 'mov ax,35%02Xh' % vec)
     op(b'\xcd\x21', 'int 21h')
     ref([0x89, 0x1e], 'old', [], 'mov [old],bx')

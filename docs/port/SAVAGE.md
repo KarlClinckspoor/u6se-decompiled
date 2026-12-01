@@ -63,10 +63,33 @@ The OBJLIST it writes is the DOS run's, byte for byte (`objlist_sha1` in
 `tests/replay/sessions.toml`). The DOS gates are unchanged: `SAVAGE.EXE` and `GAME.EXE` are both
 identical to the originals.
 
+`python tools/se/rp.py savage-screens OUT --session NAME` compares the screens.
+- **How:** it runs a SAVAGE.EXE session in DOSBox-X and in the port, with the same date, time
+  and keys typed at the same polls (KEYFEED.COM's mode dos; the port's `--feed-dos`).
+- **Frames:** at every key SAVAGE.EXE reads, before the key is given, the screen (A000:0000) and
+  the DAC are appended to a file: KEYFEED.COM's dump in DOS, `--dump-screens` in the port.
+- **Result:** the two files must be equal frame by frame (`tests/replay/sessions.toml`).
+
+  | Session | What it covers | Frames identical to DOS |
+  |---|---|---|
+  | `_chargen` | character creation | 18 |
+  | `_menu` | The Story So Far, the credits, ^Q | 14 |
+  | `_ending` | the whole ending, Aiela's | 13 |
+
+  This includes the dithered backgrounds made with the seeded random generator.
+- **Found by it:** `main.c`'s `Credits` sums the credits' heights into a local it never clears
+  (`total`). DOS starts from what the stack held, which is 0 on this path. The port had host
+  junk there and scrolled no credits. `STACK_JUNK(0)` sets it on the host only.
+- **Why not a replay build:** SAVAGE.EXE's inputs are its keys, the clock and a few DOS queries,
+  which the key feed and `--date` pin. A replay build, with a DGROUP dump like GAME.EXE's, is
+  still to do.
+
 Seen headless, with screenshots:
 - the ending, run as GAME.EXE runs it (`--game-args "VMA D105 B103 Y101 LA"`, keys from
   `--feed-dos`): every scene and text, then "CONGRATULATIONS", text mode, and the exit;
 - GAME.EXE without a character (`--game` from the game folder's saved game): "You must first
   create a character", then SAVAGE.EXE X at its main menu.
 
-Not yet: `SAVAGE.EXE`'s replay build and sessions. Its keys are read live, not recorded.
+Not yet: `SAVAGE.EXE`'s replay build (recording a live session's keys, and its data compared
+beside its screens). The title and introduction, which run on time and on the music, are not
+compared: they read no keys.
