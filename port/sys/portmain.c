@@ -19,6 +19,7 @@
 #include "overlay.h"
 #include "settings.h"
 #include "gfx/mcga.h"
+#include "video.h"
 
 #include <setjmp.h>
 #ifdef _WIN32
@@ -232,6 +233,8 @@ void port_exit(int code)
 {
 	if (screenshot_path)
 		write_screenshot(screenshot_path);
+	video_pump();	/* the frames up to the end */
+	video_close();
 	plat_shutdown();
 	exit(code);
 }
@@ -340,6 +343,7 @@ static void usage(void)
 		"                      saved game in --home, writing STATE.OUT there (tests)\n"
 		"  --hidden            no window (replays, tests)\n"
 		"  --screenshot FILE   write the screen as a BMP when the game ends\n"
+		"  --video FILE        the session as a video (ffmpeg, or SE_FFMPEG), at the game's pace\n"
 		"  --run-ms N          end the session after N ms (tests)\n"
 		"  --keys SCRIPT       type keys at given times (tests): \"1500:up 2000:a\"\n"
 		"  --cpuspeed N        CpuSpeed, the delay loop's calibration (tests: DOS's under DOSBox-X)\n"
@@ -373,7 +377,7 @@ int main(int argc, char **argv)
 	char *gargv[3];
 	char *game_args = 0;
 	int start_game = 0;
-	const char *fixes_opt = 0, *enhance_opt = 0;
+	const char *fixes_opt = 0, *enhance_opt = 0, *video_path = 0;
 
 	for (i = 1; i < argc; i++) {
 		const char *a = argv[i];
@@ -384,6 +388,7 @@ int main(int argc, char **argv)
 		else if (!strcmp(a, "--dos-replay")) dos_replay = ARG;
 		else if (!strcmp(a, "--hidden")) hidden = 1;
 		else if (!strcmp(a, "--screenshot")) screenshot_path = ARG;
+		else if (!strcmp(a, "--video")) video_path = ARG;
 		else if (!strcmp(a, "--scale")) scale = atoi(ARG);
 		else if (!strcmp(a, "--fullscreen")) fullscreen = 1;
 		else if (!strcmp(a, "--no-aspect")) aspect = 0;
@@ -506,6 +511,8 @@ int main(int argc, char **argv)
 		osi_set_replay_speed(0);
 	dos_set_exec_handler(on_exec);
 	dos_exit_hook = port_exit;
+	if (video_path && video_open(video_path) != 0)
+		exit(1);
 
 	/* The first program: SAVAGE.EXE, as in DOS (the title, the menu, character creation; it runs
 	 * GAME.EXE), or with --game, and always for a recording or a replay, GAME.EXE. Its command
@@ -590,6 +597,7 @@ static void pump_hook_chain(void)
 		}
 	}
 	overlay_pump_hook();
+	video_pump();	/* --video, live play */
 	se_timer_pump();
 	run_key_script();
 	if (run_ms && plat_real_ms() >= run_ms)

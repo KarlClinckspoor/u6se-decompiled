@@ -136,6 +136,24 @@ What these comparisons caught in the port itself:
   Triolo carries a readied bow). The port now returns the value under `#ifndef __TURBOC__`.
   Melee fights never call the function, so `combat` did not show it.
 
+`tools/se/missing_returns.py` looks for more of these. clang's `-Wreturn-type`, run with the
+port's own compile commands, lists the functions that can end without a value (gcc gives no such
+warning for implicit `int`). The script then finds the calls that use the value. Findings read
+and found harmless go in its REVIEWED table. It still lists four functions, not yet fixed:
+`AddObj` (Ultima VI's CR-020), `DeleteObj` (whose value `SPELL_ReviveNPC` passes to a healer's
+resurrect script), `PushBoulder` and `OrchidLoseHP`.
+
+### Videos
+
+`rp.py port REC OUT --video FILE.mp4` also films the replay (the port's `--video`, through
+ffmpeg on the side the port runs on; `SE_FFMPEG` names another). There is one frame for each
+tick of the game's clock, 18.2 a second. Under replay that clock is virtual, so the same
+recording always gives the same video. It counts the time the game's busy-loop delays would have
+taken (they take none in a replay), plus 25 ms for each key poll (`SRC/console.c`'s key read):
+on the map the game waits only by polling, and a recording's keys come 40 polls apart, one a
+second. The polls' share is an approximation, for the video only. The frames show the game's
+screen without the port's overlay, and the dumps are the same with or without `--video`.
+
 ## Results
 
 `smoke` (36 checkpoints), `walk` (80) and `save` (40, with the game's own save): the recording,

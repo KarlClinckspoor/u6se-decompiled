@@ -120,12 +120,15 @@ keys = "space space space space t:weatherproof enter space space space space t:b
 # Avatar's inventory (F1; Use, Tab, its first slot: "Grenade lit!", KegFuse 3, KegObject its
 # slot), readies it (Tab, Enter) and throws it at a tile two west (Attack, left left, Enter:
 # "Attack with lit grenade-nothing!", the grenade gone; throwing clears no fuse, dropping does).
-# An hour passes: the fuse runs out and Detonate blows up what the slot then holds, off-screen at
-# its old place. With explosive-fuse on, nothing: the port goes its own way there
+# Then Triolo, in solo mode (2), drops one of his arrows on the floor south-west of him (Drop,
+# Enter on his first slot, 1, down, Enter): the new object takes the grenade's freed slot (the
+# free list is last in, first out). An hour passes: the fuse runs out and Detonate blows up what
+# the slot then holds, the arrow, in view. With explosive-fuse on, nothing: the arrow stays, and
+# the port goes its own way there
 [explosive-fuse]
 feed = 40
 setup = "debug"
-keys = "space space space space t:weatherproof enter space space space space t:bye enter space altnum+214 t:18a enter t:031 enter t:0 enter g down g down f1 u tab enter tab enter a left left enter enter enter enter altnum+215 enter enter enter altnum+213 enter"
+keys = "space space space space t:weatherproof enter space space space space t:bye enter space altnum+214 t:18a enter t:031 enter t:0 enter g down g down f1 u tab enter tab enter a left left enter enter enter enter 2 d enter t:1 enter down enter enter enter altnum+215 enter enter enter altnum+213 enter"
 
 # Dismissing a member on a later member's turn (fix SE-006, dismiss-active): the party goes beside
 # Rafkin (go to NPC 7: south-east of him), talks to him (Talk, Home: north-west; five pages) and
@@ -184,6 +187,18 @@ keys = "space space space space t:weatherproof enter space space space space t:b
 feed = 40
 setup = "crowded"
 keys = "space space space space t:weatherproof enter space space space space t:bye enter space ctrl+s y down"
+
+# The same loss seen in the game (fix SE-008): setup crowded again. After the opening, Triolo's
+# inventory (F2) is empty and Intanya's hut bare: their objects are in OBJBLKDC, which did not
+# fit. Down to level 1 (Goto 050,050,1: every surface area unloads, DC written back), up to
+# 1F5,123 (a window of DB, EB, DC and EC, without the crowded CB: everything fits), then to the
+# hut at 19C,126 (the window stays) and F2 again. In DOS DC was written empty: the hut stays
+# bare and Triolo has nothing. With --fixes full-object-table the hut has its things again and
+# Triolo his arrows, bow and pouches
+[full-object-table-seen]
+feed = 40
+setup = "debug crowded"
+keys = "space space space space t:weatherproof enter space space space space t:bye enter space f2 space altnum+214 t:050 enter t:050 enter t:1 enter space altnum+214 t:1f5 enter t:123 enter t:0 enter altnum+214 t:19c enter t:126 enter t:0 enter f2 space space"
 
 [_chargen]
 # SAVAGE.EXE X (no title, no introduction) from a fresh copy of the game, typed by KEYFEED.COM

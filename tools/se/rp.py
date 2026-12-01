@@ -659,6 +659,7 @@ def savage_screens(out, name='_chargen', timeout=600):
 
 
 PORT_FIXES = None      # rp.py port --fixes LIST: the port's fixes on in the replay (tests)
+PORT_VIDEO = None      # rp.py port --video FILE: the replay as an .mp4 too (the port's --video)
 
 
 def port_replay(rec, out, timeout=1800, stage=None):
@@ -685,10 +686,21 @@ def port_replay(rec, out, timeout=1800, stage=None):
         a += ['--fixes', PORT_FIXES]              # where no fix is reached the run stays DOS's
     if rec_args(rec):
         a += ['--game-args', rec_args(rec)]       # GAME.EXE's command line, the recording's
+    video = os.path.join(out, 'replay.mp4')
+    if PORT_VIDEO:                                # written in OUT (a path the port's side can name)
+        a += ['--video', wsl_path(out) + '/replay.mp4' if on_wsl_side() else video]
     print('rp: replaying %s in the port (%s)' % (rec, exe))
     t0 = time.time()
     r = run_port(exe, a, timeout)
     open(os.path.join(out, 'port.log'), 'w').write(r.stdout + r.stderr)
+    if PORT_VIDEO:
+        if os.path.exists(video):
+            if os.path.abspath(PORT_VIDEO) != video:
+                os.makedirs(os.path.dirname(os.path.abspath(PORT_VIDEO)), exist_ok=True)
+                shutil.move(video, PORT_VIDEO)
+            print('rp: video %s' % PORT_VIDEO)
+        else:
+            print('rp: no video written (%s)' % os.path.join(out, 'port.log'))
     names = {n.upper(): n for n in os.listdir(home)}
     if 'STATE.OUT' in names:
         shutil.move(os.path.join(home, names['STATE.OUT']), os.path.join(out, 'STATE.OUT'))
@@ -765,6 +777,7 @@ def main():
     p = sub.add_parser('port'); p.add_argument('rec'); p.add_argument('out'); p.add_argument('--timeout', type=int, default=1800)
     p.add_argument('--fixes', help="the port's fixes on (all, or names): where none is reached, still DOS's run")
     p.add_argument('--ending', help='the session ends at the last cut scene: its ending argument (LA, LT, none)')
+    p.add_argument('--video', help='write the replay as this .mp4 too (ffmpeg in the port\'s side; not committed)')
     sub.add_parser('port-dgroup')
     p = sub.add_parser('port-chargen'); p.add_argument('out'); p.add_argument('--timeout', type=int, default=300)
     p = sub.add_parser('port-switch'); p.add_argument('out'); p.add_argument('--timeout', type=int, default=300)
@@ -796,8 +809,9 @@ def main():
     if a.cmd == 'replay':
         return replay(a.rec, a.out, a.timeout)
     if a.cmd == 'port':
-        global PORT_FIXES
+        global PORT_FIXES, PORT_VIDEO
         PORT_FIXES = a.fixes
+        PORT_VIDEO = a.video
         return port_check(a.rec, a.out, a.timeout, a.ending)
     if a.cmd == 'port-dgroup':
         return port_dgroup()

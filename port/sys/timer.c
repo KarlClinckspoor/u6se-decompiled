@@ -26,6 +26,7 @@
 #include "osi.h"
 #include "dosint.h"
 #include "plat.h"
+#include "video.h"
 
 #define PIT_HZ 1193182u
 #define TICK_NS 54925416u          /* 65536 / 1193182 s, in ns */
@@ -126,6 +127,7 @@ void osi_wait_tick(uint32_t seen)
 	plat_pump();
 	if (replaying) {
 		virt_ticks = seen + 1;
+		video_tick();	/* --video: a replay's frame of this tick, at the same point every run */
 		pace_to(virt_ticks);
 		return;
 	}
@@ -213,10 +215,39 @@ static uint64_t spin_clock_ns;
 
 #define SPIN_RESYNC_NS 20000000u   /* behind by more than 20 ms: start again from now */
 
+/* Under replay the busy loops take no time, and GAME.EXE waits almost only in them (TimerDelay,
+ * pit.c), so the virtual tick count hardly moves. --video counts the time they would have taken
+ * instead (video.c): it reads nothing the game decides on. */
+static uint64_t replay_spin_ns;
+
+uint32_t osi_video_ticks(void)
+{
+	return replaying ? virt_ticks + (uint32_t)(replay_spin_ns / TICK_NS) : osi_ticks();
+}
+
+/* A keyboard poll under replay (SRC/console.c's key read, before the replay hook): 25 ms of
+ * --video's clock. On the map the game waits
+ * in no busy loop, only polls the keyboard, so without this a whole walk or fight would pass in
+ * a frame. A recording's keys are offered 40 polls apart: a second each. An approximation, for
+ * the video only. */
+#define VIDEO_POLL_NS 25000000u
+
+void osi_video_poll(void)
+{
+	if (replaying) {
+		replay_spin_ns += VIDEO_POLL_NS;
+		video_tick();
+	}
+}
+
 void osi_spin_ns(uint64_t ns)
 {
 	uint64_t now;
 
+	if (ns && osi_replaying()) {
+		replay_spin_ns += ns;
+		video_tick();
+	}
 	if (ns == 0 || osi_replaying())
 		return;
 	now = (uint64_t)plat_ms() * 1000000u;

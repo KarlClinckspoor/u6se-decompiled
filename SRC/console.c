@@ -801,6 +801,14 @@ or 0 if none*/
 		CON_putch0(0);/*line full: new line*/
 	promptX = CurClip->curX + CurClip->originX;
 	promptY = CurClip->curY + CurClip->originY;
+#ifndef __TURBOC__
+	{
+		/*the port's --video: a key poll's time on the video's clock under replay, where the
+		  replay hook answers without KBD_GetKey (port/sys/timer.c)*/
+		extern void osi_video_poll(void);
+		osi_video_poll();
+	}
+#endif
 	ch = KEY(KbdKeepLastOnly);/*KBD_GetKey, through the replay hook (hookgame.h)*/
 	if(ch == 0) {/*animated cursor*/
 		(*CON_PutCharFn)(((PromptCnt ++) & 3) + PromptCh, promptX, promptY);

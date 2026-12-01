@@ -83,9 +83,11 @@ Ultima VI's other faults were checked against Savage Empire's code:
 - **explosive-fuse (SE-003):** the `explosive-fuse` session. The Avatar lights the grenade from
   18A,032 in his inventory, readies it, and throws it at an empty tile ("Attack with lit
   grenade-nothing!"): the grenade is gone, but throwing, unlike dropping, leaves the fuse
-  running. An hour passes and the fuse blows up whatever its slot then holds, off-screen, at
-  the slot's old place. The port with the fix off is identical to DOS; with
-  `--fixes explosive-fuse` nothing blows up, and the run goes its own way right after the hour.
+  running. Triolo, in solo mode, then drops one of his arrows on the floor beside him: the new
+  object takes the grenade's freed slot (the free list is last in, first out). An hour passes
+  and the fuse blows up whatever its slot then holds: the arrow vanishes, in view. The port with
+  the fix off is identical to DOS; with `--fixes explosive-fuse` the arrow stays, and the run
+  goes its own way right after the hour.
 - **dismiss-active (SE-006):** the `dismiss-active` session. Rafkin joins (the third member)
   and his combat mode is set to CMND in his panel, so his turn waits for keys. In combat, on
   Rafkin's turn, he talks to Triolo, the second member, and dismisses him. In DOS the next
@@ -114,6 +116,13 @@ Ultima VI's other faults were checked against Savage Empire's code:
   | OBJBLKDC | 235 | 0 | 235, the game's file byte for byte |
 
   The port logs what it keeps and writes back (`fix full-object-table: ...` in `port.log`).
+  The `full-object-table-seen` session shows it in the game, with the same setup. After the
+  opening, Intanya's hut is bare and Triolo's inventory empty: their objects are in OBJBLKDC,
+  which did not fit. The party goes down to level 1, which unloads every surface area. Then it
+  comes back up, first to 1F5,123, where the window (DB, EB, DC, EC) leaves out the crowded
+  CB, then to the hut. In DOS, and in the port with the fix off, the hut stays bare and Triolo
+  has nothing. With the fix the hut has its things again, and Triolo his arrows, bow and
+  pouches.
   `save`, `longrun`, `combat` and `smoke` stay identical with `--fixes all`.
 - **inventory-scroll (SE-004): not reachable.** Savage Empire's inventory never scrolls: its
   scroll functions are empty (`STAT_InvenScrollDown`/`Up`, `SRC/status.c`), `+` and `-` change
