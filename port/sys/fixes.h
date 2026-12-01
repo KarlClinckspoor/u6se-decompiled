@@ -18,6 +18,7 @@ enum {
 	FIX_INVENTORY_SCROLL,   /* SE-004 (U6 CR-002): the inventory's scroll stops at the list's end */
 	FIX_WEIGHT_255,         /* SE-005 (U6 CR-014): only a type weighing 255 is immovable */
 	FIX_DISMISS_ACTIVE,     /* SE-006 (U6 CR-017): the member whose turn it is keeps it */
+	FIX_ARCHER_AMMO,        /* SE-007 (U6 CR-013): an NPC passes over a weapon it cannot fire */
 	FIX_COUNT,
 	FLAG_COUNT = FIX_COUNT  /* no enhancements yet */
 };

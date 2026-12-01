@@ -9,5 +9,6 @@ const RtFlag rt_flags[FLAG_COUNT] = {
 	{"inventory-scroll", "SE-004", "scrolling an inventory stops at the end of its items (past it, it could hang)"},
 	{"weight-255", "SE-005", "only an immovable type weighs \"too much\", not a stack that comes to 255"},
 	{"dismiss-active", "SE-006", "dismissing a companion in combat keeps the turn with the right member"},
+	{"archer-ammo", "SE-007", "an NPC out of arrows, bullets, darts, spears or gunpowder fights with another weapon (it stood still)"},
 };
 const int rt_fix_count = FIX_COUNT, rt_flag_count = FLAG_COUNT;

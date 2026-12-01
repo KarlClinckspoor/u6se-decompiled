@@ -24,12 +24,13 @@ Ultima VI's port (u6-decompiled's docs/port/FIXES.md).
 | `inventory-scroll` | SE-004 (U6 CR-002) | The inventory's scroll can go past the items shown (an item readied or unreadied while a bag is open changes the count). The skip loop then reads object -1's status, a byte before the table, and loops for ever if that byte reads "readied" (`SRC/status.c`). Savage Empire's loop counts every slot that is not readied, where Ultima VI's counted only carried ones, so whether it hangs depends on that byte. In Savage Empire the inventory never scrolls, so this cannot happen (see below). | The loop stops at the end of the list. |
 | `weight-255` | SE-005 (U6 CR-014) | "Can not be taken" and "can not go in a container" test the total weight against 255 (tenths of stones): a stack or a full container that comes to exactly 255 counts as immovable (`SRC/objcmd.c`: Get, and pushing onto a container). | Only a type whose own weight is 255 is immovable. |
 | `dismiss-active` | SE-006 (U6 CR-017) | Dismissing a companion during combat leaves the index of the member whose turn it is (`Active`) where it was: it then points at the next member, or past the party (`SRC/talkdr.c`, LeaveParty). | The member whose turn it is keeps it. |
+| `archer-ammo` | SE-007 (U6 CR-013) | An NPC picks its weapon without looking at ammunition (`SRC/combat.c`: `__PickWeapon` in the modes that close in, `COMBAT_PickRangedWeapon` in RANGE). A bow without arrows, a rifle without bullets, a blowgun without darts or an atlatl without spears is still chosen, and `__TryHit` does not fire it. An unloaded flintlock with no gunpowder is chosen too, and `__TryHit` tries to load it each turn. The NPC does nothing, turn after turn. | Such a weapon is passed over. The next best weapon is used. In RANGE mode, with no ranged weapon left, the game's own "Triolo has no ranged weapons!" says so. |
 
 Ultima VI's other faults were checked against Savage Empire's code:
 - **Fixed by Origin in Savage Empire:** CR-005, the healer's body (SE searches the healer's own inventory).
 - **Not in Savage Empire's code:** CR-022, drop-stack (SE's Drop does not take from the first stack of a type).
 - **Things Savage Empire does not have:** the vortex cube, fountains, shrines, the lens, the Seance, spells, the wrapping world map.
-- **Still to look at:** CR-013 (a bow without ammunition), CR-007 (a full object table) and CR-019 (the region cache).
+- **Still to look at:** CR-007 (a full object table) and CR-019 (the region cache).
 
 ### SE-001 in detail
 
@@ -90,11 +91,19 @@ Ultima VI's other faults were checked against Savage Empire's code:
   prompts read "Triolo>": the turn index points past the party, and the game moves the
   companion who left. With `--fixes dismiss-active` the turn passes normally ("Avatar>"), and
   the run goes its own way right after the dismissal.
+- **archer-ammo (SE-007):** the `archer-ammo` session (setup `archer`: Triolo's bow readied,
+  his arrows made pinde). Beside the Myrmidex egg, combat, and the Avatar passes four turns.
+  Triolo is in RANGE mode (a new game's), so each turn he picks the bow and does nothing, and
+  says nothing. The port with the fix off is identical to DOS. With `--fixes archer-ammo`, on
+  his first turn he says "Triolo has no ranged weapons!", and the run goes its own way there
+  (checkpoint 40). `combat`, `magic-combat`, `longrun`, `smoke` and `walk` stay identical with
+  `--fixes all`. This session also found a fault in the port itself, COMBAT_Missile's missing
+  `return` (docs/REPLAY.md).
 - **inventory-scroll (SE-004): not reachable.** Savage Empire's inventory never scrolls: its
   scroll functions are empty (`STAT_InvenScrollDown`/`Up`, `SRC/status.c`), `+` and `-` change
   the party member instead, and `InvenScroll` is only ever set to 0 or lowered from 4 or more.
   So it stays 0 and the skip loop the fix guards never runs. The fix is kept: it costs nothing
   and matches Ultima VI's.
 
-Still to look at from Ultima VI's review: a bow without arrows (CR-013), a full object table
-(CR-007) and the region cache (CR-019).
+Still to look at from Ultima VI's review: a full object table (CR-007) and the region cache
+(CR-019).

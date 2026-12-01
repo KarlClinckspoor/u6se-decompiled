@@ -129,6 +129,13 @@ then the character's), and compares the two runs' dumps and saved games. The por
 in DOS's layout from its own globals (`port/game/dgroup_port.c`, generated), every pointer in
 DOS's form, and lays its C graphics driver's state over the driver's block in HEAP.
 
+What these comparisons caught in the port itself:
+- **COMBAT_Missile** (`SRC/combat.c`) has no `return`. Turbo C leaves Missiles' result in AX,
+  and the AI's line-of-fire test reads it. Compiled for the host, the function returned garbage:
+  an NPC with a ranged weapon readied went another way than in DOS (found by `archer-ammo`, where
+  Triolo carries a readied bow). The port now returns the value under `#ifndef __TURBOC__`.
+  Melee fights never call the function, so `combat` did not show it.
+
 ## Results
 
 `smoke` (36 checkpoints), `walk` (80) and `save` (40, with the game's own save): the recording,

@@ -835,6 +835,12 @@ COMBAT_beginAttacked(void);
 	MissileShooter = objNum;
 	ret = Missiles(GetX(objNum), GetY(objNum), 1, pX_dst, pY_dst, max_range, numTile, 0);
 	MissileShooter = -1;
+#ifndef __TURBOC__
+	/*the original has no return: Turbo C leaves Missiles' result in AX (ret is SI, and the
+	  store above takes an immediate), so the AI's line-of-fire test (dist > 1) gets it. A host
+	  compiler returns garbage, and an NPC with a ranged weapon went another way than in DOS*/
+	return ret;
+#endif
 }
 
 /*tile classes (terrain tiles)*/
@@ -2327,6 +2333,27 @@ COMBAT_beginAttacked(void);
 	return range;
 }
 
+#ifndef __TURBOC__
+/*fix (SE-007), as Ultima VI's CR-013: whether the fix passes over the readied weapon i of
+  att_objNum, a weapon without its ammunition (bow, rifle, blowgun, atlatl) or an unloaded
+  flintlock without gunpowder. __PickWeapon and COMBAT_PickRangedWeapon chose it anyway;
+  __TryHit then does not fire it (or tries to load the flintlock), and the NPC did nothing
+  every turn. FindInvOfType has no cursor, so the callers' NextInv one is kept*/
+static int __CannotFire(int16 att_objNum, int16 i) {
+	int16 typ;
+
+	if(!SE_FIX(FIX_ARCHER_AMMO) || GetCoordUse(i) != 0x18)
+		return 0;
+	typ = GetType(i);
+	return
+		(typ == 0x1f && FindInvOfType(att_objNum, 0x2d) < 0) ||
+		(typ == 0x28 && FindInvOfType(att_objNum, 0x29) < 0) ||
+		(typ == 0x20 && FindInvOfType(att_objNum, 0x24) < 0) ||
+		(typ == 0x25 && FindInvOfType(att_objNum, 0x1a) < 0) ||
+		(typ == 0x32 && GetFrame(i) == 0 && FindInvOfType(att_objNum, 0xcc) < 0);
+}
+#endif
+
 /*choose what an NPC attacks with: the equipped weapon with the best
   damage that reaches the opponent, else its natural attack (att_objNum
   itself)*/
@@ -2348,6 +2375,10 @@ COMBAT_beginAttacked(void);
 			SetQual(i, 1);
 		else if(itemTyp == 0x15)
 			SetQual(i, 0);
+#ifndef __TURBOC__
+		if(__CannotFire(att_objNum, i))
+			continue;
+#endif
 		if(GetCoordUse(i) == 0x18) {
 			dmg = GetDamagePoints(i);
 			if(dmg > max_dmg && __GetWeaponRange(i) >= range) {
@@ -2538,7 +2569,11 @@ COMBAT_beginAttacked(void);
 			SetQual(i, 1);
 		else if(itemTyp == 0x15)
 			SetQual(i, 0);
-		if(__GetWeaponRange(i) < 3 || GetCoordUse(i) != 0x18) {
+		if(__GetWeaponRange(i) < 3 || GetCoordUse(i) != 0x18
+#ifndef __TURBOC__
+			|| __CannotFire(att_objNum, i)/*fix (SE-007)*/
+#endif
+		) {
 			i = NextInv();
 			continue;
 		}

@@ -260,14 +260,19 @@ def rec_setup(rec):
 #                Avatar her mate): Aiela's talk flags 5 (mate) and 6 (spurned) set (TalkFlags[2],
 #                OBJLIST 18F1h + 2, bits 20h and 40h) and Tristia's flag 5 (TalkFlags[33h], bit
 #                20h)
-#   aiela        Aiela chosen: her flag 5 only# each: [(file in SAVEGAME, offset, 'or' or 'set', value)]
+#   aiela        Aiela chosen: her flag 5 only
+#   archer       Triolo's bow (OBJBLKDC's record 153, type 1Fh) readied (status 18h) and his 29
+#                arrows (record 152, type 2Dh) made pinde (type 37h): a bow without arrows, his
+#                best weapon (fix SE-007, archer-ammo)
+# each: [(file in SAVEGAME, offset, 'or' or 'set', value)]
 SETUPS = {'debug': [('OBJLIST', 0x18F2, 'or', 0x40)], 'inprogress': [('OBJLIST', 0x1912, 'or', 0x01)],
           'weight255': [('OBJBLKDD', 2 + 8 * 13 + 6, 'set', 51)],
           'magic': [('OBJBLKDC', 2 + 8 * k + i, 'set', v) for k in range(160, 166)
                     for i, v in enumerate((0x10, 0x09, 0x00, 0x00))],
           'moonstone': [('OBJBLKAI', 2 + 8 * 49 + 6, 'set', 1)],
           'tristia': [('OBJLIST', 0x18F1 + 2, 'or', 0x60), ('OBJLIST', 0x18F1 + 0x33, 'or', 0x20)],
-          'aiela': [('OBJLIST', 0x18F1 + 2, 'or', 0x20)]}
+          'aiela': [('OBJLIST', 0x18F1 + 2, 'or', 0x20)],
+          'archer': [('OBJBLKDC', 2 + 8 * 153, 'set', 0x18), ('OBJBLKDC', 2 + 8 * 152 + 4, 'set', 0x37)]}
 
 
 def stage_for(setup):

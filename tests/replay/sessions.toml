@@ -163,6 +163,16 @@ feed = 40
 setup = "debug moonstone"
 keys = "space space space space t:weatherproof enter space space space space t:bye enter space altnum+214 t:043 enter t:044 enter t:1 enter a up enter space space space space space space space space space space"
 
+# A bow without arrows (fix SE-007, archer-ammo; Ultima VI's CR-013). Setup archer: Triolo's bow
+# readied, his arrows made pinde. Beside the Myrmidex egg (as [combat]), combat, and the Avatar
+# passes four turns while the drones come. Triolo (combat mode RANGE, a new game's:
+# COMBAT_AI_Range) picks the bow every turn; __TryHit does not fire it without arrows, and he
+# does nothing. With --fixes archer-ammo he passes over the bow: "Triolo has no ranged weapons!"
+[archer-ammo]
+feed = 40
+setup = "debug archer"
+keys = "space space space space t:weatherproof enter space space space space t:bye enter space altnum+214 t:197 enter t:142 enter t:0 enter b space space space space altnum+213 space"
+
 [_chargen]
 # SAVAGE.EXE X (no title, no introduction) from a fresh copy of the game, typed by KEYFEED.COM
 # (mode dos: Turbo C's kbhit and getch, which SAVAGE.EXE reads keys with):
