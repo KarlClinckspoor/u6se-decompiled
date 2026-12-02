@@ -6,6 +6,11 @@
 #   cmake -S port -B build/port -DCMAKE_BUILD_TYPE=Release
 #   cmake --build build/port
 cmake_minimum_required(VERSION 3.16)
+# macOS 11 (the release's target) unless set: from macOS 12, Apple's linker writes chained fixups,
+# which refuse a pointer at an unaligned offset, and DOS's data layout has them (S_questions)
+if(NOT CMAKE_OSX_DEPLOYMENT_TARGET AND NOT DEFINED ENV{MACOSX_DEPLOYMENT_TARGET})
+	set(CMAKE_OSX_DEPLOYMENT_TARGET 11.0 CACHE STRING "The oldest macOS the port runs on")
+endif()
 project(seport C)
 
 set(CMAKE_C_STANDARD 99)
