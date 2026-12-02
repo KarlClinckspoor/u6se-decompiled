@@ -1,5 +1,9 @@
-"""Run DOS batch files in a headless DOSBox (or DOSBox-X) on a scratch C: drive."""
-import os, shutil, subprocess
+"""Run DOS batch files in a headless DOSBox (or DOSBox-X) on a scratch C: drive.
+
+A snap DOSBox-X (Ubuntu, CI) hangs headless unless started with -defaultconf -fastlaunch, and has a
+private /tmp: run adds the options, and this module puts the process's temporary folders under the
+home folder (~/tmp), where the snap can see them (Ultima VI's tools/gate.py)."""
+import os, shutil, subprocess, tempfile
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 ROOT = os.path.dirname(os.path.dirname(HERE))
@@ -11,6 +15,15 @@ def dosbox():
     gog = os.path.join(ROOT, 'gamedata', 'DOSBOX', 'DOSBox.exe')
     return (os.environ.get('SE_DOSBOX') or shutil.which('dosbox-x') or shutil.which('dosbox')
             or (gog if os.path.exists(gog) else 'dosbox'))
+
+
+def is_snap(db):
+    return os.name != 'nt' and (db.startswith('/snap/') or os.path.realpath(db).startswith('/snap/'))
+
+
+if is_snap(dosbox()):
+    tempfile.tempdir = os.path.expanduser('~/tmp')
+    os.makedirs(tempfile.tempdir, exist_ok=True)
 
 
 def crlf(src, dst):
@@ -27,7 +40,7 @@ def run(cdir, lines, timeout=1800):
     env = dict(os.environ, SDL_VIDEODRIVER='dummy', SDL_AUDIODRIVER='dummy')
     db = dosbox()
     args = [db, '-conf', conf, '-noconsole'] if 'dosbox-x' not in os.path.basename(db).lower() \
-        else [db, '-conf', conf, '-nogui', '-exit']
+        else [db] + (['-defaultconf', '-fastlaunch'] if is_snap(db) else []) + ['-conf', conf, '-nogui', '-exit']
     subprocess.run(args, env=env, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, timeout=timeout)
 
 
