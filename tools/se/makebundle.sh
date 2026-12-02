@@ -10,10 +10,10 @@
 #
 #     sh tools/se/makebundle.sh [OUT]        # default ~/se-ci-assets.tar.gz.age
 #
-# SE_AGE_RECIPIENT overrides the public key below (Ultima VI's CI key; age-keygen -y KEYFILE
-# prints a key's).
+# SE_AGE_RECIPIENT overrides the public key below (Savage Empire's CI key, its secret half in
+# ~/.config/age/se-ci-key.txt and SE_ASSETS_AGE_KEY; age-keygen -y KEYFILE prints a key's).
 set -e
-RECIPIENT=${SE_AGE_RECIPIENT:-age1vrk5lrqgh8un9lkftadl56t49yaavr6cnvth4n2f2n72npvlqvss3hqf30}
+RECIPIENT=${SE_AGE_RECIPIENT:-age1lv47luhtfd7jj2jxm8jgn2gy2utj7j3fcm2tck9ryjfu5fc8fp4qan8e8y}
 OUT=${1:-$HOME/se-ci-assets.tar.gz.age}
 AGE=$(command -v age || true)
 [ -n "$AGE" ] || [ ! -x "$LOCALAPPDATA/Microsoft/WinGet/Links/age.exe" ] || AGE="$LOCALAPPDATA/Microsoft/WinGet/Links/age.exe"

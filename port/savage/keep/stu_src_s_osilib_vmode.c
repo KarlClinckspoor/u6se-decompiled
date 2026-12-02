@@ -2,8 +2,7 @@
  * SAVAGE.EXE after another program in the same process (skeep.c). Do not edit. */
 #include "../../../SRC_S/OSILIB/VMODE.C"
 
-#define KEEP_(v) { static unsigned char s_[sizeof(v)]; if (restore) memcpy((void *)&(v), s_, sizeof(v)); else memcpy(s_, (const void *)&(v), sizeof(v)); }
-void *memcpy(void *, const void *, __SIZE_TYPE__);
+#define KEEP_(v) { static unsigned char s_[sizeof(v)]; if (restore) __builtin_memcpy((void *)&(v), s_, sizeof(v)); else __builtin_memcpy(s_, (const void *)&(v), sizeof(v)); }
 void skeep_src_s_osilib_vmode(int restore)
 {
 	KEEP_(_AX)
