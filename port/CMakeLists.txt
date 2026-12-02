@@ -74,7 +74,7 @@ file(GLOB DGROUP_PORT ${CMAKE_CURRENT_SOURCE_DIR}/game/dgroup_port.c)
 add_library(segame OBJECT ${GAME_C} ${LIB_C} ${TU_WRAP} ${DGROUP_PORT} game/gamestat_port.c game/monsdata_port.c
 	game/rpport.c ${EXHUME_REPLAY})
 target_include_directories(segame PRIVATE ${GAME_SRC} ${CMAKE_CURRENT_SOURCE_DIR}/include ${RT_INCLUDE} ${EXHUME_INC}
-	${RT_DIR}/sys)
+	${RT_DIR}/sys ${RT_WOU_DIR})
 foreach(f ${GAME_C} ${LIB_C})
 	get_filename_component(n ${f} NAME_WE)
 	set_property(SOURCE ${f} APPEND PROPERTY COMPILE_DEFINITIONS PORT_TU_${n})
@@ -109,7 +109,7 @@ list(APPEND SAVAGE_C ${SAVAGE_KEEP_GAME})
 list(APPEND SAVAGE_PORT_C ${SAVAGE_KEEP_PORT})
 set(SAVAGE_INC ${CMAKE_CURRENT_SOURCE_DIR}/savage ${CMAKE_CURRENT_SOURCE_DIR}/savage/osilib ${LIB_SRC}
 	${CMAKE_CURRENT_SOURCE_DIR}/include ${RT_INCLUDE} ${EXHUME_INC} ${RT_DIR}/sys ${CMAKE_CURRENT_SOURCE_DIR}/sys
-	${CMAKE_CURRENT_SOURCE_DIR}/gfx
+	${RT_WOU_DIR} ${CMAKE_CURRENT_SOURCE_DIR}/gfx
 	${CMAKE_CURRENT_SOURCE_DIR} ${RT_HOST_INC})
 add_library(ssavage OBJECT ${SAVAGE_C} ${SAVAGE_OSI_C})
 target_include_directories(ssavage PRIVATE ${SAVAGE_INC})
@@ -126,11 +126,15 @@ if(NOT WIN32)
 	target_compile_definitions(ssavport PRIVATE _POSIX_C_SOURCE=200809L _DEFAULT_SOURCE)
 endif()
 
-# ---- the port ----
-file(GLOB PORT_C sys/*.c gfx/*.c lib/*.c)
+# ---- the port: its own C, and the runtime's Worlds of Ultima layer (runtime/wou: the OSI, timer,
+# input, DOS calls, STRAX.DRV, the library's EMS, PIT, file and LZW routines), which Martian Dreams
+# links too ----
+file(GLOB PORT_C sys/*.c gfx/*.c)
+list(APPEND PORT_C ${RT_WOU_C})
 add_executable(se ${PORT_C} $<TARGET_OBJECTS:rt> $<TARGET_OBJECTS:segame> $<TARGET_OBJECTS:ssavage>
 	$<TARGET_OBJECTS:ssavport>)
-target_include_directories(se PRIVATE ${CMAKE_CURRENT_SOURCE_DIR} ${CMAKE_CURRENT_SOURCE_DIR}/sys ${RT_HOST_INC})
+target_include_directories(se PRIVATE ${CMAKE_CURRENT_SOURCE_DIR} ${CMAKE_CURRENT_SOURCE_DIR}/sys ${RT_WOU_DIR}
+	${CMAKE_CURRENT_SOURCE_DIR}/gfx ${RT_HOST_INC})
 target_compile_options(se PRIVATE -fsigned-char -fwrapv -fno-strict-aliasing "SHELL:-iquote ${RT_INCLUDE}")
 target_link_libraries(se PRIVATE ${SDL2_TARGET} m)
 if(WIN32)

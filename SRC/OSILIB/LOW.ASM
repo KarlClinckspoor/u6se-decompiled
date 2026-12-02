@@ -12,8 +12,8 @@ __2FC3	db 0
 segment_0	dw 0
 PUBLIC CpuSpeed
 CpuSpeed	dw 0	;D_2B46 computer speed?
-PUBLIC D_2B48	;recorded by the replay build and the port (main.c's RECORD_VAR)
-D_2B48	dw 0	;int 12h: the memory size in KB (measureCpuSpeed), read nowhere
+PUBLIC MemorySizeKB	;recorded by the replay build and the port (main.c's RECORD_VAR)
+MemorySizeKB	dw 0	;D_2B48 int 12h: the memory size in KB (measureCpuSpeed), read nowhere
 D_2B4A	dw 0
 D_2B4C	dw 0
 D_2B4E	db 8 dup(0)
@@ -244,7 +244,7 @@ C_008F:	;--
 	MOV	CpuSpeed,AX
 	;--
 	INT	12h
-	MOV	D_2B48,AX
+	MOV	MemorySizeKB,AX
 	;--
 	RET
 measureCpuSpeed	ENDP

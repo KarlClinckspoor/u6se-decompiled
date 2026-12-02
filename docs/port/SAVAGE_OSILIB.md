@@ -86,9 +86,9 @@ The library reaches the hardware only through `sosi.h`'s `sosi_*` functions:
   the 70.086 Hz grid; VID_inRetrace too, unless it comes in the same millisecond of the frame
   a VID_waitRetrace just ended in (as U.EXE's port, docs there). `sosi_vsync_poll` is the
   assembly's own loop on a port reader (the tests use it).
-* **vectors** (`sosi_getvect`, `sosi_setvect`): `port/lib/pit.c`'s `se_vectors`.
-* **int 8**: EvtInstall hooks `EvtTimerHandler` through HookVector (`se_vectors[8]`), which
-  `se_timer_pump` calls at the timer's rate; DrvCalibrate sets `DrvCalibTimerInt` there.
+* **vectors** (`sosi_getvect`, `sosi_setvect`): `runtime/wou/pit.c`'s `wou_vectors`.
+* **int 8**: EvtInstall hooks `EvtTimerHandler` through HookVector (`wou_vectors[8]`), which
+  `wou_timer_pump` calls at the timer's rate; DrvCalibrate sets `DrvCalibTimerInt` there.
 * **int 9**: the port's keyboard pump calls `KEYB_interrupt(scan)` for each make/break code
   (E0h before an extended key's) once `keybCode.installed`; the handler calls the key
   callback (EvtKeyCallback when the event module is installed). Not wired: SAVAGE.EXE

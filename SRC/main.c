@@ -450,7 +450,7 @@ extern union tHandler D_ED10;/*GrDriver*/
   (RECORD_VAR, hookgame.h) in the replay build and the port*/
 #if !defined(__TURBOC__) || defined(REPLAY)
 extern uint16 CpuSpeed;/*D_2B46: the delay loop calibration, timed on int 1Ch*/
-extern uint16 D_2B48;/*int 12h: the memory size in KB, read nowhere*/
+extern uint16 MemorySizeKB;/*int 12h: the memory size in KB, read nowhere*/
 #endif
 
 #ifdef REPLAY
@@ -525,7 +525,7 @@ rp_se_shutdown() {
 	DISK_init();
 	OSI_lowInit();
 	RECORD_VAR(RV_CPUSPEED, CpuSpeed);/*the replay build and the port (hookgame.h)*/
-	RECORD_VAR(RV_MEMSIZE, D_2B48);
+	RECORD_VAR(RV_MEMSIZE, MemorySizeKB);
 	/*install the file error handler*/
 	OSI_ErrorHandler.f = FileErrorHandler;
 	/*the surfaces (scanline offset tables) are only used by the mouse code:

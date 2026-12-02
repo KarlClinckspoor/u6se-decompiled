@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Differential test: port/sys/strax.c against STRAX.DRV's AdLib entry.
+"""Differential test: runtime/wou/strax.c against STRAX.DRV's AdLib entry.
 
 The original driver (entry 1 of STRAX.DRV in the game folder, unpacked) runs in unicorn: its OPL
 writes (OUT 388h index, OUT 389h data) are recorded; its delay loop reads a PIT that counts down;
@@ -80,7 +80,7 @@ def build_shim():
     out = os.path.join(HERE, 'build')
     os.makedirs(out, exist_ok=True)
     so = os.path.join(out, 'libstrax_shim.so')
-    srcs = [os.path.join(HERE, 'strax_shim.c'), os.path.join(PORT, 'sys', 'strax.c'),
+    srcs = [os.path.join(HERE, 'strax_shim.c'), os.path.join(RT, 'wou', 'strax.c'), os.path.join(RT, 'wou', 'wou.c'),
             os.path.join(RT, 'third_party', 'nuked-opl3', 'opl3.c')]
     music = os.path.join(ROOT, 'SRC_S', 'music.c')
     objs = []
@@ -93,7 +93,7 @@ def build_shim():
                            '-DPORT_TU_music', music, '-o', mo])
     objs.append(mo)
     subprocess.check_call(['gcc', '-shared', '-fPIC', '-O1', '-fsigned-char', '-fwrapv', '-Wall',
-                           '-I', os.path.join(PORT, 'sys'), '-I', os.path.join(RT, 'platform'),
+                           '-I', os.path.join(RT, 'wou'), '-I', os.path.join(RT, 'include'), '-I', os.path.join(RT, 'platform'),
                            '-I', os.path.join(RT, 'third_party'), '-o', so] + srcs + objs)
     lib = ctypes.CDLL(so)
     lib.gen_log.restype = ctypes.POINTER(ctypes.c_int32)

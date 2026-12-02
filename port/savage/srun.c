@@ -7,7 +7,7 @@
  * a key without one (ASCII 0; E0h, the enhanced keyboard's grey keys) it gives 0 and keeps the scan
  * code for the next call: the next getch returns it at once, and kbhit says a character is there.
  * Both are poll points: the platform pumped (which presents the screen), the busy-poll throttle of
- * port/sys/timer.c. */
+ * runtime/wou/timer.c. */
 #include "osi.h"
 #include "plat.h"
 #include "dosint.h"
@@ -29,7 +29,7 @@ static uint16_t ahead;     /* a word taken by kbhit, for getch */
  * typed at the polls DOS was, whatever the host's speed. With the script used up, the keyboard is
  * the host's (KEYFEED says "no key" for ever then: a test ends before). */
 static struct { uint16_t gap; uint8_t b; } *feed;
-#define FEED_POLL_MS 25    /* --video: a poll's time, as GAME.EXE's (port/sys/timer.c) */
+#define FEED_POLL_MS 25    /* --video: a poll's time, as GAME.EXE's (runtime/wou/timer.c) */
 static int feed_n, feed_i, feed_cnt;
 
 void s_set_feed(const char *script)

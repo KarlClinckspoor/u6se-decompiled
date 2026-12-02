@@ -56,7 +56,7 @@ program asked for with its command line. Each program starts as DOS loads it:
     `pit.c`, `dosfile.c`).
 
 What stands for the machine stays as the program before left it: the EMM's pages, the interrupt
-vectors and the AdLib chip. Every exec reaches the port's handler (`port/sys/dosint.c`), the
+vectors and the AdLib chip. Every exec reaches the port's handler (`runtime/wou/dosint.c`), the
 second and later ones too. `rp.py port-switch` checks two switches in one run (GAME.EXE →
 SAVAGE.EXE → GAME.EXE). GAME.EXE's no-character exec leaves its EMS handle allocated, as in DOS,
 so the GAME.EXE after it finds no free EMS and plays without music, as DOSBox-X's does.

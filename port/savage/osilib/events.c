@@ -16,8 +16,8 @@
  * near heap is; the port compares host pointers.
  *
  * The interrupt handlers, for the port's pumps (no interrupts on the host):
- *   EvtTimerHandler: the int 8 vector EvtInstall sets (HookVector, port/lib/pit.c's
- *     se_vectors[8]); se_timer_pump calls it as the timer's rate has elapsed;
+ *   EvtTimerHandler: the int 8 vector EvtInstall sets (HookVector, runtime/wou/pit.c's
+ *     wou_vectors[8]); wou_timer_pump calls it as the timer's rate has elapsed;
  *   EvtKeyCallback: the callback EvtInstall gives KeyboardSetCallback; KEYB_interrupt (keyb.c)
  *     calls it for each scan code the port's keyboard pump hands it.
  * The variables of the code segment (cv_0002-0028, 0293) are evtCode's fields.

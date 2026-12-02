@@ -5,7 +5,7 @@ run in the right.
 
     python tools/se/fixvideos.py [OUT] [--only NAME ...]      (default OUT: build/videos)
 
-Each fix's two runs are made with the port's --video (port/sys/video.c: the music rendered in step
+Each fix's two runs are made with the port's --video (runtime/wou/video.c: the music rendered in step
 with the frames), from these sources:
   - a replay session (tests/replay/sessions.toml): its DOS recording, build/ck_SESSION/rec (made
     with `rp.py check` when missing), replayed in the port with the fix off, then on;

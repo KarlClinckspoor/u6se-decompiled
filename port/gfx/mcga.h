@@ -44,7 +44,7 @@
  *   (none; U6's GR_CODEX_EFFECT)       GRDRV_4E()             still in SE's driver, not used
  *
  * SRC/gr.h's host branch defines the macros this way, e.g.
- *   #define GR_PUT_TILE(tile,x,y)  (se_gr_entry = 0x42, GRDRV_42(tile,x,y))
+ *   #define GR_PUT_TILE(tile,x,y)  (wou_gr_entry = 0x42, GRDRV_42(tile,x,y))
  *
  * The mouse entries, as the port's MOUSE.ASM replacement should call them (it pushed the
  * fields of the tMouse struct, see mouse.h; the surface is the near pointer Mouse.surface):

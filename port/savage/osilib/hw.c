@@ -7,7 +7,7 @@
  *                  position (AX=4) cannot move the host's pointer and is ignored
  *   3DAh bit 3     the vertical retrace: waits on the 70.086 Hz frame grid (as U.EXE's port:
  *                  u6-decompiled's port/u/osilib/video.c), presenting and pumping meanwhile
- *   int 21h 35h/25h  port/lib/pit.c's vector table se_vectors
+ *   int 21h 35h/25h  runtime/wou/pit.c's vector table wou_vectors
  *   int 16h        the platform's BIOS keys
  *   ports 40h/43h  the timer chip: the port's int 8 rate is pit.c's (timerDivisor); a divisor
  *                  written directly (DrvCalibrate's 18.2 Hz while it counts) is not followed
@@ -109,16 +109,16 @@ void sosi_vsync(int kind, uint16 port)
 
 /* ---- interrupt vectors ---- */
 
-extern void (*se_vectors[256])(void);   /* port/lib/pit.c */
+extern void (*wou_vectors[256])(void);   /* runtime/wou/pit.c */
 
 sosi_vector sosi_getvect(int n)
 {
-	return se_vectors[n & 0xFF];
+	return wou_vectors[n & 0xFF];
 }
 
 void sosi_setvect(int n, sosi_vector f)
 {
-	se_vectors[n & 0xFF] = f;
+	wou_vectors[n & 0xFF] = f;
 }
 
 /* ---- the BIOS keyboard ---- */
@@ -149,8 +149,8 @@ void sosi_calib_poll(void)
 	if (++calib_calls < sosi_drv_calls_per_tick)
 		return;
 	calib_calls = 0;
-	if (se_vectors[8])
-		se_vectors[8]();
+	if (wou_vectors[8])
+		wou_vectors[8]();
 }
 
 /* ---- Ctrl-Alt-Delete ---- */

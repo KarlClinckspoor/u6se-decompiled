@@ -804,7 +804,7 @@ or 0 if none*/
 #ifndef __TURBOC__
 	{
 		/*the port's --video: a key poll's time on the video's clock under replay, where the
-		  replay hook answers without KBD_GetKey (port/sys/timer.c)*/
+		  replay hook answers without KBD_GetKey (runtime/wou/timer.c)*/
 		extern void osi_video_poll(void);
 		osi_video_poll();
 	}

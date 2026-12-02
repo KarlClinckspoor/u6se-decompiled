@@ -18,7 +18,7 @@
 
    And the conventional heap's size, LIB/HEAP.C's farcoreleft() (RV_FARCORE). Not recorded: what
    the expanded memory manager reports (EMSINIT.ASM: version, frame, 932 pages), which the port's
-   emulated EMM gives as the replay build's DOSBox-X does (port/lib/ems.c). */
+   emulated EMM gives as the replay build's DOSBox-X does (runtime/wou/ems.c). */
 #define HOOK_KEY_ARG                    /* the key read takes an argument: KEY(a) */
 #define ORIG_KEY(a)     KBD_GetKey(a)
 #define HOOK_RECORDED                   /* RECORDED(id, x), replay.c's rp_value */
@@ -36,7 +36,7 @@
 #define RV_EQUIPMENT    8   /* DISK_init: int 11h, AX (below DOS 3.20) */
 #define RV_CUR_DRIVE    9   /* DISK_init: OSI_getDrive(), the current drive's letter */
 #define RV_CPUSPEED     10  /* main, after OSI_lowInit: CpuSpeed, the delay loop calibration */
-#define RV_MEMSIZE      11  /*            and D_2B48, int 12h's memory size in KB (read nowhere) */
+#define RV_MEMSIZE      11  /*            and MemorySizeKB, int 12h's memory size in KB (read nowhere) */
 #define RV_MOUSE_RESET  12  /* MOUSE_INIT (MOUSERP.ASM): int 33h AX=0, AX (0: no mouse) */
 #define RV_MOUSE_NBTN   13  /*            and BX (the number of buttons) */
 #define RV_TIME_HM      14  /* main: gettime()'s first word (minutes and hours), read nowhere */

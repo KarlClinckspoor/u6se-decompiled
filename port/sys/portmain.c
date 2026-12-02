@@ -107,7 +107,7 @@ static char *next_argv[9];
 static int session_only_game;          /* --dos-replay, --record: GAME.EXE alone */
 static int exit_on_exec;               /* --exit-on-exec: an exec ends the run (tests) */
 static int exec_limit, exec_count;     /* --exec-limit N: the Nth exec ends the run (tests) */
-void kbd_set_feed(const char *script); /* port/sys/kbd.c: KEYFEED's mode bios (GAME's KBD_GetKey) */
+void kbd_set_feed(const char *script); /* runtime/wou/kbd.c: KEYFEED's mode bios (GAME's KBD_GetKey) */
 void s_set_feed(const char *script);   /* port/savage/srun.c: its mode dos (SAVAGE's kbhit, getch) */
 void s_set_dump(const char *path);     /* port/savage/srun.c: the screen at each fed key */
 
@@ -531,7 +531,7 @@ int main(int argc, char **argv)
 	/* The first program: SAVAGE.EXE, as in DOS (the title, the menu, character creation; it runs
 	 * GAME.EXE), or with --game, and always for a recording or a replay, GAME.EXE. Its command
 	 * line: none (CONFIG.SE then picks the cards: VGA, the mouse, AdLib, whose driver is
-	 * port/sys/strax.c), or --game-args (a replay's: the DOS recording's, rp.py's args.txt; N, no
+	 * runtime/wou/strax.c), or --game-args (a replay's: the DOS recording's, rp.py's args.txt; N, no
 	 * music card; SAVAGE.EXE's: X, no introduction) */
 	session_only_game = dos_replay || record;
 	next_prog = start_game || session_only_game ? PROG_GAME : PROG_SAVAGE;
@@ -584,10 +584,10 @@ void session_apply_settings(void) {}
 int session_can_start_new_game(void) { return 0; }
 void session_new_game(void) {}
 
-/* the overlay's pump hook runs first, then the timer's interrupt (the music, port/lib/pit.c), then
+/* the overlay's pump hook runs first, then the timer's interrupt (the music, runtime/wou/pit.c), then
  * the test options */
 extern void overlay_pump_hook(void);
-void se_timer_pump(void);
+void wou_timer_pump(void);
 const void *mcga_info_ptr(void);       /* port/gfx/mcga.c: the tGr block */
 /* while the settings screen is open its loop pumps the platform without the chain below (the pump
  * hook is not re-entered): the test options still run (--keys, --run-ms) */
@@ -612,7 +612,7 @@ static void pump_hook_chain(void)
 	}
 	overlay_pump_hook();
 	video_pump();	/* --video, live play */
-	se_timer_pump();
+	wou_timer_pump();
 	run_key_script();
 	if (run_ms && plat_real_ms() >= run_ms)
 		port_exit(0);

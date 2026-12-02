@@ -46,7 +46,7 @@ usual GOG folders on Windows.
   start" off, or `--game`, the port goes straight to the game when the saved game has a
   character. A saved game without one always goes back to the menu, as `GAME.EXE` does in DOS.
 - **The ending** plays as in DOS, when the game runs `SAVAGE.EXE` for it, then the port exits.
-- **Music**: the AdLib music, through STRAX.DRV's AdLib driver in C (`port/sys/strax.c`) on an
+- **Music**: the AdLib music, through STRAX.DRV's AdLib driver in C (`runtime/wou/strax.c`) on an
   emulated OPL chip (Nuked OPL3). The game needs expanded memory for its music, and the port
   provides it, as a DOS machine with EMS does.
 - **Saving and loading** are the game's own: Ctrl+S saves (it asks first). Quitting or closing

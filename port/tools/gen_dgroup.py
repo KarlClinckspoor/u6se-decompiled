@@ -23,8 +23,8 @@ in DOS's form:
     CODE   a host function pointer, written as DOS's far code pointer: the function's offset in
            RGAME.MAP and its segment counted from DGROUP's paragraph
     HGR    union tHandler D_ED10, the graphics driver: the entry number of the last call (gr.h's
-           port branch keeps it in se_gr_entry) and the driver's segment
-    RAND   RAND.ASM's two words, which rand.c keeps as statics (se_rand_seed)
+           port branch keeps it in wou_gr_entry) and the driver's segment
+    RAND   RAND.ASM's two words, which rand.c keeps as statics (wou_rand_seed)
 
 A pointer the port cannot place (to a string literal, which is host memory; to a static
 function) is written as FFFFh words. Everything the table leaves out is written as zeros: Turbo
@@ -88,7 +88,7 @@ STATIC_FUNCS = {
 # function (disk.c), not a driver's entry
 NAME_KIND = {'OSI_ErrorHandler': 'CODE'}
 
-# DOS publics the port keeps in DOS's own form under another name: port/lib/lzw.c steps lzwIn
+# DOS publics the port keeps in DOS's own form under another name: runtime/wou/lzw.c steps lzwIn
 # and lzwOut as LZW.ASM does, offset and segment words (its host pointers are only the start)
 DOS_ALIAS = {'LZWIN': 'lzwInDos', 'LZWOUT': 'lzwOutDos'}
 
@@ -492,7 +492,7 @@ HOLE_WHY = [
                      "drive state, DELAY's counters, the LZW masks, the 'Out of Memory' text)"),
     (0x2EE5, 0x2F28, "the EMS and LZW assembly's own variables the port keeps as statics or locals (EMSMAP's "
                      "saved mapping, LZW.ASM's code widths, masks and work pointers, left from the last "
-                     "decompression; port/lib/lzw.c follows LZW.ASM instruction by instruction)"),
+                     "decompression; runtime/wou/lzw.c follows LZW.ASM instruction by instruction)"),
     (0x2F28, 0x2F64, "the library's assembly variables the port keeps another way or not at all (OSI's error "
                      "handler, the LZW work area, PIT.ASM's timer rate, hook list and calibration)"),
     (0x2F64, DATA_END, "Turbo C++ 1.00's library data: the atexit count, the ctype table, the exit "

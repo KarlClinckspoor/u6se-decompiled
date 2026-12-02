@@ -104,7 +104,7 @@ int SHP_rect(int16 *rect, int x, int y, char *shapes, int index);
 int32 SHP_size(char *shapes, int index);
 int32 SHP_maxSize(char *shapes);
 int SHP_height(char *shapes);       /* OSILIB/SHPHIGH.C */
-void *EMS_map(void *p);             /* LIB/EMSMAP.ASM (port/lib/ems.c) */
+void *EMS_map(void *p);             /* LIB/EMSMAP.ASM (runtime/wou/ems.c) */
 
 /* ---- text (text.c) ---- */
 void TXT_puts(char *s);
@@ -255,8 +255,8 @@ int32 DOS_write(int handle, int32 pos, int32 size, void *buf);
 
 /* ---- what the library calls outside it ---- */
 extern int16 vidMode;
-extern uint16 timerRate, timerDivisor;               /* PIT.ASM (port/lib/pit.c) */
-extern int16 osiError;                               /* OSIOPEN.ASM (port/lib/dosfile.c) */
+extern uint16 timerRate, timerDivisor;               /* PIT.ASM (runtime/wou/pit.c) */
+extern int16 osiError;                               /* OSIOPEN.ASM (runtime/wou/dosfile.c) */
 void SetTimerRate(int hz);
 void UnhookAll(void);
 void TimerDelay(uint32 n);

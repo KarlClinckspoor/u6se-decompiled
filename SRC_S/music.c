@@ -882,7 +882,7 @@ PlaySong(void far *);
 			D_34E4 = MK_FP(seg, D_2BC2[9]);
 			D_2B2A = MK_FP(seg, D_2BC2[10]);
 #else
-			/*the port: the driver's entries are C (port/sys/strax.c, the AdLib one, which takes
+			/*the port: the driver's entries are C (runtime/wou/strax.c, the AdLib one, which takes
 			  the loaded entry's data); no other card's driver is, and without one, no music*/
 			if (!STRAX_attach(card, D_2BC2)) {
 				MEM_free(D_2BC2);

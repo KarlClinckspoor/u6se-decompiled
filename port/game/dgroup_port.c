@@ -72,7 +72,7 @@ extern char D_24E6[];
 extern char D_24E8[];
 extern char D_24EE[];
 extern char D_24F0[];
-extern char D_2B48[];
+extern char MemorySizeKB[];
 extern char DeadShape[];
 extern char DefaultClipAttr[];
 extern char DirConnFlag[];
@@ -837,7 +837,7 @@ extern void SetMusicVolume();
 extern void SetNextSong();
 extern void SetSoundParam();
 extern void SetTimerRate();
-extern void se_mouse_poll();
+extern void wou_mouse_poll();
 extern void SfxStartStep();
 extern void SfxStop();
 extern void SfxTick();
@@ -1135,7 +1135,7 @@ const struct dg_ent se_dg_ents[] = {
 	{0x2A85, 26, K_BYTES, DriveType, 0},	/* DRIVETYPE */
 	{0x2A9F, 5, K_BYTES, DiskIdFile, 0},	/* DISKIDFILE */
 	{0x2B46, 2, K_BYTES, CpuSpeed, 0},	/* CPUSPEED */
-	{0x2B48, 2, K_BYTES, D_2B48, 0},	/* D_2B48 */
+	{0x2B48, 2, K_BYTES, MemorySizeKB, 0},	/* MemorySizeKB */
 	{0x2B7C, 2, K_BYTES, OSI_Started, 0},	/* OSI_STARTED */
 	{0x2B7E, 2, K_BYTES, TextIdle, 0},	/* TEXTIDLE */
 	{0x2B84, 4, K_CODE, (char *)DriveErrorCallback + 0, 0},	/* DRIVEERRORCALLBACK */
@@ -2081,7 +2081,7 @@ const struct dg_fn se_dg_fns[] = {
 	{(const void *)SetNextSong, 0xF75C, 0x1A8C},
 	{(const void *)SetSoundParam, 0xF75C, 0x0652},
 	{(const void *)SetTimerRate, 0xFB0D, 0x00A1},
-	{(const void *)se_mouse_poll, 0xF6BA, 0x0018},
+	{(const void *)wou_mouse_poll, 0xF6BA, 0x0018},
 	{(const void *)SfxStartStep, 0xF75C, 0x0171},
 	{(const void *)SfxStop, 0xF75C, 0x082E},
 	{(const void *)SfxTick, 0xF75C, 0x037F},

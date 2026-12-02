@@ -122,7 +122,7 @@ extern char far * pascal NormalizePtr(char far *p);
 		lzwDictSeg++;
 #ifndef __TURBOC__
 	/* the host: a near malloc's buffer is the host's, not the DOS arena's (DGROUP's heap in DOS):
-	   LZW.ASM's port (port/lib/lzw.c) takes the dictionary by pointer, at the next paragraph as
+	   LZW.ASM's port (runtime/wou/lzw.c) takes the dictionary by pointer, at the next paragraph as
 	   here, and the input buffer as it is */
 	{
 		extern unsigned char *lzwDictHost;

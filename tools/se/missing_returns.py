@@ -44,7 +44,7 @@ SKIP_USES = {'port/game/dgroup_port.c'}
 REVIEWED = {
     'AskQuestion': 'its switch covers every virtue a question gives (0-2)',
     'RaiseVirtue': 'its switch covers every virtue a question gives (0-2)',
-    'CON_UpdateMousePointer': 'Mouse.onMove: the port calls it as a statement (port/sys/mouse.c)',
+    'CON_UpdateMousePointer': 'Mouse.onMove: the port calls it as a statement (runtime/wou/mouse.c)',
     'DISK_confirm': 'the driver\'s pfnDiskConfirm: port/gfx/mcga.c drops its value',
     'LoadFileGr': 'the driver\'s pfnLoadFile: port/gfx/mcga.c drops its value',
     'CritErrHandler': 'harderr\'s handler: the port never calls it (port/savage/srun.c)',

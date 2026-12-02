@@ -5,8 +5,8 @@
 #ifndef PORT_GAMECOMPAT_H
 #define PORT_GAMECOMPAT_H
 
-/* STRAX.DRV's AdLib entry (port/sys/strax.c): SRC_S/music.c's LoadSoundDriver takes its driver's
+/* STRAX.DRV's AdLib entry (runtime/wou/strax.c): SRC_S/music.c's LoadSoundDriver takes its driver's
    entries from there (its host branch) */
-#include "../sys/strax.h"
+#include "strax.h"
 
 #endif

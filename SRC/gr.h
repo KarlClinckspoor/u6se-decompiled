@@ -6,7 +6,7 @@
  *
  * Under Turbo C each macro is the original tokens (the modules' own definitions, which the gate
  * proves unchanged). The native port's driver is C (port/gfx/mcga.c, Savage Empire's VGA driver, system.lzc
- * entry 0, in C; port/tests/mcga_diff.py checks it against the original), called directly; se_gr_entry keeps the entry number DOS keeps in
+ * entry 0, in C; port/tests/mcga_diff.py checks it against the original), called directly; wou_gr_entry keeps the entry number DOS keeps in
  * D_ED10's offset word, for the replay dumps.
  */
 #ifndef __GR_H__
@@ -46,26 +46,26 @@
 #else
 /*the native port: the driver is C, called directly*/
 #include "../port/gfx/mcga.h"
-extern unsigned short se_gr_entry;
-#define GR_INIT(a)                         (se_gr_entry = 0x00, mcga_attach_image(D_ED10.p, 13512), (struct tGr *)GRDRV_00(a))
-#define GR_SHUTDOWN()                      (se_gr_entry = 0x03, GRDRV_03())
-#define GR_SET_COLOR(c)                    (se_gr_entry = 0x06, GRDRV_06(c))
-#define GR_PUT_PIXEL(x,y)                  (se_gr_entry = 0x09, GRDRV_09(x,y))
-#define GR_FILL_RECT(x0,y0,x1,y1)          (se_gr_entry = 0x12, GRDRV_12(x0,y0,x1,y1))
-#define GR_SCROLL_RECT_Y(x0,y0,x1,y1,dy)   (se_gr_entry = 0x15, GRDRV_15(x0,y0,x1,y1,dy))
-#define GR_PUT_CHAR(ch,x,y)                (se_gr_entry = 0x1E, GRDRV_1E(ch,x,y))
-#define GR_INIT_PALETTE()                  (se_gr_entry = 0x24, GRDRV_24())
-#define GR_CYCLE_PALETTE(a)                (se_gr_entry = 0x27, GRDRV_27(a))
-#define GR_INIT_MEMORY(seg,size)           (se_gr_entry = 0x2A, GRDRV_2A(seg,size))
-#define GR_PUT_TILE_SCREEN(tile,x,y)       (se_gr_entry = 0x2D, GRDRV_2D(tile,x,y))
-#define GR_DRAW_BITMAP(s,x,y,p,c)          (se_gr_entry = 0x30, GRDRV_30(s,x,y,p,c))
-#define GR_DEFINE_SPRITE(i,a,b,c,d)        (se_gr_entry = 0x33, GRDRV_33(i,a,b,c,d))
-#define GR_DRAW_SPRITE(i,x,y)              (se_gr_entry = 0x36, GRDRV_36(i,x,y))
-#define GR_SAVE_SPRITE_BG(i,x,y)           (se_gr_entry = 0x39, GRDRV_39(i,x,y))
-#define GR_PUT_TILE(tile,x,y)              (se_gr_entry = 0x42, GRDRV_42(tile,x,y))
-#define GR_COPY_TO_SCREEN(x0,y0,x1,y1,x,y) (se_gr_entry = 0x45, GRDRV_45(x0,y0,x1,y1,x,y))
-#define GR_FADE_TO_SCREEN(x0,y0,x1,y1,x,y) (se_gr_entry = 0x48, GRDRV_48(x0,y0,x1,y1,x,y))
-#define GR_SET_ANIM_FRAME(a,b)             (se_gr_entry = 0x4B, GRDRV_4B(a,b))
+extern unsigned short wou_gr_entry;
+#define GR_INIT(a)                         (wou_gr_entry = 0x00, mcga_attach_image(D_ED10.p, 13512), (struct tGr *)GRDRV_00(a))
+#define GR_SHUTDOWN()                      (wou_gr_entry = 0x03, GRDRV_03())
+#define GR_SET_COLOR(c)                    (wou_gr_entry = 0x06, GRDRV_06(c))
+#define GR_PUT_PIXEL(x,y)                  (wou_gr_entry = 0x09, GRDRV_09(x,y))
+#define GR_FILL_RECT(x0,y0,x1,y1)          (wou_gr_entry = 0x12, GRDRV_12(x0,y0,x1,y1))
+#define GR_SCROLL_RECT_Y(x0,y0,x1,y1,dy)   (wou_gr_entry = 0x15, GRDRV_15(x0,y0,x1,y1,dy))
+#define GR_PUT_CHAR(ch,x,y)                (wou_gr_entry = 0x1E, GRDRV_1E(ch,x,y))
+#define GR_INIT_PALETTE()                  (wou_gr_entry = 0x24, GRDRV_24())
+#define GR_CYCLE_PALETTE(a)                (wou_gr_entry = 0x27, GRDRV_27(a))
+#define GR_INIT_MEMORY(seg,size)           (wou_gr_entry = 0x2A, GRDRV_2A(seg,size))
+#define GR_PUT_TILE_SCREEN(tile,x,y)       (wou_gr_entry = 0x2D, GRDRV_2D(tile,x,y))
+#define GR_DRAW_BITMAP(s,x,y,p,c)          (wou_gr_entry = 0x30, GRDRV_30(s,x,y,p,c))
+#define GR_DEFINE_SPRITE(i,a,b,c,d)        (wou_gr_entry = 0x33, GRDRV_33(i,a,b,c,d))
+#define GR_DRAW_SPRITE(i,x,y)              (wou_gr_entry = 0x36, GRDRV_36(i,x,y))
+#define GR_SAVE_SPRITE_BG(i,x,y)           (wou_gr_entry = 0x39, GRDRV_39(i,x,y))
+#define GR_PUT_TILE(tile,x,y)              (wou_gr_entry = 0x42, GRDRV_42(tile,x,y))
+#define GR_COPY_TO_SCREEN(x0,y0,x1,y1,x,y) (wou_gr_entry = 0x45, GRDRV_45(x0,y0,x1,y1,x,y))
+#define GR_FADE_TO_SCREEN(x0,y0,x1,y1,x,y) (wou_gr_entry = 0x48, GRDRV_48(x0,y0,x1,y1,x,y))
+#define GR_SET_ANIM_FRAME(a,b)             (wou_gr_entry = 0x4B, GRDRV_4B(a,b))
 #endif
 
 #endif

@@ -1,5 +1,5 @@
 /* OSIWRITE.ASM (SRC_S/LIB, segment 0C12): writing a file (pascal), the twin of OSIREAD.ASM's
- * DOS_read (port/lib/dosfile.c, which GAME.EXE links too). GAME.EXE does not link this one.
+ * DOS_read (runtime/wou/dosfile.c, which GAME.EXE links too). GAME.EXE does not link this one.
  *
  * DOS_write(handle, pos, size, buf): buf mapped first (EMS_map: it may be EMS memory); a seek
  * to pos unless its high word is FFFFh; then size bytes written in blocks of FFF0h, the
@@ -36,7 +36,7 @@ int32 DOS_write(int handle, int32 pos, int32 size, void *buf)
 
 		if (dos_fp_seg(buf) == 0) {
 			/* DOS: the error path with code 0, which the default handler leaves at 0:
-			 * retried for ever (port/lib/dosfile.c's DOS_read ends the session too) */
+			 * retried for ever (runtime/wou/dosfile.c's DOS_read ends the session too) */
 			plat_log("DOS_write: a buffer with segment 0 (DOS retries for ever): the session ends");
 			port_exit(1);
 		}

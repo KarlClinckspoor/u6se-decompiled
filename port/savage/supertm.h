@@ -57,7 +57,7 @@
  *     reads, the tables, the scratch variables 052Eh..06D7h, STM_02's colour byte at 15E8h,
  *     STM_0A's seed at 74C2h). Writing the 8-byte host pointer of EMS_map into +0C, as
  *     LoadSuperTM does in DOS with a 4-byte one, would overwrite the cosine table at +10h:
- *     the host must not do that (the C calls EMS_map, port/lib/ems.c, directly).
+ *     the host must not do that (the C calls EMS_map, runtime/wou/ems.c, directly).
  *   - The near pointers the driver keeps (the surface's lines table, copied to 0575h with
  *     the clipping window) are the 16-bit stand-in STM_LINES_NEAR in C. Some clipped paths
  *     read lines far outside the table (DOS reads whatever follows in the data segment);

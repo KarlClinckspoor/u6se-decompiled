@@ -17,7 +17,7 @@
 #define O_BINARY 0
 #endif
 
-uint32_t se_rand_seed(void);
+uint32_t wou_rand_seed(void);
 
 unsigned char se_rp_keystate[1];
 int16_t se_rp_joy[4];
@@ -38,7 +38,7 @@ int bc_open_host(const char *name, int flags, int mode) { return open(name, flag
 const unsigned char *vga_plane(int p) { static unsigned char z[0x10000]; (void)p; return z; }
 unsigned char vga_reg_crtc(int i) { (void)i; return 0; }
 void vga_get_dac(unsigned char rgb6[768]) { memset(rgb6, 0, 768); }
-uint32 port_rand_seed(void) { return se_rand_seed(); }
+uint32 port_rand_seed(void) { return wou_rand_seed(); }
 
 /* NULL's stand-ins: DS:0..30h as Turbo C++ 1.00's C0 leaves it in GAME.EXE (four zero bytes, its
  * copyright and the start of "Null pointer assignment", which sum from DS:4 to 0E40h,
@@ -316,7 +316,7 @@ static void dg_put_near(uint8_t *d, const void *p)
 }
 
 /* the music driver: SRC_S/music.c's pointers into STRAX.DRV's loaded entry, DOS's segment:offset
- * there (MK_FP(FP_SEG(D_2BC2), header word)); the port's entries are port/sys/strax.c's
+ * there (MK_FP(FP_SEG(D_2BC2), header word)); the port's entries are runtime/wou/strax.c's
  * functions, its struct tDrvInfo strax.c's own (CS:0014 in DOS) */
 extern uint16 far *D_2BC2;
 static int dg_music(uint8_t *d, const void *p)
@@ -416,8 +416,8 @@ static void dg_put_code(uint8_t *d, const void *f)
 }
 
 /* union tHandler D_ED10: the entry number of the graphics driver's last call (gr.h's port branch
- * keeps it in se_gr_entry, as DOS's call leaves it in the offset word) and the driver's segment */
-extern unsigned short se_gr_entry;
+ * keeps it in wou_gr_entry, as DOS's call leaves it in the offset word) and the driver's segment */
+extern unsigned short wou_gr_entry;
 static void dg_put_handler(uint8_t *d, const void *base, unsigned short entry)
 {
 	long l = base ? dos_linear(base) : -1;
@@ -454,7 +454,7 @@ const uint8_t *se_rp_dgroup(void)
 			dg_put_code(d, *(void *const *)e->p);
 			break;
 		case K_RAND: {
-			uint32_t s = se_rand_seed();
+			uint32_t s = wou_rand_seed();
 			put16(d, (uint16_t)s);
 			put16(d + 2, (uint16_t)(s >> 16));
 			break;
@@ -463,7 +463,7 @@ const uint8_t *se_rp_dgroup(void)
 			memcpy(d, e->ref->p, e->ref->n < e->len ? e->ref->n : e->len);
 			break;
 		case K_HGR:
-			dg_put_handler(d, *(void *const *)e->p, se_gr_entry);
+			dg_put_handler(d, *(void *const *)e->p, wou_gr_entry);
 			break;
 		case K_SNEAR:
 		case K_SFAR:

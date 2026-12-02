@@ -335,49 +335,49 @@ section = "DATA"
 lo = 0x2EEF
 hi = 0x2EF0
 scope = "cross"
-why = "the EMS and LZW assembly's own variables the port keeps as statics or locals (EMSMAP's saved mapping, LZW.ASM's code widths, masks and work pointers, left from the last decompression; port/lib/lzw.c follows LZW.ASM instruction by instruction)"
+why = "the EMS and LZW assembly's own variables the port keeps as statics or locals (EMSMAP's saved mapping, LZW.ASM's code widths, masks and work pointers, left from the last decompression; runtime/wou/lzw.c follows LZW.ASM instruction by instruction)"
 
 [[replay.mask]]
 section = "DATA"
 lo = 0x2EF2
 hi = 0x2EF6
 scope = "cross"
-why = "the EMS and LZW assembly's own variables the port keeps as statics or locals (EMSMAP's saved mapping, LZW.ASM's code widths, masks and work pointers, left from the last decompression; port/lib/lzw.c follows LZW.ASM instruction by instruction)"
+why = "the EMS and LZW assembly's own variables the port keeps as statics or locals (EMSMAP's saved mapping, LZW.ASM's code widths, masks and work pointers, left from the last decompression; runtime/wou/lzw.c follows LZW.ASM instruction by instruction)"
 
 [[replay.mask]]
 section = "DATA"
 lo = 0x2F00
 hi = 0x2F06
 scope = "cross"
-why = "the EMS and LZW assembly's own variables the port keeps as statics or locals (EMSMAP's saved mapping, LZW.ASM's code widths, masks and work pointers, left from the last decompression; port/lib/lzw.c follows LZW.ASM instruction by instruction)"
+why = "the EMS and LZW assembly's own variables the port keeps as statics or locals (EMSMAP's saved mapping, LZW.ASM's code widths, masks and work pointers, left from the last decompression; runtime/wou/lzw.c follows LZW.ASM instruction by instruction)"
 
 [[replay.mask]]
 section = "DATA"
 lo = 0x2F08
 hi = 0x2F0A
 scope = "cross"
-why = "the EMS and LZW assembly's own variables the port keeps as statics or locals (EMSMAP's saved mapping, LZW.ASM's code widths, masks and work pointers, left from the last decompression; port/lib/lzw.c follows LZW.ASM instruction by instruction)"
+why = "the EMS and LZW assembly's own variables the port keeps as statics or locals (EMSMAP's saved mapping, LZW.ASM's code widths, masks and work pointers, left from the last decompression; runtime/wou/lzw.c follows LZW.ASM instruction by instruction)"
 
 [[replay.mask]]
 section = "DATA"
 lo = 0x2F0C
 hi = 0x2F11
 scope = "cross"
-why = "the EMS and LZW assembly's own variables the port keeps as statics or locals (EMSMAP's saved mapping, LZW.ASM's code widths, masks and work pointers, left from the last decompression; port/lib/lzw.c follows LZW.ASM instruction by instruction)"
+why = "the EMS and LZW assembly's own variables the port keeps as statics or locals (EMSMAP's saved mapping, LZW.ASM's code widths, masks and work pointers, left from the last decompression; runtime/wou/lzw.c follows LZW.ASM instruction by instruction)"
 
 [[replay.mask]]
 section = "DATA"
 lo = 0x2F1B
 hi = 0x2F1D
 scope = "cross"
-why = "the EMS and LZW assembly's own variables the port keeps as statics or locals (EMSMAP's saved mapping, LZW.ASM's code widths, masks and work pointers, left from the last decompression; port/lib/lzw.c follows LZW.ASM instruction by instruction)"
+why = "the EMS and LZW assembly's own variables the port keeps as statics or locals (EMSMAP's saved mapping, LZW.ASM's code widths, masks and work pointers, left from the last decompression; runtime/wou/lzw.c follows LZW.ASM instruction by instruction)"
 
 [[replay.mask]]
 section = "DATA"
 lo = 0x2F1F
 hi = 0x2F28
 scope = "cross"
-why = "the EMS and LZW assembly's own variables the port keeps as statics or locals (EMSMAP's saved mapping, LZW.ASM's code widths, masks and work pointers, left from the last decompression; port/lib/lzw.c follows LZW.ASM instruction by instruction)"
+why = "the EMS and LZW assembly's own variables the port keeps as statics or locals (EMSMAP's saved mapping, LZW.ASM's code widths, masks and work pointers, left from the last decompression; runtime/wou/lzw.c follows LZW.ASM instruction by instruction)"
 
 [[replay.mask]]
 section = "DATA"

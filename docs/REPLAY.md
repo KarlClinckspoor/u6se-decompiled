@@ -64,7 +64,7 @@ anything moved, the build fails and leaves no GAME.EXE.
   moves with the replay build's size; the port places the heap from it where DOS does).
 
 Not recorded: what the expanded memory manager reports, which the port's emulated EMM gives as
-this DOSBox-X configuration does (`port/lib/ems.c`).
+this DOSBox-X configuration does (`runtime/wou/ems.c`).
 
 ## Running
 
@@ -218,7 +218,7 @@ screen without the port's overlay, and the dumps are the same with or without `-
 
 The video has the music. While filming, the timer interrupt that plays it (int 8: the music
 player, then STRAX.DRV's routine) runs from the frames instead of the host's clock
-(`port/lib/pit.c`, `se_timer_video`). Each frame runs its 1/18.2 s of timer ticks and renders
+(`runtime/wou/pit.c`, `wou_timer_video`). Each frame runs its 1/18.2 s of timer ticks and renders
 the emulated OPL chip in step with them (`strax_video_render`); ffmpeg joins the sound to the
 pictures at the end. The game reads one value of the music, musicMarker, and a replay takes it
 from the recording, so this changes nothing the game decides. With `--video` the port opens no

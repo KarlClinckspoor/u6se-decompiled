@@ -46,14 +46,14 @@ extern void cdecl se_rp_keystate(void);
 #define RP_KEYSTATE     ((unsigned char far *)se_rp_keystate)
 #define RP_KEYSTATE_LEN 1
 
-/* the mouse (MOUSERP.ASM): one int 33h AX=3 a poll, by se_mouse_poll, which keeps x (halved, as
-   the game uses it), y and the buttons in se_mouse_regs, three words of MOUSERP's code segment;
+/* the mouse (MOUSERP.ASM): one int 33h AX=3 a poll, by wou_mouse_poll, which keeps x (halved, as
+   the game uses it), y and the buttons in wou_mouse_regs, three words of MOUSERP's code segment;
    RP_BUTTONS_READ answers the buttons of the poll RP_MOUSE_READ just made (_MOUSE_SERVE calls
    rp_mouse, then rp_mbuttons) */
-extern void cdecl se_mouse_poll(void);
-extern void cdecl se_mouse_regs(void);
-#define RP_MOUSE_REGS   ((int far *)se_mouse_regs)
-#define RP_MOUSE_READ() se_mouse_poll()
+extern void cdecl wou_mouse_poll(void);
+extern void cdecl wou_mouse_regs(void);
+#define RP_MOUSE_REGS   ((int far *)wou_mouse_regs)
+#define RP_MOUSE_READ() wou_mouse_poll()
 #define RP_MOUSE_DX     (RP_MOUSE_REGS[0])
 #define RP_MOUSE_DY     (RP_MOUSE_REGS[1])
 #define RP_BUTTONS_READ() (RP_MOUSE_REGS[2])

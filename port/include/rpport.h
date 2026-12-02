@@ -6,10 +6,10 @@
 
    The names, the stop key and the order of the sections are rpgame.h's; what differs is where the
    port keeps things:
-   - the key read is port/sys/kbd.c's KBD_GetKey; the mouse poll port/sys/mouse.c's
-     se_mouse_poll, which keeps x, y and the buttons in se_mouse_regs as MOUSERP.ASM keeps them in
+   - the key read is runtime/wou/kbd.c's KBD_GetKey; the mouse poll runtime/wou/mouse.c's
+     wou_mouse_poll, which keeps x, y and the buttons in wou_mouse_regs as MOUSERP.ASM keeps them in
      its code segment; the key state and the joystick are bytes nothing changes;
-   - the random state is port/sys/rand.c's two words (se_rand_seed);
+   - the random state is runtime/wou/rand.c's two words (wou_rand_seed);
    - DS:4..30h and the vector table are stand-ins (port/sys/rpport.c);
    - the files (rpport.c): REPLAY.IN the recording given, RECORD.OUT and STATE.OUT in the session's
      folder.
@@ -39,12 +39,12 @@ extern unsigned char se_rp_keystate[1];
 #define RP_KEYSTATE     se_rp_keystate
 #define RP_KEYSTATE_LEN 1
 
-extern int16_t se_mouse_regs[3];
-void se_mouse_poll(void);
-#define RP_MOUSE_READ() se_mouse_poll()
-#define RP_MOUSE_DX     (se_mouse_regs[0])
-#define RP_MOUSE_DY     (se_mouse_regs[1])
-#define RP_BUTTONS_READ() (se_mouse_regs[2])
+extern int16_t wou_mouse_regs[3];
+void wou_mouse_poll(void);
+#define RP_MOUSE_READ() wou_mouse_poll()
+#define RP_MOUSE_DX     (wou_mouse_regs[0])
+#define RP_MOUSE_DY     (wou_mouse_regs[1])
+#define RP_BUTTONS_READ() (wou_mouse_regs[2])
 
 extern int16_t se_rp_joy[4];
 #define RP_JOY_READ()   ((void)0)
@@ -54,8 +54,8 @@ extern int16_t se_rp_joy[4];
 #define RP_JOYB_0       (se_rp_joy[2])
 #define RP_JOYB_1       (se_rp_joy[3])
 
-uint32_t se_rand_seed(void);
-#define RP_RAND_SEED()  se_rand_seed()
+uint32_t wou_rand_seed(void);
+#define RP_RAND_SEED()  wou_rand_seed()
 
 #define RP_NULL_SUM_FROM 4
 #define RP_NULL_SUM     0x0E40

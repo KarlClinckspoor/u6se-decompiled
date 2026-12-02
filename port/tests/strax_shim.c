@@ -1,4 +1,4 @@
-/* Test shim for port/sys/strax.c (port/tests/strax_diff.py), built into one shared library with
+/* Test shim for runtime/wou/strax.c (port/tests/strax_diff.py), built into one shared library with
  * strax.c, Nuked OPL3 and the library's own player, SRC_S/music.c (compiled as the port compiles
  * it, with runtime/include/compat.h).
  *

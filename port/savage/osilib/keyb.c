@@ -1,6 +1,6 @@
 /* KEYB.ASM (SRC_S/LIB, segment 0CB5): the keyboard interrupt (int 9): which keys are down
  * (keyDown, by scan code), a callback for each key. GAME.EXE does not link it (its KBD.ASM reads
- * the BIOS: port/sys/kbd.c); SAVAGE.EXE links it for events.asm, which nothing calls, so in
+ * the BIOS: runtime/wou/kbd.c); SAVAGE.EXE links it for events.asm, which nothing calls, so in
  * SAVAGE.EXE it never runs either.
  *
  * The variables of the code segment are keybCode's fields; keyDown (0CB5:011C) is public.

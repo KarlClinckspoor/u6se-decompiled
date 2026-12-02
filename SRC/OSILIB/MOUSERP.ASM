@@ -9,12 +9,12 @@
 ;  through RP_VALUE, ids RV_MOUSE_RESET and RV_MOUSE_NBTN of hookgame.h;
 ;- _MOUSE_SERVE's poll, int 33h AX=3: RP_MOUSE, then RP_MBUTTONS (replay.c's MOUSE and
 ;  BUTTONS streams). Recording (or with the harness off) RP_MOUSE calls
-;  _se_mouse_poll below (rpgame.h's RP_MOUSE_READ), which does the one int 33h of the
-;  poll and keeps x, y and the buttons in _se_mouse_regs, in this code segment, outside
+;  _wou_mouse_poll below (rpgame.h's RP_MOUSE_READ), which does the one int 33h of the
+;  poll and keeps x, y and the buttons in _wou_mouse_regs, in this code segment, outside
 ;  DGROUP; RP_MBUTTONS then answers that poll's buttons (RP_BUTTONS_READ). Replaying,
 ;  RP_MOUSE writes the recorded x and y there and RP_MBUTTONS returns the recorded
 ;  buttons, and no int 33h is made. x is stored halved, as the game uses it (the
-;  original's SHR CX,1 moved into _se_mouse_poll): the stream holds what the game sees,
+;  original's SHR CX,1 moved into _wou_mouse_poll): the stream holds what the game sees,
 ;  in its 320-pixel coordinates, which is what the port can give without knowing the
 ;  mouse driver's 640-wide virtual screen.
 ;Everything else is MOUSE.ASM's code unchanged (the drawing, _MOUSE_01DD's wait for the
@@ -86,8 +86,8 @@ CSegStart	MOUSE_TEXT
 
 ;the last poll, outside DGROUP: x (halved), y, buttons (rpgame.h: RP_MOUSE_DX,
 ;RP_MOUSE_DY, RP_BUTTONS_READ)
-PUBLIC _se_mouse_regs
-_se_mouse_regs	LABEL FAR
+PUBLIC _wou_mouse_regs
+_wou_mouse_regs	LABEL FAR
 MouseX	dw 0
 MouseY	dw 0
 MouseB	dw 0
@@ -104,8 +104,8 @@ EVEN
 
 ;the poll of the int 33h mouse driver (rpgame.h: RP_MOUSE_READ), called by RP_MOUSE
 ;while recording or with the harness off; C's registers SI, DI, BP, DS are kept
-PUBLIC _se_mouse_poll
-_se_mouse_poll	PROC FAR
+PUBLIC _wou_mouse_poll
+_wou_mouse_poll	PROC FAR
 	MOV	AX,3	;get mouse position and buttons status
 	INT	33h
 	SHR	CX,1	;horizontal pos / 2
@@ -113,7 +113,7 @@ _se_mouse_poll	PROC FAR
 	MOV	CS:MouseY,DX
 	MOV	CS:MouseB,BX
 	RET
-_se_mouse_poll	ENDP
+_wou_mouse_poll	ENDP
 
 ;----------------------------------------
 ;
@@ -211,7 +211,7 @@ ProcStart _MOUSE_SERVE
 	CMP	[BX].tMouse.installed,0
 	JZ	C_00D4
 	;-- replay build: the poll through replay.c's streams (pascal, no arguments)
-	CALL	RP_MOUSE	;x, y: recorded from _se_mouse_poll, or replayed
+	CALL	RP_MOUSE	;x, y: recorded from _wou_mouse_poll, or replayed
 	CALL	RP_MBUTTONS	;the buttons
 	MOV	BX,AX
 	MOV	CX,CS:MouseX	;horizontal pos, halved already
