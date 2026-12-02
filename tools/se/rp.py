@@ -36,7 +36,7 @@ compare, show and log are Exhume's tools/replay.py with --config exhume.toml.
 Environment: SE_DOSBOX_X or EXHUME_DOSBOX_X (a DOSBox-X; else dosbox-x on PATH, tools/Dosbox-X,
 or ../u6-decompiled/tools/Dosbox-X), SE_GAMEDATA. Needs Python 3.11+.
 """
-import argparse, datetime, hashlib, os, re, shutil, struct, subprocess, sys, tempfile, time, tomllib, zlib
+import argparse, datetime, hashlib, json, os, re, shutil, struct, subprocess, sys, tempfile, time, tomllib, zlib
 sys.dont_write_bytecode = True
 
 HERE = os.path.dirname(os.path.abspath(__file__))
@@ -404,10 +404,24 @@ def check(out, keys=None, feed=40, rec=None, timeout=600, args='', setup=''):
 
 
 # ---- the port against DOS ----
-# The port (port/, CMake) built with gcc: in WSL on Windows (~/seport-replay, on WSL's own file
-# system, which builds far faster than /mnt/c), else in build/port-linux-gcc. SE_PORT names an
-# executable to run instead, natively; SE_PORT_WSL one on WSL's side. Ultima VI's tools/rp.py.
-PORT_WSL_BUILD = '~/seport-replay'
+# The port (port/, CMake, Release) in one of PORT_VARIANTS (Ultima VI's tools/rp.py):
+#   linux-gcc, linux-clang  on Linux; from Windows, in WSL, on WSL's own file system
+#                           (~/seport-replay..., far faster than /mnt/c)
+#   linux-asan              gcc with AddressSanitizer (-O1 -g), in WSL from Windows
+#   win-gcc, win-clang      on Windows with MSYS2 (SE_MSYS2, default C:\msys64): MINGW64's gcc or
+#                           CLANG64's clang, MINGW64's SDL2
+#   mac-clang               on macOS (Apple's clang, Homebrew's SDL2)
+# --variant picks one (default linux-gcc; mac-clang on macOS). SE_PORT names an executable to
+# run instead, natively; SE_PORT_WSL one on WSL's side.
+PORT_VARIANTS = ('linux-gcc', 'linux-clang', 'linux-asan', 'win-gcc', 'win-clang', 'mac-clang')
+PORT_WSL_BUILD = {'linux-gcc': '~/seport-replay', 'linux-clang': '~/seport-replay-clang',
+                  'linux-asan': '~/seport-replay-asan'}
+PORT_VARIANT = 'mac-clang' if sys.platform == 'darwin' else 'linux-gcc'
+ASAN_FLAGS = '-fsanitize=address -fno-omit-frame-pointer -O1 -g'
+
+
+def msys2(*p):
+    return os.path.join(os.environ.get('SE_MSYS2', r'C:\msys64'), *p)
 
 
 def wsl_path(p):
@@ -416,32 +430,73 @@ def wsl_path(p):
     return '/mnt/' + p[0].lower() + p[2:] if len(p) > 1 and p[1] == ':' else p
 
 
-def on_wsl_side():
-    return os.name == 'nt' and not os.environ.get('SE_PORT')
+def on_wsl_side(variant=None):
+    """whether the port runs through WSL: a Linux build on Windows, unless SE_PORT names one"""
+    return os.name == 'nt' and (variant or PORT_VARIANT).startswith('linux') and not os.environ.get('SE_PORT')
 
 
-def port_build():
-    """builds the port (Release); returns the executable's path as the side that runs it sees it"""
+def port_env(variant=None):
+    """the environment of a native run: SDL's dummy drivers; MSYS2's DLLs on PATH for a Windows
+    build; ASan's options for the sanitizer build (no leak report: the game frees at exit)"""
+    variant = variant or PORT_VARIANT
+    e = dict(os.environ, SDL_VIDEODRIVER='dummy', SDL_AUDIODRIVER='dummy')
+    if variant.startswith('win'):
+        dirs = [msys2('mingw64', 'bin')] + ([msys2('clang64', 'bin')] if variant == 'win-clang' else [])
+        e['PATH'] = os.pathsep.join(dirs + [e.get('PATH', '')])
+    if variant == 'linux-asan':
+        e['ASAN_OPTIONS'] = 'detect_leaks=0:abort_on_error=1'
+    return e
+
+
+def port_build(variant=None):
+    """builds the port as VARIANT (PORT_VARIANTS; default PORT_VARIANT); returns the executable's
+    path as the side that runs it sees it"""
+    variant = variant or PORT_VARIANT
     if os.environ.get('SE_PORT'):
         return os.environ['SE_PORT']
-    if os.environ.get('SE_PORT_WSL') and on_wsl_side():
+    if os.environ.get('SE_PORT_WSL') and on_wsl_side(variant):
         return os.environ['SE_PORT_WSL']
+    if variant not in PORT_VARIANTS:
+        sys.exit('rp: no port variant %s (there are: %s)' % (variant, ' '.join(PORT_VARIANTS)))
+    cc = 'gcc' if variant == 'linux-asan' else variant.split('-')[1]
+    flags = ' -DCMAKE_C_FLAGS="%s" -DCMAKE_EXE_LINKER_FLAGS="-fsanitize=address"' % ASAN_FLAGS if variant == 'linux-asan' else ''
     src = os.path.join(ROOT, 'port')
-    if on_wsl_side():
-        b = PORT_WSL_BUILD
-        cmd = ('cmake -S %s -B %s -DCMAKE_C_COMPILER=gcc -DCMAKE_BUILD_TYPE=Release >/dev/null && '
+    if on_wsl_side(variant):
+        b = PORT_WSL_BUILD[variant]
+        # a failed build stops here (an old se left in the build folder is not run)
+        cmd = ('cmake -S %s -B %s -DCMAKE_C_COMPILER=%s -DCMAKE_BUILD_TYPE=Release%s >/dev/null && '
                '{ cmake --build %s -j8 > %s/build.log 2>&1 || { grep -E "error|undefined" %s/build.log | head -40; exit 1; }; } && '
-               'test -x %s/se' % (wsl_path(src), b, b, b, b, b))
+               'test -x %s/se' % (wsl_path(src), b, cc, flags, b, b, b, b))
         if subprocess.run(['wsl', '-e', 'bash', '-lc', cmd]).returncode:
             sys.exit('rp: the port did not build (in WSL, %s)' % b)
         return b + '/se'
-    b = os.path.join(ROOT, 'build', 'port-linux-gcc')
-    for cmd in (['cmake', '-S', src, '-B', b, '-DCMAKE_C_COMPILER=gcc', '-DCMAKE_BUILD_TYPE=Release'],
-                ['cmake', '--build', b, '-j8']):
-        r = subprocess.run(cmd, capture_output=True, text=True, errors='replace')
+    b = os.path.join(ROOT, 'build', 'port-' + variant)
+    e = None
+    if variant.startswith('win'):
+        if os.name != 'nt':
+            sys.exit('rp: %s is built on Windows, with MSYS2' % variant)
+        env_dir = 'clang64' if cc == 'clang' else 'ucrt64'      # where cmake and ninja are
+        cmake = msys2(env_dir, 'bin', 'cmake.exe')
+        cfg_ = [cmake, '-S', src, '-B', b, '-G', 'Ninja', '-DCMAKE_BUILD_TYPE=Release',
+                '-DCMAKE_MAKE_PROGRAM=' + msys2(env_dir, 'bin', 'ninja.exe'),
+                '-DCMAKE_C_COMPILER=' + (msys2('clang64', 'bin', 'clang.exe') if cc == 'clang' else msys2('mingw64', 'bin', 'gcc.exe')),
+                '-DSDL2_DIR=' + msys2('mingw64', 'lib', 'cmake', 'SDL2').replace('\\', '/')]
+        bld = [cmake, '--build', b, '-j8']
+        # the compiler's own DLLs: MINGW64's for gcc, CLANG64's for clang
+        e = dict(os.environ, PATH=os.pathsep.join([msys2('clang64' if cc == 'clang' else 'mingw64', 'bin'),
+                                                   os.environ.get('PATH', '')]))
+    else:
+        if os.name == 'nt':
+            sys.exit('rp: %s is built in WSL (unset SE_PORT)' % variant)
+        cfg_ = ['cmake', '-S', src, '-B', b, '-DCMAKE_C_COMPILER=' + cc, '-DCMAKE_BUILD_TYPE=Release']
+        if variant == 'linux-asan':
+            cfg_ += ['-DCMAKE_C_FLAGS=' + ASAN_FLAGS, '-DCMAKE_EXE_LINKER_FLAGS=-fsanitize=address']
+        bld = ['cmake', '--build', b, '-j8']
+    for cmd in (cfg_, bld):
+        r = subprocess.run(cmd, env=e, capture_output=True, text=True, errors='replace')
         if r.returncode:
             sys.exit('rp: the port did not build (%s):\n%s' % (b, (r.stdout + r.stderr)[-3000:]))
-    return os.path.join(b, 'se')
+    return os.path.join(b, 'se.exe' if variant.startswith('win') else 'se')
 
 
 def port_dgroup():
@@ -468,12 +523,13 @@ def run_port(exe, a, timeout):
     """the port headless (SDL's dummy drivers) with arguments a (paths that exist are given in
     WSL's form when the port runs there); the CompletedProcess"""
     if on_wsl_side():
-        line = 'SDL_VIDEODRIVER=dummy SDL_AUDIODRIVER=dummy timeout %d %s %s' % (
-            timeout, exe, ' '.join("'%s'" % (wsl_path(x) if os.path.exists(x) else x) for x in a))
+        asan = 'ASAN_OPTIONS=detect_leaks=0:abort_on_error=1 ' if PORT_VARIANT == 'linux-asan' else ''
+        line = '%sSDL_VIDEODRIVER=dummy SDL_AUDIODRIVER=dummy timeout %d %s %s' % (
+            asan, timeout, exe, ' '.join("'%s'" % (wsl_path(x) if os.path.exists(x) else x) for x in a))
         return subprocess.run(['wsl', '-e', 'bash', '-lc', line], capture_output=True, text=True, errors='replace')
     try:
         return subprocess.run([exe] + a, capture_output=True, text=True, errors='replace', timeout=timeout,
-                              env=dict(os.environ, SDL_VIDEODRIVER='dummy', SDL_AUDIODRIVER='dummy'))
+                              env=port_env())
     except subprocess.TimeoutExpired:
         sys.exit('rp: the port did not finish within %d s' % timeout)
 
@@ -578,67 +634,12 @@ def savage_screens(out, name='_chargen', timeout=600):
     time and args (SAVAGE.EXE's command line; [_chargen]'s: X) from tests/replay/sessions.toml; it
     starts from the game folder's saved game (with saved = "stage": the character's) and ends where
     SAVAGE.EXE runs GAME.EXE (a stub in DOS) or exits. Frames that differ go to OUT as PNGs."""
-    s = session(name, private=True)
-    args = s.get('args', 'X')
-    d = [int(x) for x in s['date'].split('-')]
-    dow = (datetime.date(*d).weekday() + 1) % 7
-    clock = tuple(int(x) for x in s['time'].split(':'))
-    keys = keyfeed.parse_keys(s['keys'], s.get('gap', 30))
-    com = keyfeed.code(keys, (d[0], d[1], d[2], dow), clock, dump=True)[1]
     out = os.path.abspath(out)
     shutil.rmtree(out, ignore_errors=True)
     os.makedirs(out)
-    stage = chargen() if s.get('saved') == 'stage' else None
-
-    def mark_in_progress(root):
-        """inprogress = true: the saved game marked as played (OBJLIST byte 1912h, bit 0, which
-        GAME.EXE sets; SAVAGE.EXE's GameInProgress reads it)"""
-        if not s.get('inprogress'):
-            return
-        n = names_in(root)
-        sgd = os.path.join(root, n['SAVEGAME'])
-        ol = os.path.join(sgd, names_in(sgd)['OBJLIST'])
-        b = bytearray(open(ol, 'rb').read())
-        b[0x1912] |= 1
-        open(ol, 'wb').write(b)
-    # DOS
-    tmp = tempfile.mkdtemp(prefix='sescr-', dir=tmp_base())
-    try:
-        g = os.path.join(tmp, 'c')
-        shutil.copytree(gamedata(), g)
-        if stage:
-            shutil.copytree(stage, g, dirs_exist_ok=True)
-        mark_in_progress(g)
-        open(os.path.join(g, 'KEYFEED.COM'), 'wb').write(com)
-        open(os.path.join(g, 'GAME.EXE'), 'wb').write(STUB_EXE)
-        print('rp: %s in DOS: SAVAGE.EXE %s, %d keys, the screen at each' % (name, args, len(keys)))
-        secs = run_dosbox(g, ['KEYFEED.COM', 'SAVAGE.EXE ' + args, 'echo done > DONE.TXT'], timeout)
-        n = names_in(g)
-        if secs is None or 'SCREENS.BIN' not in n:
-            sys.exit('rp: the DOS run did not finish (%s)' % ('timeout' if secs is None else 'no SCREENS.BIN'))
-        shutil.copy(os.path.join(g, n['SCREENS.BIN']), os.path.join(out, 'dos.bin'))
-    finally:
-        shutil.rmtree(tmp, ignore_errors=True)
-    # the port
-    exe = port_build()
-    home = os.path.join(out, 'home')
-    os.makedirs(home)
-    sg = [x for x in os.listdir(gamedata()) if x.upper() == 'SAVEGAME']
-    if sg:
-        shutil.copytree(os.path.join(gamedata(), sg[0]), os.path.join(home, 'SAVEGAME'))
-    if stage:
-        shutil.copytree(stage, home, dirs_exist_ok=True)
-    mark_in_progress(home)
-    pbin = os.path.join(out, 'port.bin')
-    open(pbin, 'wb').close()
-    a = ['--data', gamedata(), '--home', home, '--hidden', '--game-args', args,
-         '--date', '%s %s' % (s['date'], s['time']), '--exit-on-exec', '--dump-screens', pbin,
-         '--feed-dos', ' '.join('%d:%x' % (gg, v) for gg, v in keys)]
-    print('rp: %s in the port (%s)' % (name, exe))
-    r = run_port(exe, a, timeout)
-    open(os.path.join(out, 'port.log'), 'w').write(r.stdout + r.stderr)
-    # compare
-    A, B = open(os.path.join(out, 'dos.bin'), 'rb').read(), open(pbin, 'rb').read()
+    savage_dos(name, out, timeout)
+    savage_port(name, out, timeout)
+    A, B = open(os.path.join(out, 'dos.bin'), 'rb').read(), open(os.path.join(out, 'port.bin'), 'rb').read()
     na, nb = len(A) // FRAME, len(B) // FRAME
     bad = []
     for i in range(min(na, nb)):
@@ -658,18 +659,90 @@ def savage_screens(out, name='_chargen', timeout=600):
     return 0 if ok else 1
 
 
+def savage_spec(name):
+    """a SAVAGE.EXE session's settings: (s, args, keys, (date, dow), clock, stage or None)"""
+    s = session(name, private=True)
+    d = [int(x) for x in s['date'].split('-')]
+    dow = (datetime.date(*d).weekday() + 1) % 7
+    clock = tuple(int(x) for x in s['time'].split(':'))
+    keys = keyfeed.parse_keys(s['keys'], s.get('gap', 30))
+    stage = chargen() if s.get('saved') == 'stage' else None
+    return s, s.get('args', 'X'), keys, (d[0], d[1], d[2], dow), clock, stage
+
+
+def mark_in_progress(s, root):
+    """inprogress = true: the saved game marked as played (OBJLIST byte 1912h, bit 0, which
+    GAME.EXE sets; SAVAGE.EXE's GameInProgress reads it)"""
+    if not s.get('inprogress'):
+        return
+    n = names_in(root)
+    sgd = os.path.join(root, n['SAVEGAME'])
+    ol = os.path.join(sgd, names_in(sgd)['OBJLIST'])
+    b = bytearray(open(ol, 'rb').read())
+    b[0x1912] |= 1
+    open(ol, 'wb').write(b)
+
+
+def savage_dos(name, out, timeout=600):
+    """the SAVAGE.EXE session NAME in DOSBox-X: its frames (KEYFEED.COM's dump) to OUT/dos.bin"""
+    s, args, keys, date, clock, stage = savage_spec(name)
+    com = keyfeed.code(keys, date, clock, dump=True)[1]
+    tmp = tempfile.mkdtemp(prefix='sescr-', dir=tmp_base())
+    try:
+        g = os.path.join(tmp, 'c')
+        shutil.copytree(gamedata(), g)
+        if stage:
+            shutil.copytree(stage, g, dirs_exist_ok=True)
+        mark_in_progress(s, g)
+        open(os.path.join(g, 'KEYFEED.COM'), 'wb').write(com)
+        open(os.path.join(g, 'GAME.EXE'), 'wb').write(STUB_EXE)
+        print('rp: %s in DOS: SAVAGE.EXE %s, %d keys, the screen at each' % (name, args, len(keys)))
+        secs = run_dosbox(g, ['KEYFEED.COM', 'SAVAGE.EXE ' + args, 'echo done > DONE.TXT'], timeout)
+        n = names_in(g)
+        if secs is None or 'SCREENS.BIN' not in n:
+            sys.exit('rp: the DOS run did not finish (%s)' % ('timeout' if secs is None else 'no SCREENS.BIN'))
+        shutil.copy(os.path.join(g, n['SCREENS.BIN']), os.path.join(out, 'dos.bin'))
+    finally:
+        shutil.rmtree(tmp, ignore_errors=True)
+
+
+def savage_port(name, out, timeout=600):
+    """the SAVAGE.EXE session NAME in the port: its frames (--dump-screens) to OUT/port.bin"""
+    s, args, keys, date, clock, stage = savage_spec(name)
+    exe = port_build()
+    home = os.path.join(out, 'home')
+    shutil.rmtree(home, ignore_errors=True)
+    os.makedirs(home)
+    sg = [x for x in os.listdir(gamedata()) if x.upper() == 'SAVEGAME']
+    if sg:
+        shutil.copytree(os.path.join(gamedata(), sg[0]), os.path.join(home, 'SAVEGAME'))
+    if stage:
+        shutil.copytree(stage, home, dirs_exist_ok=True)
+    mark_in_progress(s, home)
+    pbin = os.path.join(out, 'port.bin')
+    open(pbin, 'wb').close()
+    a = ['--data', gamedata(), '--home', home, '--hidden', '--game-args', args,
+         '--date', '%s %s' % (s['date'], s['time']), '--exit-on-exec', '--dump-screens', pbin,
+         '--feed-dos', ' '.join('%d:%x' % (gg, v) for gg, v in keys)]
+    print('rp: %s in the port (%s)' % (name, exe))
+    r = run_port(exe, a, timeout)
+    open(os.path.join(out, 'port.log'), 'w').write(r.stdout + r.stderr)
+
+
 PORT_FIXES = None      # rp.py port --fixes LIST: the port's fixes on in the replay (tests)
 PORT_VIDEO = None      # rp.py port --video FILE: the replay as an .mp4 too (the port's --video)
 
 
-def port_replay(rec, out, timeout=1800, stage=None):
+def port_replay(rec, out, timeout=1800, stage=None, args=None):
     """replays REC (a RECORD.OUT of the replay DOS build) in the port (--dos-replay), from the
-    character [_chargen] makes: a fresh home folder with its saved game, the game folder as
-    --data; STATE.OUT and the home's SAVEGAME go to OUT, the port's output to OUT/port.log"""
+    character [_chargen] makes (or STAGE): a fresh home folder with its saved game, the game folder
+    as --data; STATE.OUT and the home's SAVEGAME go to OUT, the port's output to OUT/port.log.
+    ARGS: GAME.EXE's command line (default: args.txt beside REC)"""
     if not os.path.isfile(rec):
         sys.exit('rp: no recording %s' % rec)
     exe = port_build()
     stage = stage or stage_for(rec_setup(rec))
+    args = rec_args(rec) if args is None else args
     out = os.path.abspath(out)
     home = os.path.join(out, 'home')
     shutil.rmtree(home, ignore_errors=True)
@@ -684,8 +757,8 @@ def port_replay(rec, out, timeout=1800, stage=None):
     a = ['--data', gamedata(), '--home', home, '--hidden', '--dos-replay', os.path.abspath(rec)]
     if PORT_FIXES:
         a += ['--fixes', PORT_FIXES]              # where no fix is reached the run stays DOS's
-    if rec_args(rec):
-        a += ['--game-args', rec_args(rec)]       # GAME.EXE's command line, the recording's
+    if args:
+        a += ['--game-args', args]                # GAME.EXE's command line, the recording's
     video = os.path.join(out, 'replay.mp4')
     if PORT_VIDEO:                                # written in OUT (a path the port's side can name)
         a += ['--video', wsl_path(out) + '/replay.mp4' if on_wsl_side() else video]
@@ -730,6 +803,11 @@ def port_check(rec, out, timeout=1800, ending=None):
     bad = port_check_dumps(rec, out, timeout)
     if ending is None:
         return bad
+    return bad or check_ending(out, ending)
+
+
+def check_ending(out, ending):
+    """1 unless the port's run in OUT reached the last cut scene with ENDING (LA, LT, none)"""
     log = open(os.path.join(out, 'port.log'), errors='replace').read()
     m = re.search(r'^ending: savage\.exe (.*)$', log, re.M)
     got = m.group(1).split()[4:] if m else None
@@ -738,7 +816,7 @@ def port_check(rec, out, timeout=1800, ending=None):
         return 1
     got = got[0] if got else 'none'
     print('rp: ending %s (%s): %s' % (got, m.group(1), 'as expected' if got == ending else 'expected %s' % ending))
-    return bad or got != ending
+    return 1 if got != ending else 0
 
 
 def port_check_dumps(rec, out, timeout=1800):
@@ -804,7 +882,184 @@ def suite(out, only=None, dos=False, timeout=1800):
     return 1 if failed else 0
 
 
+# ---- the goldens: the checks without DOS ----
+# Each session's DOS recording is committed (tests/replay/NAME.rec: only the game's inputs), and
+# so is what DOS made of it, as digests (tests/replay/golden/NAME/golden.json, tools/se/
+# segolden.py; SAVAGE.EXE's screen sessions: golden/screens/NAME.json). `golden` makes them in
+# DOSBox-X; `verify` checks the port against them with no DOS, as CI does.
+GOLDEN = os.path.join(ROOT, 'tests', 'replay', 'golden')
+SAVAGE_SESSIONS = ('_chargen', '_menu', '_ending', '_inprogress')
+
+
+def session_rec(name):
+    return os.path.join(ROOT, 'tests', 'replay', name + '.rec')
+
+
+def public_sessions(only=None):
+    s = tomllib.load(open(SESSIONS, 'rb'))
+    return {n: v for n, v in s.items() if not n.startswith('_') and (not only or n in only)}
+
+
+def segolden(*args):
+    """tools/se/segolden.py ARGS (a process of its own: Exhume's golden.py reads exhume.toml on import)"""
+    return subprocess.run([sys.executable, os.path.join(HERE, 'segolden.py')] + [str(a) for a in args],
+                          cwd=ROOT, env=dict(os.environ, PYTHONDONTWRITEBYTECODE='1')).returncode
+
+
+def frame_digests(path):
+    b = open(path, 'rb').read()
+    return [hashlib.blake2b(b[i:i + FRAME], digest_size=8).hexdigest() for i in range(0, len(b) - FRAME + 1, FRAME)]
+
+
+def screens_meta(name):
+    """what a screen session's golden depends on: its settings in sessions.toml, SAVAGE.EXE, and
+    the character it starts from when it has one"""
+    s, args, keys, date, clock, stage = savage_spec(name)
+    exe = os.path.join(gamedata(), names_in(gamedata())['SAVAGE.EXE'])
+    return {'session': name,
+            'settings_sha256': hashlib.sha256(json.dumps(s, sort_keys=True).encode()).hexdigest(),
+            'savage_exe_sha256': hashlib.sha256(open(exe, 'rb').read()).hexdigest(),
+            'stage_objlist_sha256': hashlib.sha256(open(os.path.join(stage, 'SAVEGAME', 'OBJLIST'), 'rb').read()).hexdigest()
+            if stage else None}
+
+
+def golden(only=None, timeout=1800):
+    """the goldens, from DOSBox-X. For each session of sessions.toml: its recording
+    (tests/replay/NAME.rec; when missing, build/ck_NAME's, or a new one from rp.py check) replayed
+    twice in DOS from its stage, the two runs required identical, and once in the port. Then the
+    far segments' slots from every DOS and port pair (golden/segslots.json, made afresh with every
+    session), and each golden.json from the first DOS run. Then SAVAGE.EXE's screen sessions in
+    DOS, each frame's digest. Only: these sessions (the slots are then added to, not remade)"""
+    global PORT_FIXES
+    PORT_FIXES = None
+    work = os.path.join(ROOT, 'build', 'golden-work')
+    res, runs = {}, {}
+    for name, s in public_sessions(only).items():
+        print('\n== %s' % name)
+        rec, stage = session_rec(name), stage_for(s.get('setup', ''))
+        if not os.path.exists(rec):
+            ckrec = os.path.join(ROOT, 'build', 'ck_' + name, 'rec', 'RECORD.OUT')
+            if not os.path.exists(ckrec) and check(os.path.dirname(os.path.dirname(ckrec)), s['keys'], s.get('feed') or 40,
+                                                   None, s.get('timeout', 600), setup=s.get('setup', '')):
+                res[name] = 'recording failed'
+                continue
+            shutil.copy(ckrec, rec)
+        d1, d2, pt = (os.path.join(work, name, k) for k in ('dos1', 'dos2', 'port'))
+        if replay(rec, d1, timeout, stage) or replay(rec, d2, timeout, stage):
+            res[name] = 'a DOS run failed'
+            continue
+        if exhume('compare', d1, d2, '--same-build') or exhume('saves', d1, d2):
+            res[name] = 'the two DOS runs differ'
+            continue
+        shutil.rmtree(d2, ignore_errors=True)
+        if port_replay(rec, pt, timeout, stage, s.get('args', '')):
+            res[name] = 'the port run failed'
+            continue
+        runs[name] = (d1, pt, stage)
+    if runs:
+        slots = os.path.join(GOLDEN, 'segslots.json')
+        if not only and os.path.exists(slots):
+            os.remove(slots)
+        segolden('slots', *['%s+%s' % (d1, pt) for d1, pt, _ in runs.values()])
+        # every golden, since its digests depend on the slots
+        for name in public_sessions():
+            d1 = os.path.join(work, name, 'dos1')
+            if name in runs or os.path.exists(os.path.join(d1, 'STATE.OUT')):
+                stage = stage_for(public_sessions()[name].get('setup', ''))
+                r = segolden('write', name, d1, stage)
+                if name in runs:
+                    res[name] = 'ok' if r == 0 else 'not written'
+    os.makedirs(os.path.join(GOLDEN, 'screens'), exist_ok=True)
+    for name in SAVAGE_SESSIONS:
+        if only and name not in only:
+            continue
+        o = os.path.join(work, 'screens', name)
+        shutil.rmtree(o, ignore_errors=True)
+        os.makedirs(o)
+        savage_dos(name, o, timeout)
+        meta = dict(screens_meta(name), frames=frame_digests(os.path.join(o, 'dos.bin')))
+        open(os.path.join(GOLDEN, 'screens', name + '.json'), 'w').write(json.dumps(meta, indent=1) + '\n')
+        res[name] = 'ok (%d frames)' % len(meta['frames'])
+    print('\n== golden')
+    for n, v in res.items():
+        print('  %-24s %s' % (n, v))
+    return 0 if all(v.startswith('ok') for v in res.values()) else 1
+
+
+def verify(out, only=None, timeout=1800):
+    """the port against the goldens, no DOS needed (the checks of `suite`, with each session's
+    golden in place of its DOS recording's dumps):
+      - each session with fixes off: identical to its golden (and its `ending`);
+      - with its own fix, then --fixes all: different from it (the fault shown), or identical
+        for a session without a fix (and with `ending_fixed` at the last cut scene);
+      - SAVAGE.EXE's screen sessions: every frame's digest the golden's;
+      - port-chargen and port-switch: the character DOS makes ([_chargen] objlist_sha1).
+    Prints a table; returns 1 if anything is not as expected"""
+    global PORT_FIXES
+    out = os.path.abspath(out)
+    results = []
+    for name, s in public_sessions(only).items():
+        rec, stage = session_rec(name), stage_for(s.get('setup', ''))
+        if not os.path.exists(rec):
+            results.append((name, 'no recording (rp.py golden)', False))
+            continue
+        fix, ending = s.get('fix'), s.get('ending')
+        fixed_ending = s.get('ending_fixed', ending)
+        runs = [('fixes off', None, False, ending)]
+        if fix:
+            runs.append(('--fixes ' + fix, fix, ending is None, fixed_ending))
+        runs.append(('--fixes all', 'all', bool(fix) and ending is None, fixed_ending))
+        for label, fixes, expect_differ, end in runs:
+            PORT_FIXES = fixes
+            o = os.path.join(out, name, fixes or 'off')
+            ran = port_replay(rec, o, timeout, stage, s.get('args', '')) == 0
+            r = segolden('verify', name, o, stage) if ran else 3
+            ok = ran and (r == 1 if expect_differ else r == 0)
+            if ok and end:
+                ok = check_ending(o, end) == 0
+            want = 'differs from the golden' if expect_differ else 'identical to the golden'
+            results.append((name, '%s: %s%s' % (label, want, ', ending %s' % end if end else ''), ok))
+            if ok:      # the dumps are large; a failed run's stay
+                for f in (os.path.join(o, 'STATE.OUT'),):
+                    if os.path.exists(f):
+                        os.remove(f)
+    PORT_FIXES = None
+    for name in SAVAGE_SESSIONS:
+        if only and name not in only:
+            continue
+        gp = os.path.join(GOLDEN, 'screens', name + '.json')
+        if not os.path.exists(gp):
+            results.append((name, 'no golden (rp.py golden)', False))
+            continue
+        g = json.load(open(gp))
+        stale = [k for k, v in screens_meta(name).items() if g.get(k) != v]
+        o = os.path.join(out, 'screens', name)
+        os.makedirs(o, exist_ok=True)
+        savage_port(name, o, timeout)
+        got = frame_digests(os.path.join(o, 'port.bin'))
+        bad = [i for i, (a, b) in enumerate(zip(g['frames'], got)) if a != b]
+        b = open(os.path.join(o, 'port.bin'), 'rb').read()
+        for i in bad[:4]:
+            frame_png(b[i * FRAME:(i + 1) * FRAME], os.path.join(o, 'frame%03d_port.png' % i))
+        ok = not stale and not bad and len(got) == len(g['frames'])
+        what = 'stale golden (%s changed)' % ', '.join(stale) if stale else \
+            '%d frames identical to the golden' % len(g['frames']) if ok else \
+            'frames %s differ, %d against %d' % (bad[:8], len(got), len(g['frames']))
+        results.append((name, 'screens: ' + what, ok))
+    if not only:
+        results.append(('port-chargen', 'the character DOS makes', port_chargen(os.path.join(out, 'chargen')) == 0))
+        results.append(('port-switch', 'two program switches, the character DOS makes',
+                        port_switch(os.path.join(out, 'switch')) == 0))
+    print('\n== verify (%s)' % PORT_VARIANT)
+    for name, what, ok in results:
+        print('%-24s %-62s %s' % (name, what, 'ok' if ok else 'FAILED'))
+    failed = sum(1 for r in results if not r[2])
+    print('rp: %d checks, %d failed' % (len(results), failed))
+    return 1 if failed else 0
+
+
 def main():
+    global PORT_VARIANT
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     sub = ap.add_subparsers(dest='cmd', required=True)
     p = sub.add_parser('build'); p.add_argument('--force', action='store_true')
@@ -834,10 +1089,28 @@ def main():
     p = sub.add_parser('port-switch'); p.add_argument('out'); p.add_argument('--timeout', type=int, default=300)
     p = sub.add_parser('savage-screens'); p.add_argument('out'); p.add_argument('--session', default='_chargen')
     p.add_argument('--timeout', type=int, default=600)
+    p = sub.add_parser('golden'); p.add_argument('--only', nargs='+', help='these sessions only')
+    p.add_argument('--timeout', type=int, default=1800)
+    p = sub.add_parser('verify'); p.add_argument('out', nargs='?', default=os.path.join(ROOT, 'build', 'verify'))
+    p.add_argument('--only', nargs='+', help='these sessions only (no port-chargen and port-switch then)')
+    p.add_argument('--timeout', type=int, default=1800)
+    p = sub.add_parser('port-build')
     p = sub.add_parser('compare'); p.add_argument('a'); p.add_argument('b')
     p = sub.add_parser('show'); p.add_argument('state'); p.add_argument('pngdir', nargs='?')
     p = sub.add_parser('log'); p.add_argument('rec')
+    for name in ('port', 'suite', 'verify', 'port-build', 'port-chargen', 'port-switch', 'savage-screens', 'golden'):
+        sub.choices[name].add_argument('--variant', choices=PORT_VARIANTS,
+                                       help='the port build (default %s)' % PORT_VARIANT)
     a = ap.parse_args()
+    if getattr(a, 'variant', None):
+        PORT_VARIANT = a.variant
+    if a.cmd == 'golden':
+        return golden(a.only, a.timeout)
+    if a.cmd == 'verify':
+        return verify(os.path.join(a.out, PORT_VARIANT), a.only, a.timeout)
+    if a.cmd == 'port-build':
+        print(port_build())
+        return 0
     if a.cmd == 'build':
         return build(a.force)
     if a.cmd == 'chargen':

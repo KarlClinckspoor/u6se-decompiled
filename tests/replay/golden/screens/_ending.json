@@ -1,0 +1,21 @@
+{
+ "session": "_ending",
+ "settings_sha256": "12a6573283bd849c2701b6e16c686d4a0c1c7cd178767fab1ff3dfd7c66e2bf2",
+ "savage_exe_sha256": "764e75a02eb904b5a954706e6fb02c61f29d7f248e8f6dfcc6cbce3be3d5a90e",
+ "stage_objlist_sha256": "c79b31231bbbb47afd36916c6174c84d4b3582d7f9d42c27ee634d658ca198ec",
+ "frames": [
+  "8a0f01b3bf2eb56b",
+  "de50cbccd9c4dd33",
+  "56df9746b89ebfe6",
+  "9c4d5b41f6cc3241",
+  "a4cf38f6fbd46115",
+  "7803a915fca4d168",
+  "81258f0283328dad",
+  "0b4249c87c616c3b",
+  "8ac1fb97fb45bcdd",
+  "8296d508702d0459",
+  "4f23037aa251198d",
+  "36e709a18124339e",
+  "267ede2fb45667cd"
+ ]
+}

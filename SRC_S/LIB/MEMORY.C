@@ -41,7 +41,7 @@ extern int EMS_isVirtual(void far *p);	/* the port's (port/lib/ems.c) */
 }
 
 /* set up the heap(s) */
-/*C_0BC5_0045*/void MEM_init(int flags)
+/*C_0BC5_0045*/void MEM_init(int16 flags)
 {
 	if (flags & 4)
 		EMS_init();
@@ -56,7 +56,7 @@ extern int EMS_isVirtual(void far *p);	/* the port's (port/lib/ems.c) */
 }
 
 /* give the heap(s) back */
-/*C_0BC5_0079*/void MEM_shutdown(int flags)
+/*C_0BC5_0079*/void MEM_shutdown(int16 flags)
 {
 	if (flags & 4)
 		EMS_shutdown();
@@ -71,7 +71,7 @@ extern int EMS_isVirtual(void far *p);	/* the port's (port/lib/ems.c) */
 }
 
 /* allocate size bytes; NULL if there is not enough memory */
-/*C_0BC5_00AD*/void far *MEM_alloc(int32 size, int flags)
+/*C_0BC5_00AD*/void far *MEM_alloc(int32 size, int16 flags)
 {
 	void far *p;
 
@@ -123,7 +123,7 @@ extern int EMS_isVirtual(void far *p);	/* the port's (port/lib/ems.c) */
 }
 
 /* the largest block that can be allocated */
-/*C_0BC5_01A6*/int32 MEM_largestFree(int flags)
+/*C_0BC5_01A6*/int32 MEM_largestFree(int16 flags)
 {
 	int32 ems;
 	int32 conv;

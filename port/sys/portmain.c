@@ -451,6 +451,20 @@ int main(int argc, char **argv)
 		return 1;
 
 	game = find_game(data);
+#ifdef _WIN32
+	if (!game && !hidden) {
+		/* a folder picker (Windows; SDL2 has none elsewhere), as Ultima VI's port */
+		const char *pick;
+		plat_message(data ? "The Savage Empire's files are not in the folder given with --data. Choose the "
+			"folder of your Savage Empire (the one with GAME.EXE, MAPTILES.VGA, SAVAGE.PAL, ...)."
+			: "Choose the folder of your Savage Empire (the one with GAME.EXE, MAPTILES.VGA, SAVAGE.PAL, ...).");
+		pick = plat_choose_folder("The folder of The Savage Empire");
+		if (pick && is_game_folder(pick)) {
+			game = pick;
+			data = pick;
+		}
+	}
+#endif
 	if (!game) {
 		plat_message("The Savage Empire's files were not found. Start the port with --data <the game "
 			"folder> (the folder with GAME.EXE, MAPTILES.VGA, SAVAGE.PAL, ...).");

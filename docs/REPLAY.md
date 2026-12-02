@@ -27,6 +27,8 @@ From the repository's root, in Git Bash on Windows or on Linux:
 | `python tools/se/rp.py port-dgroup` | regenerate the port's DGROUP table and its masks from a port build (`port/tools/gen_dgroup.py`) |
 | `python tools/se/rp.py savage-screens OUT [--session NAME]` | a SAVAGE.EXE session (`_chargen`, `_menu`, `_ending`) in DOS and in the port: the screen and the DAC at each key it reads, compared frame by frame (frames that differ go to OUT as PNGs) |
 | `python tools/se/rp.py port-switch OUT` | two program switches in one run of the port: GAME.EXE without a character runs SAVAGE.EXE, whose character creation runs GAME.EXE again; the second switch must happen and the character be DOS's |
+| `python tools/se/rp.py golden` | each session's golden from DOSBox-X (below, "Goldens") |
+| `python tools/se/rp.py verify [OUT] [--variant V]` | every check against the goldens, no DOS needed |
 | `python tools/se/rp.py port-chargen OUT` | SAVAGE.EXE's character creation in the port, as `chargen` runs it in DOS (the same date, time and keys, typed at SAVAGE.EXE's own polls); its OBJLIST must be DOS's, byte for byte |
 
 `record` and `check` take `--args ARGS`, GAME.EXE's command line (a session's `args`; `N`: no
@@ -134,8 +136,30 @@ made with `rp.py check` when missing, or for all with `--dos`). Each is replayed
 fixes off, which must be identical to DOS. Then it runs with the fix the session shows (its
 `fix` in `sessions.toml`) and with `--fixes all`, which must differ from DOS; a session without
 a fix must stay identical with `--fixes all`. The ending sessions must give their `ending`, then
-`ending_fixed`. It prints a table and fails if any check does: 46 checks over 20 sessions, all
+`ending_fixed`. It prints a table and fails if any check does: 46 checks over 19 sessions, all
 passing.
+
+### Goldens: the checks without DOS
+
+Each session's DOS recording is committed as `tests/replay/NAME.rec`. A recording holds only the
+game's inputs, no game data. What DOS made of it is committed as digests:
+`tests/replay/golden/NAME/golden.json` (`tools/se/segolden.py`, over Exhume's `golden.py`). It
+holds a 64-bit BLAKE2b of each dump section at each checkpoint, taken as the port is compared with
+DOS (the masks, the far pointers' segments by the block they name), and a SHA-256 of each saved-game
+file. SAVAGE.EXE's screen sessions get a digest of each frame, `golden/screens/NAME.json`.
+
+- `python tools/se/rp.py golden [--only NAME ...]` makes them: each recording replayed twice in
+  DOSBox-X, the two runs required identical, and once in the port. The words that hold far
+  segments (`golden/segslots.json`) come from those DOS and port pairs.
+- `python tools/se/rp.py verify [OUT] [--variant V] [--only NAME ...]` runs `suite`'s checks
+  against the goldens, with no DOS: fixes off identical to the golden (and the right ending); the
+  session's fix and `--fixes all` different from it; the four screen sessions; `port-chargen`
+  and `port-switch`. A golden is stale, and fails, when its recording, its stage, the slots, or
+  for a screen session its settings or SAVAGE.EXE, have changed since it was made.
+- `--variant` (on `port`, `suite`, `verify`, `port-chargen`, `port-switch`, `savage-screens`,
+  `port-build`) picks the port's build: `linux-gcc` (default), `linux-clang`, `linux-asan` (gcc
+  with AddressSanitizer), all three in WSL from Windows; `win-gcc` and `win-clang` with MSYS2;
+  `mac-clang` on macOS. CI runs `verify` in each (`docs/port/PORT.md`, "CI").
 
 What these comparisons caught in the port itself:
 - **COMBAT_Missile** (`SRC/combat.c`) has no `return`. Turbo C leaves Missiles' result in AX,
@@ -165,6 +189,21 @@ host only, what the disassembly shows DOS leaves in AX (`AX_RETURN` and `AX_KEEP
   left in AX (DisplayTick, DrawMapWindow), which cannot be known; the port gives 0 there. That
   experience is a fault of the original; the opt-in fix SE-009, `orchid-xp`, gives none
   (docs/port/FIXES.md).
+
+The Windows clang build (`--variant win-clang`) found one more class. GAME.EXE's C declares the
+library SAVAGE.EXE shares with it (`SRC_S/LIB`, `SRC_S/music.c`) with `int16` parameters, as in
+`LZC_load(char far *, int16 index, ...)`. The library defined them with `int`. Under Turbo C both
+are 16 bits; on the host `int` is 32. The Windows x64 convention leaves a 16-bit argument's upper
+bits undefined. gcc widens it at the call anyway, and so does clang for Linux, but clang for
+Windows does not. So `LZC_load` got 226295840 for the portrait index 32, loaded nothing, and
+every conversation showed the background without the face. Every other build was identical to
+DOS. gcc's link-time optimisation lists every declaration that disagrees between files
+(`-flto -Wlto-type-mismatch`). The library's definitions now take `int16` where GAME.EXE passes
+one: LZC_load, LIB_entrySize, MEM_init, MEM_shutdown, MEM_alloc, MEM_largestFree, PlaySound,
+FadeOutMusic, FadeToSong and SetNextSong. That is the same type under Turbo C, so both DOS
+programs are unchanged. The mismatches left are the safe way round: a caller passing a wider
+`int` (SAVAGE.EXE's declarations), a return value that is not used, or a port function that uses
+only the argument's low bits.
 
 ### Videos
 

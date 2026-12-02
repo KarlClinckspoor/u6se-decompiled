@@ -1,0 +1,133 @@
+# The port against DOS: every session replayed in the port and compared with its DOS golden
+# (tests/replay/golden/, `rp.py verify`), on Linux (gcc, clang, gcc with AddressSanitizer), macOS
+# (clang, Apple Silicon) and Windows (MSYS2 gcc, clang). No DOS runs here except the gate: the
+# goldens were made from DOS (`rp.py golden`). Ultima VI's accuracy.yml is the model.
+#
+# It needs your copy of the game, which is never in this repository: an age-encrypted bundle
+# (tools/se/makebundle.sh: the game, the original toolchain, the character) in the private
+# repository KarlClinckspoor/u6port_testing, fetched with a read-only deploy key and decrypted
+# with the age key, two secrets of this repository (SE_ASSETS_DEPLOY_KEY, SE_ASSETS_AGE_KEY;
+# docs/port/PORT.md, "CI"; exhume/docs/ci-bundle.md). Without them, or for a pull request from a
+# fork, only `build` runs.
+name: accuracy
+
+on:
+  push:
+    branches: [portable]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    # no data: the port builds everywhere, forks' pull requests included
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - {os: ubuntu-24.04, cc: gcc}
+          - {os: ubuntu-24.04, cc: clang}
+          - {os: macos-latest, cc: clang}           # Apple Silicon
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v4
+        with: {persist-credentials: false, submodules: true}   # runtime, exhume
+      - if: runner.os == 'Linux'
+        run: sudo apt-get update && sudo apt-get install -y cmake ninja-build clang libsdl2-dev
+      - if: runner.os == 'macOS'
+        run: brew install sdl2 ninja
+      - run: cmake -S port -B build -G Ninja -DCMAKE_C_COMPILER=${{ matrix.cc }} -DCMAKE_BUILD_TYPE=Release
+      - run: cmake --build build
+      - run: ./build/se --help > /dev/null
+
+  assets:
+    # whether the secrets are there (a fork's pull request, or a repository without them, has none)
+    runs-on: ubuntu-24.04
+    outputs:
+      present: ${{ steps.check.outputs.present }}
+    steps:
+      - id: check
+        env:
+          KEY: ${{ secrets.SE_ASSETS_DEPLOY_KEY }}
+        run: echo "present=$([ -n "$KEY" ] && echo yes || echo no)" >> "$GITHUB_OUTPUT"
+
+  gate:
+    # the DOS side: GAME.EXE and SAVAGE.EXE rebuilt from SRC/ and SRC_S/ with the original Turbo
+    # C++ and MASM in DOSBox-X, each byte-identical to the original (tools/se/sebuild.py; the bundle
+    # holds the originals and the toolchain)
+    needs: assets
+    if: needs.assets.outputs.present == 'yes'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+        with: {persist-credentials: false, submodules: true}
+      - run: sudo apt-get update && sudo apt-get install -y age mtools && sudo snap install dosbox-x
+      - name: The private assets (the game, the toolchain, the character)
+        env:
+          SE_ASSETS_DEPLOY_KEY: ${{ secrets.SE_ASSETS_DEPLOY_KEY }}
+          SE_ASSETS_AGE_KEY: ${{ secrets.SE_ASSETS_AGE_KEY }}
+          GITHUB_TOKEN: ${{ github.token }}
+        run: sh tools/se/ci-fetch.sh
+      - name: The gate
+        env:
+          SE_DOSBOX: /snap/bin/dosbox-x
+        run: |
+          python3 tools/se/sebuild.py --target game
+          python3 tools/se/sebuild.py --target savage
+
+  verify:
+    needs: assets
+    if: needs.assets.outputs.present == 'yes'
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - {os: ubuntu-24.04, variant: linux-gcc}
+          - {os: ubuntu-24.04, variant: linux-clang}
+          - {os: ubuntu-24.04, variant: linux-asan}   # gcc with AddressSanitizer
+          - {os: macos-latest, variant: mac-clang}    # Apple Silicon
+          - {os: windows-latest, variant: win-gcc}    # MSYS2 (the image's C:\msys64)
+          - {os: windows-latest, variant: win-clang}
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 120
+    defaults:
+      run: {shell: bash}   # Git Bash on Windows
+    steps:
+      - uses: actions/checkout@v4
+        with: {persist-credentials: false, submodules: true}
+      - uses: actions/setup-python@v5
+        with: {python-version: '3.12'}
+      - if: runner.os == 'Linux'
+        run: sudo apt-get update && sudo apt-get install -y cmake clang libsdl2-dev age
+      - if: runner.os == 'macOS'
+        run: brew install sdl2 age
+      # rp.py's Windows builds: MINGW64's gcc and SDL2, UCRT64's cmake and ninja (win-gcc),
+      # CLANG64's clang, cmake and ninja (win-clang)
+      - if: runner.os == 'Windows'
+        run: |
+          /c/msys64/usr/bin/pacman -S --noconfirm --needed mingw-w64-x86_64-SDL2 \
+            $([ "${{ matrix.variant }}" = win-gcc ] && echo mingw-w64-x86_64-gcc mingw-w64-ucrt-x86_64-cmake mingw-w64-ucrt-x86_64-ninja \
+              || echo mingw-w64-clang-x86_64-clang mingw-w64-clang-x86_64-cmake mingw-w64-clang-x86_64-ninja)
+          curl -fsSL -o age.zip https://github.com/FiloSottile/age/releases/download/v1.2.1/age-v1.2.1-windows-amd64.zip
+          unzip -q age.zip && cygpath -w "$PWD/age" >> "$GITHUB_PATH"
+      - name: The private assets (the game, the toolchain, the character)
+        env:
+          SE_ASSETS_DEPLOY_KEY: ${{ secrets.SE_ASSETS_DEPLOY_KEY }}
+          SE_ASSETS_AGE_KEY: ${{ secrets.SE_ASSETS_AGE_KEY }}
+          GITHUB_TOKEN: ${{ github.token }}               # api.github.com/meta, past the shared rate limit
+        run: sh tools/se/ci-fetch.sh
+      - name: Every session against its golden
+        run: python tools/se/rp.py verify --variant ${{ matrix.variant }}
+      - if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: verify-${{ matrix.variant }}
+          path: |
+            build/verify/*/*/*/port.log
+            build/verify/*/screens/*/*.png
+            build/verify/*/screens/*/port.log
+            build/verify/*/smoke/off/STATE.OUT
+          if-no-files-found: ignore

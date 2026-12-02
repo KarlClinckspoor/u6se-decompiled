@@ -32,7 +32,7 @@ extern void far *D_4078;	/* the data loaded (uninitialised) */
 
 extern void far *EMS_map(void far *p);
 extern void LZW_decompress(void);
-extern void far *MEM_alloc(int32 size, int flags);
+extern void far *MEM_alloc(int32 size, int16 flags);
 extern void MEM_free(void far *p);
 extern int pascal LIB_open(char far *name, int index, struct libfile *f);
 extern void pascal LIB_close(struct libfile *f);
@@ -169,7 +169,7 @@ extern char far * pascal NormalizePtr(char far *p);
    memory allocated with flags memflags; work: a work area for an LZW
    compressed entry, or NULL. Returns the data, NULL on an error (osiError: 8
    the entry is empty, 4 no memory, or as LIB_open, LZC_decompress) */
-/*C_0C58_0305*/void far * pascal LZC_load(char far *name, int index, void far *out, int memflags, char far *work)
+/*C_0C58_0305*/void far * pascal LZC_load(char far *name, int16 index, void far *out, int16 memflags, char far *work)
 {
 	void far *p;
 	struct libfile f;

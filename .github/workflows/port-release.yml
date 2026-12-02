@@ -1,0 +1,121 @@
+# Builds the native port (port/) for Linux, Windows and macOS (Apple Silicon). Pushing a tag
+# port-v*, or running the workflow by hand with a release tag, publishes the builds as a GitHub
+# release (a pre-release when the tag has alpha, beta or rc in it; the tag is made on the commit
+# built), with port/RELEASE_NOTES.md as its text. Ultima VI's port-release.yml is the model.
+name: port builds
+
+on:
+  push:
+    tags: ['port-v*']
+    branches: [portable]
+    paths: ['SRC/**', 'SRC_S/**', 'port/**', 'runtime', 'exhume', '.github/workflows/port-release.yml']
+  workflow_dispatch:
+    inputs:
+      release_tag:
+        description: 'Publish as this release tag (port-vX.Y.Z); empty: build only'
+        required: false
+        default: ''
+
+permissions:
+  contents: write
+
+jobs:
+  linux:
+    runs-on: ubuntu-22.04   # glibc 2.35: runs on most current distributions
+    steps:
+      - uses: actions/checkout@v4
+        with: {submodules: true}   # runtime (the shared port runtime), exhume (portable.h, replay.c)
+      - run: sudo apt-get update && sudo apt-get install -y cmake ninja-build clang libsdl2-dev
+      - run: cmake -S port -B build -G Ninja -DCMAKE_C_COMPILER=clang -DCMAKE_BUILD_TYPE=Release
+      - run: cmake --build build
+      - run: |
+          mkdir seport-linux-x64
+          cp build/se seport-linux-x64/ && strip seport-linux-x64/se
+          cp docs/port/PORT.md seport-linux-x64/README.md
+          cp runtime/third_party/nuked-opl3/LICENSE seport-linux-x64/NUKED-OPL3-LICENSE.txt
+          tar czf seport-linux-x64.tar.gz seport-linux-x64
+      - uses: actions/upload-artifact@v4
+        with: {name: linux, path: seport-linux-x64.tar.gz}
+
+  windows:
+    runs-on: ubuntu-22.04   # cross-compiled with MinGW-w64 (port/cmake/mingw64.cmake)
+    env:
+      SDL2_VERSION: 2.30.9
+    steps:
+      - uses: actions/checkout@v4
+        with: {submodules: true}
+      - run: sudo apt-get update && sudo apt-get install -y cmake ninja-build mingw-w64 zip
+      - run: |
+          curl -sSL -o sdl2.tar.gz https://github.com/libsdl-org/SDL/releases/download/release-$SDL2_VERSION/SDL2-devel-$SDL2_VERSION-mingw.tar.gz
+          tar xzf sdl2.tar.gz
+      - run: |
+          cmake -S port -B build -G Ninja -DCMAKE_BUILD_TYPE=Release \
+            -DCMAKE_TOOLCHAIN_FILE=$PWD/port/cmake/mingw64.cmake \
+            -DSDL2_DIR=$PWD/SDL2-$SDL2_VERSION/x86_64-w64-mingw32/lib/cmake/SDL2
+          cmake --build build
+      - run: |
+          mkdir seport-windows-x64
+          cp build/se.exe seport-windows-x64/ && x86_64-w64-mingw32-strip seport-windows-x64/se.exe
+          cp SDL2-$SDL2_VERSION/x86_64-w64-mingw32/bin/SDL2.dll seport-windows-x64/
+          cp SDL2-$SDL2_VERSION/LICENSE.txt seport-windows-x64/SDL2-LICENSE.txt
+          cp docs/port/PORT.md seport-windows-x64/README.md
+          cp runtime/third_party/nuked-opl3/LICENSE seport-windows-x64/NUKED-OPL3-LICENSE.txt
+          zip -qr seport-windows-x64.zip seport-windows-x64
+      - uses: actions/upload-artifact@v4
+        with: {name: windows, path: seport-windows-x64.zip}
+
+  macos:
+    runs-on: macos-latest   # Apple Silicon; the build runs on macOS 11 and later
+    env:
+      SDL2_VERSION: 2.30.9
+      MACOSX_DEPLOYMENT_TARGET: '11.0'
+    steps:
+      - uses: actions/checkout@v4
+        with: {submodules: true}
+      - run: brew install ninja
+      # SDL2 from source, for macOS 11 (Homebrew's is built for the runner's own macOS)
+      - run: |
+          curl -sSL -o sdl2.tar.gz https://github.com/libsdl-org/SDL/releases/download/release-$SDL2_VERSION/SDL2-$SDL2_VERSION.tar.gz
+          tar xzf sdl2.tar.gz
+          cmake -S SDL2-$SDL2_VERSION -B sdl-build -G Ninja -DCMAKE_BUILD_TYPE=Release \
+            -DCMAKE_OSX_ARCHITECTURES=arm64 -DCMAKE_INSTALL_PREFIX=$PWD/sdl -DSDL_TEST=OFF
+          cmake --build sdl-build && cmake --install sdl-build
+      - run: |
+          cmake -S port -B build -G Ninja -DCMAKE_BUILD_TYPE=Release -DCMAKE_C_COMPILER=clang \
+            -DCMAKE_OSX_ARCHITECTURES=arm64 -DSDL2_DIR=$PWD/sdl/lib/cmake/SDL2
+          cmake --build build
+      # se finds libSDL2 beside itself; both signed again (ad hoc) after the change
+      - run: |
+          mkdir seport-macos-arm64
+          cp build/se seport-macos-arm64/ && strip seport-macos-arm64/se
+          cp sdl/lib/libSDL2-2.0.0.dylib seport-macos-arm64/
+          cd seport-macos-arm64
+          for r in $(otool -l se | awk '/LC_RPATH/{getline; getline; print $2}'); do install_name_tool -delete_rpath "$r" se; done
+          install_name_tool -add_rpath @executable_path se
+          codesign --force -s - libSDL2-2.0.0.dylib se
+          otool -L se | grep -i sdl
+          ./se --help > /dev/null   # it starts, with the libSDL2 beside it
+          cd ..
+          cp docs/port/PORT.md seport-macos-arm64/README.md
+          cp SDL2-$SDL2_VERSION/LICENSE.txt seport-macos-arm64/SDL2-LICENSE.txt
+          cp runtime/third_party/nuked-opl3/LICENSE seport-macos-arm64/NUKED-OPL3-LICENSE.txt
+          tar czf seport-macos-arm64.tar.gz seport-macos-arm64
+      - uses: actions/upload-artifact@v4
+        with: {name: macos, path: seport-macos-arm64.tar.gz}
+
+  release:
+    if: startsWith(github.ref, 'refs/tags/port-v') || inputs.release_tag != ''
+    needs: [linux, windows, macos]
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with: {path: dist, merge-multiple: true}
+      - env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ inputs.release_tag || github.ref_name }}
+        run: |
+          pre=; case "$TAG" in *alpha*|*beta*|*rc*) pre=--prerelease;; esac
+          gh release create "$TAG" dist/* $pre --target "$GITHUB_SHA" \
+            --title "The Savage Empire native port ${TAG#port-v} (Windows, Linux, macOS)" \
+            --notes-file port/RELEASE_NOTES.md

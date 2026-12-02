@@ -334,7 +334,7 @@ PlaySong(void far *);
 }
 
 /*plays a sound effect (replacing the one of the same id); returns it (0: no channel)*/
-/*C_08E4_04DA*/struct tVoice far *PlaySound(struct tSfxStep far *steps, int flags, int volume, int pan, int id, int prio)
+/*C_08E4_04DA*/struct tVoice far *PlaySound(struct tSfxStep far *steps, int16 flags, int16 volume, int16 pan, int16 id, int16 prio)
 {
 	struct tVoice far *v;
 	int ch1 = 0;
@@ -835,7 +835,7 @@ PlaySong(void far *);
 }
 
 /*fades the music out in time ticks (0: stops it now)*/
-/*C_08E4_1478*/void FadeOutMusic(int time)
+/*C_08E4_1478*/void FadeOutMusic(int16 time)
 {
 	musicFlags &= ~2;
 	if (soundCard) {
@@ -1039,7 +1039,7 @@ PlaySong(void far *);
 }
 
 /*fades the music out in time ticks, then plays song (flags: musicFlags)*/
-/*C_08E4_1A2B*/void FadeToSong(void far *song, int time, int flags)
+/*C_08E4_1A2B*/void FadeToSong(void far *song, int16 time, int16 flags)
 {
 	musicFlags = flags;
 	if (soundCard) {
@@ -1059,7 +1059,7 @@ PlaySong(void far *);
 }
 
 /*song is played when the music reaches its end*/
-/*C_08E4_1A97*/void SetNextSong(void far *song, int flags)
+/*C_08E4_1A97*/void SetNextSong(void far *song, int16 flags)
 {
 	nextSong = song;
 	nextSongSet = 1;

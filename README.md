@@ -21,6 +21,17 @@ byte check.
 The game runs on Ultima VI's engine, and GAME.EXE was decompiled starting from the
 readable Ultima VI decompilation, [u6-decompiled](https://github.com/KarlClinckspoor/u6-decompiled).
 
+## The native port
+
+On the `portable` branch the same sources also build a native port for Windows, Linux and macOS
+(SDL2), with the AdLib music, a settings screen (F11), and optional fixes of ten faults of the
+original game, off by default. The port is checked against the original DOS program: 19 recorded
+sessions replay in it with the same game state, memory, screen and saved games, at every step.
+Downloads are on the Releases page; you need your own copy of the game.
+- [`docs/port/PORT.md`](docs/port/PORT.md): playing, options, building, how it is checked.
+- [`docs/port/FIXES.md`](docs/port/FIXES.md): the fixes, and the sessions that show each fault.
+- [`docs/REPLAY.md`](docs/REPLAY.md): recording the DOS game and replaying it in the port.
+
 ## Reading
 
 - [`docs/WRITEUP.md`](docs/WRITEUP.md): what the decompilation taught. How the compiler was

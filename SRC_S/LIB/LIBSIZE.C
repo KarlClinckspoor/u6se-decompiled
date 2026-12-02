@@ -22,7 +22,7 @@ extern int pascal LIB_read(struct libfile *f, void far *buf, int32 n);
 
 /* the length of entry index of the library name, uncompressed (an LZW
    compressed entry starts with it); -1L on an error */
-/*C_0C1F_000A*/int32 pascal LIB_entrySize(char far *name, int index)
+/*C_0C1F_000A*/int32 pascal LIB_entrySize(char far *name, int16 index)
 {
 	int32 size;
 	struct libfile f;

@@ -1,0 +1,11 @@
+{
+ "session": "_inprogress",
+ "settings_sha256": "6c6e193d34c4c42259b7482aa8ecc8966d00fa781591791c8d619d86373ed66c",
+ "savage_exe_sha256": "764e75a02eb904b5a954706e6fb02c61f29d7f248e8f6dfcc6cbce3be3d5a90e",
+ "stage_objlist_sha256": "c79b31231bbbb47afd36916c6174c84d4b3582d7f9d42c27ee634d658ca198ec",
+ "frames": [
+  "82cd57848667114b",
+  "5509db20f30083cf",
+  "d45cb7b9c88f8e5c"
+ ]
+}
