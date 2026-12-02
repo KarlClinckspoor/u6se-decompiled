@@ -1555,6 +1555,11 @@ COMBAT_beginAttacked(void);
 		}
 	}
 #ifndef __TURBOC__
+	/*fix (SE-009): LoseHP returns this value and __DoHit gives it to the attacker as experience,
+	  so a hit on a tip that survives gave its hit points left as experience. Only the orchid's
+	  death (10, above) gives any*/
+	if(SE_FIX(FIX_ORCHID_XP))
+		return 0;
 	return ax_;
 #endif
 }

@@ -26,6 +26,7 @@ Ultima VI's port (u6-decompiled's docs/port/FIXES.md).
 | `dismiss-active` | SE-006 (U6 CR-017) | Dismissing a companion during combat leaves the index of the member whose turn it is (`Active`) where it was: it then points at the next member, or past the party (`SRC/talkdr.c`, LeaveParty). | The member whose turn it is keeps it. |
 | `archer-ammo` | SE-007 (U6 CR-013) | An NPC picks its weapon without looking at ammunition (`SRC/combat.c`: `__PickWeapon` in the modes that close in, `COMBAT_PickRangedWeapon` in RANGE). A bow without arrows, a rifle without bullets, a blowgun without darts or an atlatl without spears is still chosen, and `__TryHit` does not fire it. An unloaded flintlock with no gunpowder is chosen too, and `__TryHit` tries to load it each turn. The NPC does nothing, turn after turn. | Such a weapon is passed over. The next best weapon is used. In RANGE mode, with no ranged weapon left, the game's own "Triolo has no ranged weapons!" says so. |
 | `full-object-table` | SE-008 (U6 CR-007) | When the areas being loaded do not fit in the object table (2,815 objects), the rest of the area is dropped (`SRC/object.c`, `__ObjectsDeserialize`), and the next unload or save writes the areas without it. In the test 306 objects were lost: 16 of an area and every object of the two after it, Triolo's things among them. | The objects that do not fit stay in the area's file and are written back with it. They are not in the world while the table is that full. |
+| `orchid-xp` | SE-009 | Hitting a carnivorous orchid's tip (type 11Ah) without killing it gives the attacker experience equal to the hit points it has left. Killing a tip while the core lives gives a leftover value too. OrchidLoseHP (`SRC/combat.c`) falls off its end with them in AX, LoseHP returns its value, and `__DoHit` passes it to `AddXP`. Found by `tools/se/missing_returns.py`. | Only the orchid's death gives experience (10, as before). |
 
 Ultima VI's other faults were checked against Savage Empire's code:
 - **Fixed by Origin in Savage Empire:** CR-005, the healer's body (SE searches the healer's own inventory).
@@ -124,6 +125,12 @@ Ultima VI's other faults were checked against Savage Empire's code:
   has nothing. With the fix the hut has its things again, and Triolo his arrows, bow and
   pouches.
   `save`, `longrun`, `combat` and `smoke` stay identical with `--fixes all`.
+- **orchid-xp (SE-009):** the `orchid-xp` session. The party goes to 0AF,1F3, ten tiles north
+  of the egg at 0AF,1FD, which hatches a carnivorous orchid, then to 0AF,1FB beside its north
+  tip. The Avatar's portrait (F1, the button row's head icon) shows his experience, 1600. Three
+  bare-handed attacks south follow. In DOS, and in the port with the fix off, it goes to 1613,
+  then 1616: the tip's hit points left after each hit. With `--fixes orchid-xp` it stays 1600.
+  The runs keep in step, and the dumps differ in that one byte from the first hit on.
 - **inventory-scroll (SE-004): not reachable.** Savage Empire's inventory never scrolls: its
   scroll functions are empty (`STAT_InvenScrollDown`/`Up`, `SRC/status.c`), `+` and `-` change
   the party member instead, and `InvenScroll` is only ever set to 0 or lowered from 4 or more.
@@ -141,11 +148,6 @@ Ultima VI's other faults were checked against Savage Empire's code:
   logged each load confirmed it, walking east from 16F,230 across the window edge at 170
   (96 objects just across it): the area's origin had moved at every load. Ultima VI's fix was
   tried and never fired, so it was left out.
-
-**A candidate, not yet a fix:** hitting a segment of a segmented creature (type 11Ah) without
-killing it gives the attacker experience equal to the hit points it has left. LoseHP returns
-OrchidLoseHP's value, which falls off its end with those hit points in AX, and `__DoHit` passes
-it to `AddXP` (docs/REPLAY.md, "What these comparisons caught").
 
 With CR-013, CR-007 and CR-019, every one of Ultima VI's faults that was still to look at has
 been checked against Savage Empire's code.

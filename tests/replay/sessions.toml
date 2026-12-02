@@ -200,6 +200,18 @@ feed = 40
 setup = "debug crowded"
 keys = "space space space space t:weatherproof enter space space space space t:bye enter space f2 space altnum+214 t:050 enter t:050 enter t:1 enter space altnum+214 t:1f5 enter t:123 enter t:0 enter altnum+214 t:19c enter t:126 enter t:0 enter f2 space space"
 
+# Experience for hitting a carnivorous orchid (fix SE-009, orchid-xp). Go to 0AF,1F3, ten tiles
+# north of the egg at 0AF,1FD, which hatches the orchid (its core, type 124h, and four tips,
+# 11Ah); then to 0AF,1FB, beside its north tip. The Avatar's portrait (F1, Tab to the button
+# row's head icon, Enter) shows his experience, 1600. Three bare-handed attacks south: each hit
+# that leaves the tip alive adds its hit points left (1613, then 1616): OrchidLoseHP falls off
+# its end with them in AX, LoseHP returns them and __DoHit passes them to AddXP. With
+# --fixes orchid-xp it stays 1600
+[orchid-xp]
+feed = 40
+setup = "debug"
+keys = "space space space space t:weatherproof enter space space space space t:bye enter space altnum+214 t:0af enter t:1f3 enter t:0 enter altnum+214 t:0af enter t:1fb enter t:0 enter f1 tab down down down down left enter a down enter enter a down enter enter a down enter enter space"
+
 [_chargen]
 # SAVAGE.EXE X (no title, no introduction) from a fresh copy of the game, typed by KEYFEED.COM
 # (mode dos: Turbo C's kbhit and getch, which SAVAGE.EXE reads keys with):

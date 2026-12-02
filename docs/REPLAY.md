@@ -154,7 +154,9 @@ host only, what the disassembly shows DOS leaves in AX (`AX_RETURN` and `AX_KEEP
   experience. For a hit segment that lives on it is the segment's hit points left. For a type
   that is neither 124h nor 11Ah it is `y`. When a segment dies and the head lives, it is the
   last distance over 5 from the party. Within 5 tiles DOS returns whatever the graphics driver
-  left in AX (DisplayTick, DrawMapWindow), which cannot be known; the port gives 0 there.
+  left in AX (DisplayTick, DrawMapWindow), which cannot be known; the port gives 0 there. That
+  experience is a fault of the original; the opt-in fix SE-009, `orchid-xp`, gives none
+  (docs/port/FIXES.md).
 
 ### Videos
 
