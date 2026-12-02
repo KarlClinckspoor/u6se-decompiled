@@ -443,7 +443,7 @@ int main(int argc, char **argv)
 	cfg.fullscreen = fullscreen >= 0 ? fullscreen : settings.fullscreen;
 	cfg.aspect = aspect >= 0 ? aspect : settings.aspect;
 	cfg.integer_scale = integer >= 0 ? integer : settings.integer_scale;
-	cfg.audio = audio && !hidden;
+	cfg.audio = audio && !hidden && !video_path;	/* --video renders the music itself (video.c) */
 	cfg.volume = settings.sound ? settings.volume : 0;
 	cfg.hidden = hidden;
 	cfg.title = "The Savage Empire";

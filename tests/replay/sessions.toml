@@ -9,6 +9,12 @@
 # gettime's seconds, is fixed). The run is then the same on every host and every time.
 # Names: tools/se/keyfeed.py (esc enter space left right up down home end pageup pagedown f1..f10,
 # one character as typed, ctrl+X, alt+X, t:TEXT).
+#
+# What `rp.py suite` expects of each (docs/port/FIXES.md): in the port, with fixes off, a run
+# identical to DOS's. `fix`: the port fix the session shows; with it, and with --fixes all, the
+# run differs from DOS. Without `fix`, --fixes all leaves it identical. `ending`, `ending_fixed`:
+# the session reaches the last cut scene, and SAVAGE.EXE's ending argument there, without the
+# fixes and with them (the dumps stay identical: the ending is decided at the exec).
 
 # Every session starts in Intanya's hut, in his conversation, which asks the copy-protection
 # question first: with [_chargen]'s character and KEYFEED's fixed clock it is always page 22's,
@@ -64,6 +70,7 @@ keys = "space space space space t:weatherproof enter space space space space t:b
 # original says "Not possible" (a total of 255 is "immovable"); with weight-255 on, the party
 # takes it. Then it looks at it (Look, north)
 [inventory]
+fix = "weight-255"
 feed = 40
 setup = "debug weight255"
 keys = "space space space space t:weatherproof enter space space space space t:bye enter space altnum+214 t:1de enter t:18a enter t:0 enter g up l up space altnum+213 space"
@@ -126,6 +133,7 @@ keys = "space space space space t:weatherproof enter space space space space t:b
 # the slot then holds, the arrow, in view. With explosive-fuse on, nothing: the arrow stays, and
 # the port goes its own way there
 [explosive-fuse]
+fix = "explosive-fuse"
 feed = 40
 setup = "debug"
 keys = "space space space space t:weatherproof enter space space space space t:bye enter space altnum+214 t:18a enter t:031 enter t:0 enter g down g down f1 u tab enter tab enter a left left enter enter enter enter 2 d enter t:1 enter down enter enter enter altnum+215 enter enter enter altnum+213 enter"
@@ -138,6 +146,7 @@ keys = "space space space space t:weatherproof enter space space space space t:b
 # leaves (slot 1), and Active stays 2, past the party: the next prompts are "Triolo>" and the
 # game moves the companion who left. With dismiss-active on, Active 1: Rafkin keeps the turn
 [dismiss-active]
+fix = "dismiss-active"
 feed = 40
 setup = "debug"
 keys = "space space space space t:weatherproof enter space space space space t:bye enter space altnum+224 t:07 enter t home enter space space space space space t:join enter space space t:bye enter space f3 tab down down down down right enter space b space t 2 space space t:leave enter space space t:bye enter space space space space space left left b altnum+213 space"
@@ -152,16 +161,21 @@ keys = "space space space space t:weatherproof enter space space space space t:b
 #   ending-aiela    setup aiela (her flag 5): LA, with the fix too
 #   ending-none     neither: no ending argument (none), with the fix too
 [ending-tristia]
+fix = "tristia-ending"
+ending = "LA"
+ending_fixed = "LT"
 feed = 40
 setup = "debug moonstone tristia"
 keys = "space space space space t:weatherproof enter space space space space t:bye enter space altnum+214 t:043 enter t:044 enter t:1 enter a up enter space space space space space space space space space space"
 
 [ending-aiela]
+ending = "LA"
 feed = 40
 setup = "debug moonstone aiela"
 keys = "space space space space t:weatherproof enter space space space space t:bye enter space altnum+214 t:043 enter t:044 enter t:1 enter a up enter space space space space space space space space space space"
 
 [ending-none]
+ending = "none"
 feed = 40
 setup = "debug moonstone"
 keys = "space space space space t:weatherproof enter space space space space t:bye enter space altnum+214 t:043 enter t:044 enter t:1 enter a up enter space space space space space space space space space space"
@@ -172,6 +186,7 @@ keys = "space space space space t:weatherproof enter space space space space t:b
 # COMBAT_AI_Range) picks the bow every turn; __TryHit does not fire it without arrows, and he
 # does nothing. With --fixes archer-ammo he passes over the bow: "Triolo has no ranged weapons!"
 [archer-ammo]
+fix = "archer-ammo"
 feed = 40
 setup = "debug archer"
 keys = "space space space space t:weatherproof enter space space space space t:bye enter space altnum+214 t:197 enter t:142 enter t:0 enter b space space space space altnum+213 space"
@@ -184,6 +199,7 @@ keys = "space space space space t:weatherproof enter space space space space t:b
 # are empty. With --fixes full-object-table, what did not fit is written back: the saved
 # blocks hold every object
 [full-object-table]
+fix = "full-object-table"
 feed = 40
 setup = "crowded"
 keys = "space space space space t:weatherproof enter space space space space t:bye enter space ctrl+s y down"
@@ -196,6 +212,7 @@ keys = "space space space space t:weatherproof enter space space space space t:b
 # bare and Triolo has nothing. With --fixes full-object-table the hut has its things again and
 # Triolo his arrows, bow and pouches
 [full-object-table-seen]
+fix = "full-object-table"
 feed = 40
 setup = "debug crowded"
 keys = "space space space space t:weatherproof enter space space space space t:bye enter space f2 space altnum+214 t:050 enter t:050 enter t:1 enter space altnum+214 t:1f5 enter t:123 enter t:0 enter altnum+214 t:19c enter t:126 enter t:0 enter f2 space space"
@@ -208,6 +225,7 @@ keys = "space space space space t:weatherproof enter space space space space t:b
 # its end with them in AX, LoseHP returns them and __DoHit passes them to AddXP. With
 # --fixes orchid-xp it stays 1600
 [orchid-xp]
+fix = "orchid-xp"
 feed = 40
 setup = "debug"
 keys = "space space space space t:weatherproof enter space space space space t:bye enter space altnum+214 t:0af enter t:1f3 enter t:0 enter altnum+214 t:0af enter t:1fb enter t:0 enter f1 tab down down down down left enter a down enter enter a down enter enter a down enter enter space"

@@ -244,6 +244,31 @@ static void render(int16_t *out, int frames, int rate)
 	}
 }
 
+/* --video (port/sys/video.c): the writes go to the chip at once, and video.c renders it in step
+ * with the timer ticks it runs, not the audio callback (there is no audio device then) */
+static void video_write(int reg, int val)
+{
+	chip_write((uint8_t)reg, (uint8_t)val, 1);
+}
+
+void strax_video_begin(int rate)
+{
+	strax_write_hook = video_write;
+	chip_reset(rate);
+}
+
+void strax_video_render(int16_t *out, int frames)
+{
+	int i;
+	for (i = 0; i < frames; i++) {
+		int16_t s[2];
+		int32_t v;
+		OPL3_GenerateResampled(&chip, s);
+		v = (int32_t)s[0] * volume / 40;
+		out[i] = (int16_t)(v > 32767 ? 32767 : v < -32768 ? -32768 : v);
+	}
+}
+
 void strax_set_volume(int v)
 {
 	volume = v < 0 ? 0 : v > 100 ? 100 : v;

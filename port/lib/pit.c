@@ -159,6 +159,25 @@ void LoopDelay(uint32_t t)
 	(void)t;
 }
 
+/* --video (port/sys/video.c): int 8 runs from the video's clock, its frames, instead of the host's,
+ * so the music in the video keeps the game's pace (under a replay it runs as fast as the host can).
+ * Nothing the game decides on depends on when it runs: the one value of the music it reads,
+ * musicMarker, is recorded and replayed */
+int se_timer_video;
+
+/* the timer chip's divisor (0 stands for 65536) */
+uint32_t se_timer_divisor(void)
+{
+	return timerDivisor ? timerDivisor : 65536u;
+}
+
+/* int 8 once, through the chain the programs hooked */
+void se_timer_int8(void)
+{
+	if (se_vectors[8])
+		se_vectors[8]();
+}
+
 /* the platform's pump: int 8 as many times as the timer chip's rate has elapsed since the last
  * call, at most a second's worth */
 void se_timer_pump(void)
@@ -166,7 +185,7 @@ void se_timer_pump(void)
 	uint32_t now = plat_ms();
 	double hz = 1193182.0 / (timerDivisor ? timerDivisor : 65536);
 	int n;
-	if (!se_vectors[8]) {
+	if (!se_vectors[8] || se_timer_video) {
 		last_ms = now;
 		return;
 	}

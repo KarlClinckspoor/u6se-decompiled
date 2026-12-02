@@ -28,6 +28,10 @@ int STRAX_attach(int card, const void *image);
 /* the music's volume, 0..100 */
 void strax_set_volume(int v);
 
+/* --video (video.c): the chip's writes taken at once, and n samples of it rendered on demand */
+void strax_video_begin(int rate);
+void strax_video_render(int16_t *out, int frames);
+
 /* tests (port/tests/strax_shim.c): called with every OPL register write, in the order the
  * driver makes them (0: none) */
 extern void (*strax_write_hook)(int reg, int val);

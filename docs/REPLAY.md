@@ -129,6 +129,14 @@ then the character's), and compares the two runs' dumps and saved games. The por
 in DOS's layout from its own globals (`port/game/dgroup_port.c`, generated), every pointer in
 DOS's form, and lays its C graphics driver's state over the driver's block in HEAP.
 
+`rp.py suite` checks every session at once against its DOS recording (`build/ck_NAME/rec`;
+made with `rp.py check` when missing, or for all with `--dos`). Each is replayed in the port with
+fixes off, which must be identical to DOS. Then it runs with the fix the session shows (its
+`fix` in `sessions.toml`) and with `--fixes all`, which must differ from DOS; a session without
+a fix must stay identical with `--fixes all`. The ending sessions must give their `ending`, then
+`ending_fixed`. It prints a table and fails if any check does: 46 checks over 20 sessions, all
+passing.
+
 What these comparisons caught in the port itself:
 - **COMBAT_Missile** (`SRC/combat.c`) has no `return`. Turbo C leaves Missiles' result in AX,
   and the AI's line-of-fire test reads it. Compiled for the host, the function returned garbage:
@@ -168,6 +176,21 @@ taken (they take none in a replay), plus 25 ms for each key poll (`SRC/console.c
 on the map the game waits only by polling, and a recording's keys come 40 polls apart, one a
 second. The polls' share is an approximation, for the video only. The frames show the game's
 screen without the port's overlay, and the dumps are the same with or without `--video`.
+
+The video has the music. While filming, the timer interrupt that plays it (int 8: the music
+player, then STRAX.DRV's routine) runs from the frames instead of the host's clock
+(`port/lib/pit.c`, `se_timer_video`). Each frame runs its 1/18.2 s of timer ticks and renders
+the emulated OPL chip in step with them (`strax_video_render`); ffmpeg joins the sound to the
+pictures at the end. The game reads one value of the music, musicMarker, and a replay takes it
+from the recording, so this changes nothing the game decides. With `--video` the port opens no
+audio device.
+
+`tools/se/fixvideos.py` makes the side-by-side video of each fix (`build/videos/SE-NNN-name.mp4`):
+the fix off, as in DOS, on the left and on to the right, with the fix-off run's sound in the left
+channel and the fix-on run's in the right. Its sources are the sessions' DOS recordings (made with
+`rp.py check` when missing), SAVAGE.EXE's ending and, for SE-002, GAME.EXE started without a
+character, run live. The sessions are cut after the opening conversation, which is the same in
+all of them.
 
 ## Results
 

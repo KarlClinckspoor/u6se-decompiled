@@ -757,6 +757,53 @@ def port_check_dumps(rec, out, timeout=1800):
     return 1 if bad else 0
 
 
+def suite(out, only=None, dos=False, timeout=1800):
+    """every session of sessions.toml (not the _private ones) checked in the port against its DOS
+    recording (build/ck_NAME/rec; made with check when missing, or always with dos):
+      - fixes off: identical to DOS;
+      - the session's own fix (its `fix`), then --fixes all: the run differs from DOS, which is
+        how the session shows the fault; a session with no `fix`: identical with --fixes all too;
+      - a session ending at the last cut scene (its `ending`, and `ending_fixed` with the fixes):
+        identical dumps, and that ending (port_check's ENDING).
+    Prints a table; returns 1 if anything is not as expected"""
+    global PORT_FIXES
+    out = os.path.abspath(out)
+    sessions = {n: s for n, s in tomllib.load(open(SESSIONS, 'rb')).items() if not n.startswith('_')}
+    results = []
+    for name, s in sessions.items():
+        if only and name not in only:
+            continue
+        ck = os.path.join(ROOT, 'build', 'ck_' + name)
+        rec = os.path.join(ck, 'rec', 'RECORD.OUT')
+        if dos or not os.path.exists(rec):
+            ok = check(ck, s['keys'], s.get('feed') or 40, None, s.get('timeout', 600), args=s.get('args', ''),
+                       setup=s.get('setup', '')) == 0
+            results.append((name, 'DOS: recording and two replays identical', ok))
+            if not ok:
+                continue
+        fix, ending = s.get('fix'), s.get('ending')
+        fixed_ending = s.get('ending_fixed', ending)
+        runs = [('fixes off', None, False, ending)]
+        if fix:
+            runs.append(('--fixes ' + fix, fix, ending is None, fixed_ending))
+        runs.append(('--fixes all', 'all', bool(fix) and ending is None, fixed_ending))
+        for label, fixes, expect_differ, end in runs:
+            PORT_FIXES = fixes
+            o = os.path.join(out, name, (fixes or 'off'))
+            bad = port_check(rec, o, timeout, end)
+            ran = os.path.exists(os.path.join(o, 'STATE.OUT'))
+            ok = ran and (bad != 0 if expect_differ else bad == 0)
+            want = 'differs from DOS' if expect_differ else 'identical to DOS'
+            results.append((name, '%s: %s%s' % (label, want, ', ending %s' % end if end else ''), ok))
+    PORT_FIXES = None
+    print('\n== suite')
+    for name, what, ok in results:
+        print('%-24s %-58s %s' % (name, what, 'ok' if ok else 'FAILED'))
+    failed = sum(1 for r in results if not r[2])
+    print('rp: %d checks, %d failed' % (len(results), failed))
+    return 1 if failed else 0
+
+
 def main():
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     sub = ap.add_subparsers(dest='cmd', required=True)
@@ -778,6 +825,10 @@ def main():
     p.add_argument('--fixes', help="the port's fixes on (all, or names): where none is reached, still DOS's run")
     p.add_argument('--ending', help='the session ends at the last cut scene: its ending argument (LA, LT, none)')
     p.add_argument('--video', help='write the replay as this .mp4 too (ffmpeg in the port\'s side; not committed)')
+    p = sub.add_parser('suite'); p.add_argument('out', nargs='?', default=os.path.join(ROOT, 'build', 'suite'))
+    p.add_argument('--only', nargs='+', help='these sessions only')
+    p.add_argument('--dos', action='store_true', help='record each session in DOS again first (rp.py check)')
+    p.add_argument('--timeout', type=int, default=1800)
     sub.add_parser('port-dgroup')
     p = sub.add_parser('port-chargen'); p.add_argument('out'); p.add_argument('--timeout', type=int, default=300)
     p = sub.add_parser('port-switch'); p.add_argument('out'); p.add_argument('--timeout', type=int, default=300)
@@ -813,6 +864,8 @@ def main():
         PORT_FIXES = a.fixes
         PORT_VIDEO = a.video
         return port_check(a.rec, a.out, a.timeout, a.ending)
+    if a.cmd == 'suite':
+        return suite(a.out, a.only, a.dos, a.timeout)
     if a.cmd == 'port-dgroup':
         return port_dgroup()
     if a.cmd == 'port-chargen':

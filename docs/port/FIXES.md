@@ -18,7 +18,7 @@ Ultima VI's port (u6-decompiled's docs/port/FIXES.md).
 |---|---|---|---|
 | `tristia-ending` | SE-001 | Choosing Tristia when Aiela already calls the Avatar her mate ("Will $P spurn Aiela for lovely Tristia?" → Y) never clears Aiela's flag 5 ("mate"). The other two ways of choosing Tristia do. The last cut scene tests Aiela's flag first, so Aiela's ending comes even though the Avatar is Tristia's. GOG's version 1.6 has this; Pix's Ultima Patcher's "Patch to 2.1" (a later release's files) says it makes the alternate ending reachable. | Aiela's ending needs her flag 5 set and her flag 6 ("spurned", which every way of choosing Tristia sets) clear. Otherwise Tristia's ending comes when Tristia's flag 5 is set, as before. |
 
-| `ems-release` | SE-002 | GAME.EXE started without a character ("You must first create a character") runs SAVAGE.EXE without freeing its memory (`SRC/main.c`; the ending's exec, Cutscene5, does `MEM_shutdown(8)`). Its EMS handle keeps every page, so SAVAGE.EXE's character creation and the GAME.EXE after it say "No EMS found; no music possible" and play without music. DOS and DOSBox-X do the same. | The memory is freed before SAVAGE.EXE runs, as at the ending. The character creation and the game after it have their music. |
+| `ems-release` | SE-002 | GAME.EXE started without a character ("You must first create a character") runs SAVAGE.EXE without freeing its memory (`SRC/main.c`; the ending's exec, Cutscene5, does `MEM_shutdown(8)`). Its EMS handle keeps every page, so the GAME.EXE after the character creation says "No EMS found; no music possible" and plays without music. DOS and DOSBox-X do the same. (SAVAGE.EXE finds no EMS for its songs either, but its menu, character creation and ending play none anyway: they start their song only when its music flag, `D_353E`, is -1, and it is only ever 0 or 1, `SRC_S/main.c`.) | The memory is freed before SAVAGE.EXE runs, as at the ending. The game after the character creation has its music. |
 
 | `explosive-fuse` | SE-003 (U6 CR-004) | A lit grenade (type 8Ah) or an activated device (F1h) starts a 3-minute fuse on its object number (`KegObject`). If the explosive is gone before the fuse runs out (blown up early, moved apart, left on another level), the fuse blows up whatever object then holds that number (`SRC/gameloop.c`). | The fuse only blows up a lit grenade or a device. |
 | `inventory-scroll` | SE-004 (U6 CR-002) | The inventory's scroll can go past the items shown (an item readied or unreadied while a bag is open changes the count). The skip loop then reads object -1's status, a byte before the table, and loops for ever if that byte reads "readied" (`SRC/status.c`). Savage Empire's loop counts every slot that is not readied, where Ultima VI's counted only carried ones, so whether it hangs depends on that byte. In Savage Empire the inventory never scrolls, so this cannot happen (see below). | The loop stops at the end of the list. |
@@ -30,9 +30,16 @@ Ultima VI's port (u6-decompiled's docs/port/FIXES.md).
 
 Ultima VI's other faults were checked against Savage Empire's code:
 - **Fixed by Origin in Savage Empire:** CR-005, the healer's body (SE searches the healer's own inventory).
-- **Not in Savage Empire's code:** CR-022, drop-stack (SE's Drop does not take from the first stack of a type).
+- **Not in Savage Empire's code:**
+  - CR-022, drop-stack: SE's Drop does not take from the first stack of a type.
+  - CR-011, thieves never steal: SE has no thief mode; its converse mode (96h, `SRC/npctrack.c`) only talks.
+  - CR-021, a classless creature's possessions: SE's `EGG_GivePossessions` (`SRC/egg.c`) gives fixed items by type and looks up no class.
+- **In the code, handled by the port:** CR-009, a string LET from an array reads and writes `lstack[-1]` (`SRC/talkdr.c`). In DOS it reads the caller's saved registers and writes them back unchanged. The port gives that slot a place of its own, so the read and the write stay in the interpreter's frame.
 - **Cannot happen in Savage Empire:** CR-019, the region cache (see below).
-- **Things Savage Empire does not have:** the vortex cube, fountains, shrines, the lens, the Seance, spells, the wrapping world map.
+- **Things Savage Empire does not have:**
+  - the vortex cube (CR-001), fountains (CR-008), shrines (CR-012), the lens (CR-006) and the Seance (CR-018);
+  - the spellbook (CR-003, CR-015), karma and pickpocketing (CR-016);
+  - the wrapping world map (CR-010).
 
 ### SE-001 in detail
 
@@ -149,5 +156,5 @@ Ultima VI's other faults were checked against Savage Empire's code:
   (96 objects just across it): the area's origin had moved at every load. Ultima VI's fix was
   tried and never fired, so it was left out.
 
-With CR-013, CR-007 and CR-019, every one of Ultima VI's faults that was still to look at has
-been checked against Savage Empire's code.
+Ultima VI's critical and high faults, CR-001 to CR-022, have all been checked against Savage
+Empire's code. The review's 39 medium and 85 low ones (CR-023 on) are still to look at.
