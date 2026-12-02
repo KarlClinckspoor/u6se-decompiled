@@ -147,6 +147,11 @@ static void frames_to(uint32_t now)
 	last_tick = now;
 }
 
+int video_recording(void)
+{
+	return pipe_ != NULL;
+}
+
 /* live play (--record, --keys): at the pumps, which come at host-timed moments */
 void video_pump(void)
 {

@@ -17,4 +17,12 @@
 
 #include "portable.h"
 
+/*SE_FIX(f): whether the port's fix f of the original's faults is on (port/sys/fixes.h,
+  docs/port/FIXES.md), as GAME.EXE's SRC/seport.h. Used only in lines under #ifndef __TURBOC__,
+  so that SAVAGE.EXE's DOS build never sees a fix*/
+#ifndef __TURBOC__
+#include "../port/sys/fixes.h"
+#define SE_FIX(f) ((enhance_on >> (f)) & 1u)
+#endif
+
 #endif

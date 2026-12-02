@@ -12,7 +12,9 @@ with the frames), from these sources:
   - SAVAGE.EXE's ending (the last cut scene's exec): run live with the command line the
     ending-tristia replays logged, a space every 15 of its key polls (a few seconds a page);
   - GAME.EXE started without a character (fix SE-002): live, a key for "You must first create a
-    character", then [_chargen]'s keys in SAVAGE.EXE, then the GAME.EXE after it.
+    character", then [_chargen]'s keys in SAVAGE.EXE, then the GAME.EXE after it;
+  - SAVAGE.EXE's main menu (fix SE-010): live, MENU_ARGS, a wait there, then [_chargen]'s keys.
+Under --video, a key SAVAGE.EXE reads with getch alone waits out its gap (port/savage/srun.c).
 The sessions that begin with the opening conversation are cut where it ends (OPENING_END), the
 same in all of them. The runs go to OUT/src, the videos to OUT/SE-NNN-name.mp4 (build/ is not
 committed). Needs ffmpeg where this script runs and where the port runs (WSL on Windows).
@@ -27,6 +29,8 @@ import rp  # noqa: E402
 OPENING_END = 154.0     # the opening (the conversation with Intanya, the same keys) ends at 155.6 s
 ENDING_GAP = 15         # SAVAGE.EXE's key polls between the ending's spaces
 ENDING_ARGS = 'vMa D00 B00 Y00 %s'      # the ending-tristia runs' exec (port.log's "ending:" line)
+MENU_ARGS = 'vMa X'     # SAVAGE.EXE's configuration as GAME.EXE gives it, X: straight to the menu
+MENU_WAIT = 320         # key polls at the main menu before [_chargen]'s first key (25 ms each: 8 s)
 
 # (name, title, off sources, on sources); a source: ('replay', session, start), ('ending', LA|LT),
 # ('ems',). The fix's own name (FIXES.md) is the name's part after SE-NNN-.
@@ -43,6 +47,8 @@ VIDEOS = [
     ('SE-008-full-object-table', 'the object table full as areas load',
      [('replay', 'full-object-table-seen', OPENING_END)], None),
     ('SE-009-orchid-xp', 'hitting a carnivorous orchid (watch Exper)', [('replay', 'orchid-xp', OPENING_END)], None),
+    ('SE-010-menu-music', 'SAVAGE.EXE\'s main menu and character creation, then the ending (listen)',
+     [('menu',), ('ending', 'LA')], None),
 ]
 
 FONTS = ['C:/Windows/Fonts/arialbd.ttf', '/usr/share/fonts/truetype/dejavu/DejaVuSans-Bold.ttf']
@@ -77,7 +83,7 @@ def live_home(work):
     return exe, home
 
 
-def film_ending(ending, out):
+def film_ending(ending, fix, out):
     """SAVAGE.EXE's ending with ENDING_ARGS % ending, from the character's saved game"""
     work = out + '.run'
     exe, home = live_home(work)
@@ -87,6 +93,27 @@ def film_ending(ending, out):
          '--date', '%s %s' % (s['date'], s['time']), '--exit-on-exec',
          '--feed-dos', ' '.join('%d:20' % ENDING_GAP for _ in range(17)),
          '--video', port_path(os.path.join(work, 'v.mp4'))]
+    if fix:
+        a += ['--fixes', fix]
+    r = rp.run_port(exe, a, 600)
+    open(os.path.join(work, 'port.log'), 'w').write(r.stdout + r.stderr)
+    shutil.move(os.path.join(work, 'v.mp4'), out)
+
+
+def film_menu(fix, out):
+    """SAVAGE.EXE started for a new game (MENU_ARGS: no title or introduction): the main menu,
+    MENU_WAIT key polls there, then [_chargen]'s keys, up to its exec of GAME.EXE"""
+    work = out + '.run'
+    exe, home = live_home(work)
+    s = rp.session('_chargen', private=True)
+    keys = list(rp.keyfeed.parse_keys(s['keys'], s.get('gap', 30)))
+    keys[0] = (MENU_WAIT, keys[0][1])
+    a = ['--data', rp.gamedata(), '--home', home, '--hidden', '--game-args', MENU_ARGS,
+         '--date', '%s %s' % (s['date'], s['time']), '--exit-on-exec',
+         '--feed-dos', ' '.join('%d:%x' % k for k in keys),
+         '--video', port_path(os.path.join(work, 'v.mp4'))]
+    if fix:
+        a += ['--fixes', fix]
     r = rp.run_port(exe, a, 600)
     open(os.path.join(work, 'port.log'), 'w').write(r.stdout + r.stderr)
     shutil.move(os.path.join(work, 'v.mp4'), out)
@@ -114,7 +141,9 @@ def film(src, fix, out):
     if src[0] == 'replay':
         film_replay(src[1], fix, out)
     elif src[0] == 'ending':
-        film_ending(src[1], out)
+        film_ending(src[1], fix, out)
+    elif src[0] == 'menu':
+        film_menu(fix, out)
     else:
         film_ems(fix, out)
 
@@ -174,8 +203,7 @@ def main():
         for label, srcs, f in (('Fix off (as in DOS)', off, None), ('Fix on', on, fix)):
             parts = []
             for s in srcs:
-                tag = '-'.join(str(x) for x in s[:2]) + ('-on' if f and s[0] != 'ending' else '-off'
-                                                          if s[0] != 'ending' else '')
+                tag = '-'.join(str(x) for x in s[:2]) + '-' + (f or 'off')
                 path = os.path.join(src, tag + '.mp4')
                 film(s, f, path)
                 parts.append((path, s[2] if s[0] == 'replay' else 0))

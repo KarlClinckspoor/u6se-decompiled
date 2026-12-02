@@ -13,6 +13,7 @@
 #include "dosint.h"
 #include "dosmem.h"
 #include "vgadac.h"
+#include "video.h"
 
 #include <stdint.h>
 #include <stdio.h>
@@ -28,6 +29,7 @@ static uint16_t ahead;     /* a word taken by kbhit, for getch */
  * typed at the polls DOS was, whatever the host's speed. With the script used up, the keyboard is
  * the host's (KEYFEED says "no key" for ever then: a test ends before). */
 static struct { uint16_t gap; uint8_t b; } *feed;
+#define FEED_POLL_MS 25    /* --video: a poll's time, as GAME.EXE's (port/sys/timer.c) */
 static int feed_n, feed_i, feed_cnt;
 
 void s_set_feed(const char *script)
@@ -108,6 +110,14 @@ int getch(void)
 	uint8_t al;
 
 	if (feed_i < feed_n) {
+		/* --video (a live run): a key read by getch without kbhit's polls first (the main
+		 * menu's) waits out what is left of its gap, FEED_POLL_MS a poll, so that the video
+		 * shows the screen it is typed at. Without --video, as KEYFEED.COM: at once */
+		while (video_recording() && feed_cnt < feed[feed_i].gap && !plat_quit_requested()) {
+			plat_sleep_ms(FEED_POLL_MS);
+			plat_pump();
+			feed_cnt++;
+		}
 		plat_pump();
 		dump_screen();
 		feed_cnt = 0;

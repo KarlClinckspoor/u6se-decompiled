@@ -924,7 +924,13 @@ Journey onward; fromTitle: it comes after the introduction*/
 	menuShapes = LoadLzc("create.lzc", 0);
 	if(menuShapes == 0)
 		Fatal();
+#ifdef __TURBOC__
 	if(D_353E == -1)
+#else
+	/*fix (SE-010): D_353E is only ever 0 or 1 (main), so the original never plays the menu's
+	  song; on, it plays whenever the music is on*/
+	if(SE_FIX(FIX_MENU_MUSIC) ? D_353E != 0 : D_353E == -1)
+#endif
 		PlaySong(menuSong);
 	if(D_3538 == 0)
 		menuLast = 2;
@@ -1600,7 +1606,12 @@ be read*/
 	endShapes = LoadLzc("endgame.lzc", 0);
 	if(endShapes == 0)
 		Fatal();
+#ifdef __TURBOC__
 	if(D_353E == -1)
+#else
+	/*fix (SE-010): as MainMenu's, the ending's song*/
+	if(SE_FIX(FIX_MENU_MUSIC) ? D_353E != 0 : D_353E == -1)
+#endif
 		PlaySong(menuSong);
 	(*D_3516)(&D_2B1A, 0);
 	SetPalette(1);

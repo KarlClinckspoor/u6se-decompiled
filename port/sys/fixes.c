@@ -12,5 +12,6 @@ const RtFlag rt_flags[FLAG_COUNT] = {
 	{"archer-ammo", "SE-007", "an NPC out of arrows, bullets, darts, spears or gunpowder fights with another weapon (it stood still)"},
 	{"full-object-table", "SE-008", "objects that do not fit when an area loads stay in its file (no longer lost)"},
 	{"orchid-xp", "SE-009", "hitting a carnivorous orchid without killing it gives no experience (it gave its hit points left)"},
+	{"menu-music", "SE-010", "the main menu, character creation and the ending play their music (they were silent)"},
 };
 const int rt_fix_count = FIX_COUNT, rt_flag_count = FLAG_COUNT;

@@ -188,8 +188,11 @@ audio device.
 `tools/se/fixvideos.py` makes the side-by-side video of each fix (`build/videos/SE-NNN-name.mp4`):
 the fix off, as in DOS, on the left and on to the right, with the fix-off run's sound in the left
 channel and the fix-on run's in the right. Its sources are the sessions' DOS recordings (made with
-`rp.py check` when missing), SAVAGE.EXE's ending and, for SE-002, GAME.EXE started without a
-character, run live. The sessions are cut after the opening conversation, which is the same in
+`rp.py check` when missing), SAVAGE.EXE's ending, for SE-002 GAME.EXE started without a
+character, and for SE-010 SAVAGE.EXE's main menu, all three run live. In a live video a key that
+SAVAGE.EXE reads with `getch` alone, as at the main menu, waits out the rest of its gap, 25 ms a
+poll, so the screen it is typed at shows (`port/savage/srun.c`). Without `--video` it comes at
+once, as KEYFEED.COM gives it. The sessions are cut after the opening conversation, which is the same in
 all of them.
 
 ## Results
