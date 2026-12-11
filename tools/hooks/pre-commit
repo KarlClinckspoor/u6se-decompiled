@@ -1,0 +1,4 @@
+#!/bin/sh
+# Runs the repository check on the tree before every commit (tools/install-hooks.sh turns this
+# on). A failure stops the commit: keep the flagged file out of the repository instead.
+exec python3 tools/repocheck.py

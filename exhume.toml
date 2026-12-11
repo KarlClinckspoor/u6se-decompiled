@@ -1,0 +1,21 @@
+# Settings for tools/repocheck.py (Exhume's repocheck with additions). Exhume's own
+# tools/repocheck.py reads ban and allow from here too.
+[repocheck]
+# Savage Empire's game data, besides the executables, objects and libraries repocheck always bans:
+# the compressed archives (LZC), fonts, palettes, timbres, cursors, drivers and the temporary
+# object file.
+ban = ["LZC", "FNT", "PAL", "TIM", "PTR", "DRV", "TMP"]
+# Game files without an extension, and anything exported from the game's data (regular
+# expressions on the path, case-insensitive): the map, tiles, schedules and saved-game object
+# blocks, and the conversations exported from TALK.LZC (dialogue*.json).
+forbid = ['(^|/)(ANIMDATA|BASETILE|CHUNKS|MAP|LZOBJBLK|LZDNGBLK|SCHEDULE|TILEFLAG|TILENUM|OBJLIST|OBJBLK[A-P][A-P])$', '(^|/)dialogue(_text)?\.json$']
+# Paths exempt from the binary checks.
+allow = []
+# Third-party code under its own licence and rules: not checked at all.
+skip = []
+# Copyright notices of software the repository must never hold (regular expressions, written
+# so that they do not match themselves): Turbo C++, TASM and TLINK, and MASM.
+notices = ['Borland[ ]International', 'Microsoft[ ]Corp']
+
+# Files that must never be committed under any name, by SHA-256 (none recorded yet).
+[repocheck.hashes]
