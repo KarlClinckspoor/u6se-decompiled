@@ -3,9 +3,9 @@
 ## Run the repository check before every commit and every push
 
 This repository is public and must never hold the game's files or anyone's toolchain: no DOS
-executables, objects or libraries, none of the game's data files (by extension or by name),
-nothing exported from the game's data, and no file from the compilers or SDKs used to build
-it (Turbo C++ 1.0, MASM 3.0, TASM, TLINK). `tools/repocheck.py` checks all of that; its lists are in `exhume.toml`.
+executables, objects or libraries, none of the game's data files (by extension or by name), and
+no file from the compilers or SDKs used to build it (Turbo C++ 1.0, MASM 3.0, TASM, TLINK).
+`tools/repocheck.py` checks all of that; its lists are in `exhume.toml`.
 
 - Before every `git commit`, run `python3 tools/repocheck.py` and commit only when it ends
   with "all checks pass".
