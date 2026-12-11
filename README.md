@@ -30,6 +30,8 @@ readable Ultima VI decompilation, [u6-decompiled](https://github.com/KarlClincks
   Conversations and quest flags, time and rest, stats and levels, and combat.
 - [`docs/FINDINGS.md`](docs/FINDINGS.md): the engine compared with Ultima VI's, point by point.
 - [`docs/MAP.md`](docs/MAP.md): the layout of both executables.
+- [`docs/ENGINE.md`](docs/ENGINE.md): how both programs work as software: boot, main loop and
+  timing, memory, world, rendering, input, sound, files, scripting, AI, and open questions.
 - [`SRC_S/DECOMP.md`](SRC_S/DECOMP.md), [`SRC/DECOMP.md`](SRC/DECOMP.md): the rules of the
   sources and the status of each program; `modules.txt` in each folder lists the modules
   in link order.
