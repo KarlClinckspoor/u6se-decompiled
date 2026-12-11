@@ -9,7 +9,7 @@ both programs share) and `SRC/` (GAME.EXE), which rebuild both executables byte 
 [../SRC/DECOMP.md](../SRC/DECOMP.md)).
 
 The rules of the game (formulas, odds, quest flags) are in [MECHANICS.md](MECHANICS.md) and are
-linked, not repeated. The differences with Ultima VI are listed in [FINDINGS.md](FINDINGS.md),
+linked, not repeated. The differences with Ultima VI are listed in section 17 and in [FINDINGS.md](FINDINGS.md),
 the layout of both executables in [MAP.md](MAP.md), and what the decompilation taught (compiler,
 link, method) in [WRITEUP.md](WRITEUP.md) and [GAME_NOTES.md](GAME_NOTES.md).
 
@@ -146,7 +146,7 @@ layout, and `CharacterCreated` tests byte 0x1D72, GAME.EXE's `AvatarPortrait`. T
 (`MainMenu` C_034C_1577) offers "Journey onward" only when a character exists. `SaveCharacter`
 (C_034C_25BC) writes the new character into the same file at fixed offsets: strength,
 dexterity, intelligence, hit points (`2*STR + INT`), movement points, name, and sets bit 0 of
-seven NPCs' talk flags (section 17, item 1, on one group of offsets that does not fit GAME.EXE's
+seven NPCs' talk flags (section 18, item 1, on one group of offsets that does not fit GAME.EXE's
 layout).
 
 "Journey onward" calls `StartGame` (C_034C_0540): fade out, insert disk 1, shut the sound and
@@ -257,7 +257,7 @@ cursor and then either:
 
 So the animation rate while animating is set by how long a frame takes to draw, not by a timer
 **(inferred)**; whether the graphics driver waits for the vertical retrace is not visible in the
-repository (section 17). Conversations, cut scenes and disk prompts clear `AnimateAtPrompt`.
+repository (section 18). Conversations, cut scenes and disk prompts clear `AnimateAtPrompt`.
 The music jingles that wait for the song's marker (`MUS_CombatSong` C_2701_04D7 and its
 siblings) loop up to 100 times on `DisplayTick` plus `TimerDelay(150000)`.
 
@@ -834,7 +834,144 @@ moved from Turbo C 2.0 (Ultima VI) to Turbo C++ 1.00 in between ([WRITEUP.md](WR
 
 ---
 
-## 17. Open questions / unverified
+## 17. How the engine differs from Ultima VI
+
+Section 16 gives the lineage in numbers and in outline. This section lists the differences as
+software, subsystem by subsystem, with the code on both sides. Each Ultima VI citation is a
+`file:Function` in the readable Ultima VI decompilation,
+[u6-decompiled](https://github.com/KarlClinckspoor/u6-decompiled); each Savage Empire citation is
+a `file:Function` in this repository (files without a folder are in `SRC/`, as elsewhere in
+this document). Both sides were read in the code unless a row says "(from DOCNAME)", which marks a
+fact taken from that document only; **(inferred)** marks a conclusion. The rules a player sees
+(stats, combat, magic, rest, death) are compared in [MECHANICS.md](MECHANICS.md) "How the rules
+differ from Ultima VI".
+
+### Programs and build
+
+| | Ultima VI (`u6-decompiled`) | Savage Empire (this repository) |
+|---|---|---|
+| Programs | four: `ULTIMA6.EXE` (launcher, not decompiled), `U.EXE` (menu, introduction, character creation), `GAME.EXE`, `END.EXE` (the ending) (from u6-decompiled docs/ENGINE.md section 1) | two: `SAVAGE.EXE` (configuration, title, introduction, menu, character creation and the ending) and `GAME.EXE` (section 1) |
+| GAME.EXE with no character | runs `ultima6.exe` (`SRC/main.c:main`) | runs `savage.exe` with "X" (`main.c:main`) |
+| GAME.EXE at the end | runs `end.exe` with the years, months and days since 4/7/161 (`SRC/main.c:LaunchEndGame`) | runs `savage.exe` with the date and "LA" or "LT" (`objcmd.c:Cutscene5`), which plays the ending (`SRC_S/main.c:Endgame`) |
+| Starting the game | `U.EXE` runs `game.exe` (`SRC_U/credits.c:StartGame`) | `SAVAGE.EXE` runs `GAME.EXE` with its own arguments (`SRC_S/main.c:StartGame`) |
+| New character | `U.EXE` writes it into `savegame\objlist` (`SRC_U/chargen.c:WriteNewCharacter`) | `SAVAGE.EXE` asks Intanya's questions and writes it into the same file (`SRC_S/main.c:CreateCharacter`, `SaveCharacter`) |
+| Compiler | Turbo C 2.0 (from u6-decompiled docs/ENGINE.md "Build chain") | Turbo C++ 1.00, with three heap and directory modules of 1.01's library (from [FINDINGS.md](FINDINGS.md) "Build") |
+| OSI assembly | `DELAY`, `DELAY2`, `INFLATE`, `KBD`, `LOW`, `MOUSE`, `OSI_FILE`, `RAND` and five PC speaker modules `SOUND1`-`SOUND5` (`SRC/OSILIB/`) | `DELAY`, `KBD`, `LOW`, `MOUSE`, `OSI_FILE`, `RAND` only (`SRC/OSILIB/`); a far call within a segment is assembled as `push cs` and a near call (from [FINDINGS.md](FINDINGS.md) "Build") |
+| Origin's library | none beyond the OSI assembly | `SRC_S/LIB/`: conventional and EMS heaps, LZW and `.lzc` libraries, DOS file I/O, timer, calibration, linked into both programs (section 1); the LZW decoder moves there from the OSI assembly (`LZW.ASM`) |
+| Size | 525 functions in GAME.EXE (from u6-decompiled docs/ENGINE.md section 1) | 460 GAME.EXE functions compared with Ultima VI's by `u6match.py`: 71 close copies, 223 related, 166 with little or no match (section 16) |
+
+### Memory
+
+| | Ultima VI | Savage Empire |
+|---|---|---|
+| Far memory | one `farmalloc` block; `__MemAlloc` moves a base pointer and never frees; no EMS (`SRC/main.c:__MemAlloc`) | `__MemAlloc` asks the library's `MEM_alloc` (`main.c:__MemAlloc`), which joins a conventional heap and EMS (`SRC_S/LIB/MEMORY.C`, section 13) |
+| EMS | not used | used for the songs only (`music.c:MUS_InitDriver` loads them with `MEM_alloc(size, 4)`), and needed for music: "No EMS found; no music possible." |
+| Conversation buffer | its own 0x2800-byte block (`SRC/main.c:main`), shared with the current song (`SRC/music.c:MUS_PlaySong` loads the song into `TalkBuf`) | `TalkBuf` is ScratchBuf (`main.c:main` sets `D_6EF8` to ScratchBuf), and the songs are elsewhere, in EMS |
+| Object table | 0xC00 entries, temporary monsters in slots 0xE0-0xFF (`SRC/object.c` header) | the same table, temporary monsters in 0xC0-0xFF (`object.c` header) |
+
+### World and map format
+
+Unchanged: the `map` and `chunks` files, the 1024x1024 surface held as a 2x2 window of
+superchunks, the 40x40 area and the 11x11 view (`SRC/map.c:MAP_BuildArea` on both sides), and
+the area files `objblkXY` with their `.tmp` copies committed only on save
+(`SRC/object.c:OBJ_CommitBlocks` on both sides, with `ObjBlkTmpPending` still sized 8x8 + 5 in
+`object.c`). What changed is what lives in the world (types, levels, story objects), not how it
+is stored.
+
+### Rendering
+
+| | Ultima VI | Savage Empire |
+|---|---|---|
+| Driver files | `U6MCGA.DRV`, `U6EGA.DRV`, `U6TANDY.DRV`, `U6CGA.DRV`, the last also for Hercules (`SRC/gfx.c:InitGraphicsDriver`) | entries 0-2 of `system.lzc`: VGA, EGA, Tandy (`gfx.c:InitGraphicsDriver`); the configuration letters are V, E and T only (`main.c:cfg_parse`), though some of Ultima VI's CGA and Hercules branches remain in `main.c` |
+| Driver entries | includes `GR_ANIMATE_TILES` (0x3F) and `GR_CODEX_EFFECT` (0x4E) (`SRC/gr.h`) | neither name appears anywhere in this repository's sources |
+| Portraits | `portrait.a/.b/.z` (`SRC/gfx.c:DrawPortrait`) | a face from `faces.lzc` over a background from `bkgrnd.lzc`, chosen by place and time of day (`gfx.c:DrawPortrait`, `PortraitBg`) |
+| Cut scenes | none in GAME.EXE | picture and text sequences from `MIDGAMEn.LZC` (`gfx.c:ShowMidgame`) |
+| Frame pacing at the prompt | `OSI_delay(1)` on the int 1Ch counter when not animating, and at the end of `MUS_PlayAmbient` (`SRC/console.c:CON_prompt`, `SRC/music.c:MUS_PlayAmbient`) | `TimerDelay(150000)` when not animating, and nothing when animating; no C code calls `OSI_delay` (`console.c:CON_prompt`; section 3) |
+
+### Sound and music
+
+| | Ultima VI | Savage Empire |
+|---|---|---|
+| Sound effects | the PC speaker, through the OSI sound routines (`SRC/music.c:MUS_PlaySfx` calls `OSI_sound`) | MIDI channels of the sound card, through the library's `PlaySound` (`music.c:MUS_PlaySfx`) |
+| Music | six drivers `U6ADLIB.DRV` ... `U6INNOVA.DRV` and twelve `.m` songs, one loaded at a time (`SRC/music.c:MUS_InitDriver`, `MUS_PlaySong`) | `STRAX.DRV` (Roland, AdLib, a third card) playing standard MIDI files; 18 songs of `music.lzc` loaded into EMS at start (`SRC_S/music.c:LoadSoundDriver`, `InitSound`; `music.c:MUS_InitDriver`) |
+| Ambient sounds | up to four nearby sources (clocks, fountains, fire ...) each display tick (`SRC/music.c:MUS_PlayAmbient`) | no such code: `MUS_PlayAmbient` does not exist (`music.c`) |
+| Timer | the music driver reprograms the PIT while a song plays (from u6-decompiled docs/ENGINE.md section 8) | `InitSound` sets the PIT to 60 Hz for the whole session and hooks int 8 (`SRC_S/music.c:InitSound`, section 8) |
+
+### Files and disks
+
+| Purpose | Ultima VI | Savage Empire |
+|---|---|---|
+| Configuration | `config.u6` (`SRC/main.c:main`) | `config.se` (`main.c:main`) |
+| Palette | `u6pal` (`SRC/main.c:LoadPalette`) | `sepal` (`main.c:LoadPalette`) |
+| Conversations | `converse.a`, `converse.b` (`SRC/gfx.c:LoadConversation`) | `talk.lzc` (`gfx.c:LoadConversation`, `HasConversation`) |
+| Tile names | `look.lzd`, read with `LoadFile` (`SRC/object.c:GetTileString`) | `look.lzc`, read with `LZC_load` (`object.c:GetTileString`) |
+| Books | `BOOK.DAT` (`SRC/objcmd.c:PrintBookText`) | none |
+| Compressed files | one LZW file per resource, `LoadFile` with `INFLATE` (`SRC/main.c:LoadFile`) | `.lzc` libraries of entries, `LZC_load` (`SRC_S/LIB/LZC.C`), with the same LZW coding (section 9) |
+| Disks | eight floppies, each marked by `u6.<n>` (`SRC/disk.c`, `DiskNames`, `DiskIdFile`) | three floppies marked by `se.<n>`; Ultima VI's eight disk numbers kept and mapped onto them, plus 100-102 (`disk.c:DISK_confirm`, `DiskNames`, `DiskIdFile`) |
+
+### Saved game
+
+`savegame\objlist` keeps Ultima VI's order with three changes (`SRC/console.c:GAME_Load` on both
+sides):
+
+| Position | Ultima VI | Savage Empire |
+|---|---|---|
+| after `NPCMode` | `NPCComMode`, `MAGIC`, `MovePts` | `D_3298` (talk flags 8-15), `NPCComMode`, `MovePts`, `MovePts` again (the same array read twice) |
+| file size | 0x1C73 bytes (from u6-decompiled docs/ENGINE.md section 9) | 0x1D73 bytes (`SRC_S/main.c:CheckSavedGame`) |
+
+The game-state block at the end is the same 0x82 bytes with the same layout and Ultima VI's
+variable names (`SRC/gamestat.c`, DS 2C4A-2CCC, against `gamestat.c`, DS 27E8-286A); only the
+initial date and some meanings differ (`SpeakGargish` is a debug toggle, `KARMA` and the moons
+are unused; [MECHANICS.md](MECHANICS.md) "The saved game").
+
+### Conversation VM
+
+| | Ultima VI | Savage Empire |
+|---|---|---|
+| New opcode | | 0xD1 `OP_EVENT`, scripted events in the engine (`talkdr.c:execute_op` calls `TALK_Event`) |
+| Opcodes emptied | | `OP_REST` (0x9E), `OP_GETHORSE` (0x9C) and `OP_SHOW_INVENTORY` (0xBE) do nothing; in Ultima VI they put the party to sleep and heal it, mount a horse, and show an inventory (`SRC/talkdr.c:execute_op` against `talkdr.c:execute_op`) |
+| Opcodes dropped | `OP_ADDKARMA` (0xC4), `OP_SUBKARMA` (0xC5) (`SRC/talkdr.c:execute_op`) | no case; they would fall to "Unknown command." (`talkdr.c:execute_op`) |
+| Flags | `SET`/`CLR`/`TST` on 8 bits of `TalkFlags` (`SRC/talkdr.c:execute_op`) | 16 bits: 8-15 in the far array `D_3298` (`talkdr.c:execute_op`) |
+| Targets | NPCs, shrines and statues; a shrine's or statue's quality picks its script (`SRC/talk.c:TALK_talkTo`, `SRC/talkdr.c:TalkDriver`) | actors 0-0xFF only (`talk.c:TALK_talkTo`) |
+| Script lookup | NPC 0-0x62 in `converse.a`, the rest in `converse.b` (`SRC/gfx.c:LoadConversation`) | NPC n < 0x40 is entry n - 2; 0x40-0x97 share entries eight to one; four creature types of the monster slots have entries 0x49-0x4C (`gfx.c:LoadConversation`) |
+| Text escapes | includes `&` (Gargish), `<` and `>` (runes) (`SRC/console.c:CON_putch`) | without those three (`console.c:CON_putch`) |
+
+The interpreter itself (byte stream, postfix expressions on a stack of ten longs, `VarInt` and
+`VarStr`, keyword matching) is Ultima VI's (`talkdr.c:parse_factor`, `TalkDriver` on both
+sides).
+
+### AI
+
+| | Ultima VI | Savage Empire |
+|---|---|---|
+| Combat geometry | each scheduling pass computes the party and enemy centres, the axis and the flank members (`SRC/npctrack.c:ComputeCombatGeometry`), used by the FRONT, REAR and FLANK modes | no such pass and no such modes; a new RANGE mode (`combat.c:COMBAT_AI_Range`) |
+| Dispatch | on `NPCMode` (`SRC/npctrack.c:NPC_TakeTurn`) | on `NPCMode`, except that an actor with `ObjStatus & 0x80` ("wild") is berserk whatever its mode (`npctrack.c:NPC_TakeTurn`) |
+| Schedules | NPCs 2-0xDF (`SRC/npctrack.c:UpdateSchedules`) | NPCs 2-0x97, and an NPC with the wait flag (bit 7 of `D_3298`) stays put (`npctrack.c:UpdateSchedules`) |
+| Large creatures | serpent bodies and creature parts (`SRC/object.c:OBJ_MoveSerpentBody`, `OBJ_MoveCreatureParts`) | two- and three-tile creatures and others, each with its own facing rule (`npctrack.c:IsTwoTileCreature`, `IsThreeTileCreature`, `IsTyrannosaurus`; `object.c:OBJ_MoveCreatureParts`) |
+
+Path finding is the same design on both sides: a uniform-cost search over the 40x40 area, run
+from both ends, with 8 path slots and at most three searches per turn (`SRC/npctrack.c:PTH_FindPath`
+and `PTH_SearchPaths` in each repository).
+
+### Random numbers
+
+The generator is the same (`OSILIB/RAND.ASM` on both sides: the seed times 65,539). Seeding
+changed: Ultima VI calls `OSI_randomize(OSI_timeSeed())` (`SRC/main.c:main`); Savage Empire calls
+`OSI_randomize` with the second word of `gettime`'s result and then draws that many numbers, and
+`OSI_timeSeed` is gone (`main.c:main`; section 14).
+
+### What stayed the same
+
+Briefly: the module order and names, the object table and its single linked list, the main loop
+and its command dispatch, the turn scheduler, `PassTime` as the only clock, the 11x11 view with
+its flood-filled light, the graphics driver interface with callbacks into the game, the OSI file
+layer and its error handler, the area files and the save-by-rename scheme, and the absence of
+overlays and of copy protection (sections 3 to 15, and the matching sections of
+u6-decompiled docs/ENGINE.md).
+
+---
+
+## 18. Open questions / unverified
 
 1. **SAVAGE.EXE writes the clock at the wrong offsets?** `SaveCharacter` (`SRC_S/main.c`
    C_034C_25BC) writes 0, 8, 1, 1, 0, 0 at `objlist` bytes 0x1D13-0x1D18. By `GAME_Load`'s layout

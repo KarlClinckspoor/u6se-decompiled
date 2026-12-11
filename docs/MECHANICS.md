@@ -8,7 +8,7 @@ the code runs, with the bug noted. Where something could not be established, eac
 says so at its end.
 
 The game runs on Ultima VI's engine; `docs/FINDINGS.md` and `docs/WRITEUP.md` cover how it
-differs. Object and NPC names are scarce: GAME.EXE holds no name table, and the game's
+differs, and "How the rules differ from Ultima VI" near the end compares the rules. Object and NPC names are scarce: GAME.EXE holds no name table, and the game's
 data files are not part of this repository. Numbers are hexadecimal where they are object,
 tile or NPC numbers (0x..), decimal otherwise.
 
@@ -1993,6 +1993,112 @@ Hatching (roll `1d100 <= egg quantity`), for each embryo:
 - What the objects 0x107, 0xDE, 0x93, 0x96-0x98, 0xC3, 0xCB and 0xAF are in the game world
   was not established.
 - The Immobile mode's targeting depends on an uninitialised variable.
+
+## How the rules differ from Ultima VI
+
+This section lists the rules a player would notice that Savage Empire changed from Ultima
+VI, with the code on both sides. Each Ultima VI citation is a `file:Function` in the readable
+Ultima VI decompilation, [u6-decompiled](https://github.com/KarlClinckspoor/u6-decompiled); each
+Savage Empire citation is a `file:Function` in this repository. Both sides were read in the
+code for every row unless the row says otherwise: "(from DOCNAME)" marks a fact taken from a
+document only, and **(inferred)** marks a conclusion. The engine side (programs, files,
+memory, formats) is in [ENGINE.md](ENGINE.md) section 17. [FINDINGS.md](FINDINGS.md) and
+[WRITEUP.md](WRITEUP.md) "How Savage Empire differs from Ultima VI" give a shorter list with
+no Ultima VI citations.
+
+### Stats, levels and experience
+
+| Rule | Ultima VI (`u6-decompiled`) | Savage Empire (this repository) |
+|---|---|---|
+| Maximum HP | `Level * 30`, from 1 to 255 (`SRC/combat.c:MaxHP`) | `2 * GetStr + 4 * Level`, from 1 to 255 (`SRC/combat.c:MaxHP`). A curse lowers it by 6; eggs make monsters at level 0, so their maximum is `2 * STR` |
+| Magic points | `MAGIC[]` per actor, maximum from INT and the character type (`SRC/combat.c:MaxMagic`); casters regain `Level` points each hour (`SRC/gameloop.c:PassTime`) | none: there is no `MaxMagic` and no `MAGIC` array, and its slot in the saved game holds talk flags 8-15 (`SRC/console.c:GAME_Load`) |
+| How a level is gained | only through the script opcode `OP_ADDLVL` (`SRC/talkdr.c:parse_factor`), which the virtue altars use (from u6-decompiled docs/MECHANICS.md "Experience and levels") | in a dream while resting: one level per member per rest once experience reaches 100, 200, 400 ... 6400, so level 8 at most (`SRC/rest.c:REST_LevelUp`). `OP_ADDLVL` is still there (`SRC/talkdr.c:parse_factor`) |
+| How STR, DEX, INT rise | script opcodes `OP_ADDSTR`, `OP_ADDDEX`, `OP_ADDINT`, cap 30 (`SRC/talkdr.c:parse_factor`) | the dream's answer: bear STR, jaguar DEX, monkey INT, anything else the highest of the three; +1, cap 30 (`SRC/rest.c:REST_LevelUp`). The opcodes remain |
+| Effective stats | `GetStr`, `GetDex`, `GetInt`: -3 when cursed, DEX 1 when asleep (`SRC/combat.c:GetDex`) | the same, plus a "wild" state (ObjStatus 0x80, from a spell): DEX +3, the STR penalty of a curse cancelled, INT -3 for anyone but the Avatar (`SRC/combat.c:GetStr`, `GetDex`, `GetInt`) |
+| Experience for a kill | `(Str + Dex + Int + Armor + Damage + HP) >> 2` of the class (`SRC/combat.c:LoseHP`) | `(A * Damage + (HP + Armor) * Dex) >> 4`, where A is the class's Str with flag 0x20 and its Dex otherwise (`SRC/combat.c:COMBAT_Kill`) |
+| Karma | 0-99; raised by `OP_ADDKARMA`, lowered by crimes; cuts experience on resurrection (`SRC/talkdr.c:execute_op`, `SRC/map.c:PartyResurrect`) | `KARMA` is still in the saved block (`SRC/gamestat.c`) but no code uses it. `execute_op` has no case for the karma opcodes 0xC4 and 0xC5, so a script that used one would print "Unknown command." (`SRC/talkdr.c:execute_op`) **(inferred:** no shipped script was checked for them**)** |
+
+### Time, light and rest
+
+| Rule | Ultima VI | Savage Empire |
+|---|---|---|
+| New game | 8:00 on 4/7/161 (`SRC/gamestat.c`) | 8:00 on 1/1/0 in the data; Intanya's first conversation sets the date to 1/1/0 again (`SRC/gamestat.c`, `SRC/gameloop.c:GameLoop`) |
+| A step of the leader | takes no time itself; time passes only when a round of turns ends. `CheckGatesAndEntrances` calls `PassTime` only for the midnight moongate (`SRC/npctrack.c:CheckGatesAndEntrances`) | one minute per step, besides the minute per round (`SRC/npctrack.c:CheckGatesAndEntrances`) |
+| Movement point costs | halved on a mounted horse; two spell hooks that are never set (`SRC/npctrack.c:SubMov`) | 2 points less, at least 1, for actors 0-0x0F out of combat (`SRC/npctrack.c:SubMov`) |
+| Night light | `AmbientLight` 0 outside 5:00-19:59; a torch or the Light spell raises it to 4 (`SRC/gameloop.c:PassTime`) | 1 on the surface at night, 2 on level 2 until a story flag; a torch or Light raises it only to 2 (`SRC/gameloop.c:PassTime`) |
+| Eclipses | the first day of months 3, 6, 9 and 12, and the Eclipse spell (`SRC/gameloop.c:PassTime`) | none (`SRC/gameloop.c:PassTime` has no eclipse test) |
+| Moons and moongates | two moons with phases; eight moongates follow them (`SRC/gameloop.c:UpdateMoongates`, `SRC/gfx.c:DrawSkyBar`) | one moon drawn by the time of day, no phases, no moongates (`SRC/gfx.c:DrawSkyBar`; no `UpdateMoongates`) |
+| Torch | lit with quantity 200 (`SRC/objcmd.c:UseTorch`) | lit with quality 100, so it lasts half as long (`SRC/objcmd.c:UseTorch`) |
+| Light spell | 100 minutes, Great Light 255 (`SRC/spell.c:SPELL_Execute`) | 200 minutes (`SRC/spell.c:SPELL_Execute`) |
+| Timed effects | 16 `SpellFx` timers: light, infravision, negate magic, time stop, eclipse (`SRC/gameloop.c:PassTime`) | only `SpellFx[0]` and `SpellFx[1]` are counted down (`SRC/gameloop.c:PassTime`) |
+| Wearing off, per minute | tied to stats: protection 1 in 64 and INT <= 1d30, curse 1 in 16 and INT >= 1d30, charm 1 in 8 and INT >= 1d30, sleep 1 in 16 (`SRC/gameloop.c:PassTime`) | protection, curse and charm 1 in 26 each with no stat test, sleep 1 in 21, wild at the first minute out of combat (`SRC/gameloop.c:PassTime`) |
+| Healing on rest | 4 hours or more, fed, not interrupted, 12 hours since the last: half to all of the missing HP and full magic (`SRC/rest.c:REST_Command`, `HealPartyMember`) | more than 4 hours: the meal gives +5 HP, at most once in 12 hours; nothing else heals with time (`SRC/rest.c:REST_Command`) |
+| Guard and night attacks | an optional guard; a 1 in 64 chance of an encounter during the night (`SRC/rest.c:REST_Command`, `HasNightEncounter`) | no guard and no encounter code in `rest.c` (`SRC/rest.c:REST_Command`) |
+| Inns | `OP_REST` heals the party and passes time to 5:00 (`SRC/talkdr.c:execute_op`) | `OP_REST` and `OP_GETHORSE` do nothing (`SRC/talkdr.c:execute_op`) |
+| Vehicles | ship (with wind costs), skiff, raft, balloon and horse (`SRC/npctrack.c:PartyAdvance`, `SubMov`) | one boarded vehicle, the raft, made actor 0 of type 0xED (`SRC/npctrack.c:Board`), and riding the turtle (`SRC/objcmd.c:UseTurtle`, `MountTurtle`). The ship and skiff cost tables are still in the data, marked unused (`SRC/npctrack.c`, `ShipWindCost`) |
+
+### Combat
+
+| Rule | Ultima VI | Savage Empire |
+|---|---|---|
+| The hit roll | `__TryHit` acts on `__AttackTest`: a hit when `1d30 >= (DEX(defender) + 30 - stat) / 2`, and a missed missile goes to a random neighbouring tile (`SRC/combat.c:__TryHit`) | `__AttackTest` is still called, but `__TryHit` tests `didHit != -1`, which is always true, so every attack that reaches its target lands (`SRC/combat.c:__TryHit`) |
+| Starting combat | only the player's command (`SRC/gameloop.c:GameLoop` calls `COMBAT_begin`) | also by itself, when a hostile actor damages a player-controlled actor in party mode (`SRC/combat.c:__DoHit` calls `COMBAT_beginAttacked`) |
+| Party combat modes | seven: COMMAND, FRONT, REAR, FLANK, BERSERK, RETREAT, ASSAULT (`SRC/status.c`, `ComModeNames`); FRONT, REAR and FLANK have their own AI (`SRC/combat.c:COMBAT_AI_Front`, `COMBAT_AI_Rear`, `COMBAT_AI_Flank`) | five names: CMND, RANGE, WILD, FLEE, CLOSE (`SRC/status.c`, `ComModeNames`); the button cycles CMND, RANGE, FLEE, CLOSE (`SRC/console.c:MouseInEquipView`); RANGE is a new AI (`SRC/combat.c:COMBAT_AI_Range`) and there is no front, rear or flank AI |
+| Spell resistance | resists when `INT(t)/2 + 15 - INT(c) > 1d30` (`SRC/combat.c:COMBAT_ResistsSpell`) | resists when `INT(t) - INT(c) > OSI_rand(-12, 12)`; type 0x143 resists 1 time in 10, type 0x148 never (`SRC/combat.c:COMBAT_ResistsSpell`) |
+| Monster classes | 64 classes, with starting weapons, armour, treasure and spell lists (`SRC/monsdata.c`, `SRC/egg.c:EGG_GivePossessions`) | 47 classes (class 0 unused) with no lists; fixed items only for types 0x140 and 0x13C (`SRC/monsdata.c`, `SRC/egg.c:EGG_GivePossessions`) |
+| Weapons | medieval weapons, bows and crossbows, wands, the glass sword; undead take half damage (`SRC/combat.c:__TryHit`) | prehistoric and modern weapons: the atlatl throws spears, the blowgun poisons 1 time in 2, the bamboo flintlock must be loaded with gunpowder, the rifle uses bullets, grenades and devices explode (`SRC/combat.c:__TryHit`, `SRC/objcmd.c:LoadFlintlock`). Some members refuse modern weapons (`SRC/status.c:STAT_Ready`) |
+| Explosives | the powder keg, with a 3-minute fuse (`SRC/objcmd.c:UsePowderKeg`) | grenades and devices, with the same 3-minute fuse and one lit at a time (`SRC/objcmd.c:UseExplosive`) |
+| Large creatures | silver serpent, dragon, hydra and two-tile monsters move as several objects (`SRC/object.c:OBJ_MoveCreatureParts`, `OBJ_MoveSerpentBody`) | dinosaurs of two and three tiles, a pteranodon, a gorilla and a tyrannosaurus, which can hit only what touches their head end (`SRC/npctrack.c:IsTwoTileCreature`, `IsThreeTileCreature`, `SRC/combat.c:COMBAT_AttackRange`) |
+| New in Savage Empire | | pushable boulders (`SRC/combat.c:PushBoulder`) and actors that cannot be hurt or poisoned (`SRC/combat.c:IsInvulnerable`); in Ultima VI only Lord British is kept at 255 HP, inside `SRC/combat.c:LoseHP` |
+
+### Magic
+
+| Rule | Ultima VI | Savage Empire |
+|---|---|---|
+| How a spell is cast | the Cast command with a readied spellbook; needs `Level >= circle`, magic points and reagents; costs `circle` magic points and `circle * 3 + 10` movement points (`SRC/spell.c:CMD_CastSpell`, `SPELL_CastFromBook`) | no Cast command. *Use* an object of type 0x56 (Heluzz), 0x58 (Aphazz) or 0x57 (Motazz, only in combat), then pick an offering of type 0x37, 0x36 or 0x38, which is used up (`SRC/objcmd.c:CmdUse`, `SRC/spell.c:SPELL_Invoke`). No level, magic points or movement points are checked or spent in `SPELL_Invoke` |
+| The spells | eight circles of spells, `circle = spell / 16 + 1` (from u6-decompiled docs/MECHANICS.md "What each stat affects") | nine: three invocations times three offerings, passed to `SPELL_Execute` as `circle | 0..2` (`SRC/spell.c:SPELL_Invoke`); peer, light, sense danger, help, heal, charm, protect, curse and wild (from [FINDINGS.md](FINDINGS.md)) |
+
+### Items and inventory
+
+| Rule | Ultima VI | Savage Empire |
+|---|---|---|
+| Inventory view | a 4x3 grid that scrolls by rows of 4 (`SRC/status.c`, header and `InvenScroll`) | a 4x4 grid of 16, no scrolling (`SRC/status.c` header); a pack holds at most 16 non-stackable objects (`SRC/object.c:AddInvObj`) |
+| Equipped weight | refused above STR stones: "Too heavy!" (`SRC/status.c:STAT_Ready`) | shown against STR but not enforced: `STAT_Ready` reads STR and never compares it (`SRC/status.c:STAT_Ready`) |
+| Books | texts from `BOOK.DAT` (`SRC/objcmd.c:PrintBookText`) | no book code and no `BOOK.DAT` in the sources |
+| Objects with special uses | Ultima VI's (moonstones, runes, the vortex cube ...) (`SRC/objcmd.c:UseRune`, `UseVortexCube`) | tar, clay, grinder, sieve, loom, gunpowder, camera, rope, drums, the turtle, the statue heads, the machine and others (`SRC/objcmd.c`; list from [FINDINGS.md](FINDINGS.md)) |
+
+### Conversation, party and quest
+
+| Rule | Ultima VI | Savage Empire |
+|---|---|---|
+| Who can be talked to | actors 0-0xFF, plus shrines and the three statues (`SRC/talk.c:TALK_talkTo`) | actors 0-0xFF only (`SRC/talk.c:TALK_talkTo`) |
+| Scripts | one per NPC in `converse.a` / `converse.b` (`SRC/gfx.c:LoadConversation`) | one per NPC below 0x40; NPCs 0x40-0x97 share a script eight to one; 0x98-0xBF have none (`SRC/gfx.c:LoadConversation`) |
+| Talk flags | 8 per NPC (`SRC/talkdr.c:execute_op`) | 16 per NPC; flags 8-15 are a second array, and flag 15 makes an NPC wait instead of following its schedule (`SRC/talkdr.c:execute_op`, `SRC/npctrack.c:UpdateSchedules`) |
+| Scripted events | none | opcode 0xD1 runs engine events: creatures appear around the party, NPC 0x19 moves, the game ends (`SRC/talkdr.c:TALK_Event`) |
+| Party size | 8 in all (`SRC/talkdr.c:JoinParty`: `PartySize == 8`) | the Avatar and four others, with NPCs 2, 5 and 0x0B allowed on top (`SRC/talkdr.c:JoinParty`) |
+| Leaving the party | the NPC drops its whole inventory (`SRC/talkdr.c:LeaveParty`) | the same, unless its wait flag is set: then it stays where it is and keeps its things (`SRC/talkdr.c:LeaveParty`) |
+| Scheduled NPCs | 2-0xDF (`SRC/npctrack.c:UpdateSchedules`) | 2-0x97 (`SRC/npctrack.c:UpdateSchedules`) |
+| Text escapes | `&...&` hides text unless the Avatar speaks Gargish; `<` and `>` switch to runes (`SRC/console.c:CON_putch`) | none of these three (`SRC/console.c:CON_putch`) |
+| The quest barrier | while `#Q` is 0, `CanMoveTo` refuses some moves (`SRC/npctrack.c:CanMoveTo`) | `#Q` is still saved and loaded (`SRC/console.c:GAME_Load`), and `ShowQuestBarrierMsg` is still set, but nothing reads either (`SRC/npctrack.c`) |
+
+### Death and the end of the game
+
+| Rule | Ultima VI | Savage Empire |
+|---|---|---|
+| The Avatar dies | "KAL LOR": the party is raised at (0x133, 0x160); experience times `KARMA / 100` when karma is below 98; time passes in 15-minute steps to audience hours (`SRC/npctrack.c:PartyDeath`, `SRC/map.c:PartyResurrect`) | "Overcome by your wounds": the party wakes in Intanya's hut at (0x19C, 0x123), loses a quarter of its experience, and the date moves on 7 days without `PassTime` (`SRC/music.c:PartyUnconscious`, `SRC/map.c:PartyResurrect`) |
+| How the game ends | the vortex cube, with eight moonstones, the two lenses and the Codex in place, runs `END.EXE` with the time spent since 4/7/161 (`SRC/objcmd.c:UseVortexCube`, `SRC/main.c:LaunchEndGame`) | destroying an object of type 0x93 runs the last cut scene, which runs `SAVAGE.EXE` with the date and the ending "LA" or "LT" (by flag 5 of NPC 2 or NPC 0x33), without saving (`SRC/objcmd.c:Cutscene5`, `SRC_S/main.c:Endgame`). Script event 10 also ends the game, back to DOS (`SRC/talkdr.c:TALK_Event`) |
+| Cut scenes | none in GAME.EXE | five, with pictures and text from `MIDGAMEn.LZC` (`SRC/objcmd.c:Cutscene1` to `Cutscene5`, `SRC/gfx.c:ShowMidgame`) |
+
+### What stayed the same
+
+Briefly, and read on both sides: the calendar (60 minutes, 24 hours, 28 days, 12 months) and
+the weekday rule of schedules (`PassTime`, `UpdateSchedules`); the turn scheduler, with DEX
+points per round and one minute per round (`SRC/npctrack.c:RunNPCTurns`); damage as
+`1d(weapon)` minus `1d(armour)` with no strength bonus, and monster armour counted only for
+experience (`__DoHit`); poison that never wears off and costs 1 HP 1 time in 8 per minute
+(`PassTime`); drunkenness (`PartyAdvance`); the carrying limit of 2 x STR stones; the
+experience cap of 9999 (`AddXP`); and `ComputeLevel`, present in `SRC/combat.c` on both sides
+and called by neither.
 
 ## Sources
 
