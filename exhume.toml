@@ -9,8 +9,10 @@ ban = ["LZC", "FNT", "PAL", "TIM", "PTR", "DRV", "TMP"]
 # map, tiles and schedules. Saved games and the conversations exported from TALK.LZC
 # (dialogue*.json) are allowed: the owner decided they are fine to publish (2026-12-11).
 forbid = ['(^|/)(ANIMDATA|BASETILE|CHUNKS|MAP|LZOBJBLK|LZDNGBLK|SCHEDULE|TILEFLAG|TILENUM)$']
-# Paths exempt from the binary checks.
-allow = []
+# Paths exempt from the binary checks. SRC/object.OBJ is a Turbo C++ object built from this
+# repository's own f000.c, removed in 68fae7b and left in history (the owner's decision,
+# 2026-12-11).
+allow = ['^SRC/object\.OBJ$']
 # Third-party code under its own licence and rules: not checked at all.
 skip = []
 # Copyright notices of software the repository must never hold (regular expressions, written
