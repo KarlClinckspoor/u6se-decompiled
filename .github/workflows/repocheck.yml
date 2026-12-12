@@ -1,0 +1,26 @@
+# tools/repocheck.py, Exhume's repository check as Underworld Exhumed runs it, with the
+# additions in exhume.toml: Python and shell syntax, Markdown links, and nothing committed that
+# a decompilation must never publish (DOS executables, objects and libraries, the game's data
+# files, anything exported from them, the compilers' files). It needs neither the toolchain nor
+# the game, so it runs on every push and pull request, forks included. --history checks every
+# commit too: a file deleted from the tree is still published until the history is rewritten.
+name: repocheck
+on:
+  push:
+  pull_request:
+permissions:
+  contents: read
+jobs:
+  repocheck:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+      - run: python3 tools/repocheck.py --history

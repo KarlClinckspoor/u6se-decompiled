@@ -1,0 +1,4 @@
+#!/bin/sh
+# Runs the repository check on the tree and every commit before every push
+# (tools/install-hooks.sh turns this on). A failure stops the push.
+exec python3 tools/repocheck.py --history
