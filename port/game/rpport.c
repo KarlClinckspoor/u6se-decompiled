@@ -201,6 +201,15 @@ void se_rp_set_record(const char *dir)
 	rp_request = 1;
 	rp_blackbox = 0;
 }
+/* the black box (port/sys/blackbox.c): RECORD.OUT at file, a host path, no dumps, no stop key */
+extern const char *rp_blackbox_name;
+void se_rp_set_blackbox(const char *file)
+{
+	se_rp_out_dir = 0;
+	rp_blackbox_name = file;
+	rp_request = 1;
+	rp_blackbox = 1;
+}
 void se_rp_set_replay(const char *file, const char *out_dir)
 {
 	se_rp_replay_path = file;

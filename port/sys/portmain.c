@@ -4,10 +4,12 @@
  *
  *   se [--data DIR] [--home DIR] [--record DIR] [--dos-replay FILE] [--hidden] [--scale N]
  *      [--fullscreen] [--no-aspect] [--no-integer] [--no-audio] [--screenshot FILE] [--run-ms N]
- *      [--keys SCRIPT] [--cpuspeed N] [--game] [--game-args ARGS] [--date DATE] [--help]
+ *      [--keys SCRIPT] [--cpuspeed N] [--game] [--game-args ARGS] [--game-arg ARG] [--date DATE]
+ *      [--no-recording] [--help]
  *
  * It starts with SAVAGE.EXE (port/savage: the title, the menu, character creation, the ending),
- * which runs GAME.EXE, as in DOS. Not yet: the black box. */
+ * which runs GAME.EXE, as in DOS. Each GAME.EXE session is recorded (the black box,
+ * port/sys/blackbox.c). */
 #include "dosfs.h"
 #include "dosmem.h"
 #include "dosint.h"
@@ -20,6 +22,7 @@
 #include "settings.h"
 #include "gfx/mcga.h"
 #include "video.h"
+#include "blackbox.h"
 
 #include <setjmp.h>
 #ifdef _WIN32
@@ -33,6 +36,7 @@ int game_main(int argc, char **argv);
 void se_rp_set_off(void);
 void se_rp_set_record(const char *dir);
 void se_rp_set_replay(const char *file, const char *out_dir);
+void se_rp_set_blackbox(const char *file);
 
 static uint8_t font[2048];
 static const char *screenshot_path;
@@ -179,6 +183,11 @@ static void on_exec(const char *path, int argc, const char *const *argv)
 		plat_log("the game asked to run %s: a recording or a replay ends there", path);
 		port_exit(0);
 	}
+	/* the black box: GAME.EXE's session ends here; a GAME.EXE to come is recorded by a new
+	 * process (port/sys/blackbox.c) */
+	bb_close(0);
+	if (prog == PROG_GAME && bb_enabled())
+		bb_restart_game(argc, (char **)argv);
 	/* argv: execl's arg0 or execv's argv[0] (the caller's name: DOS gives the program its own
 	 * path as argv[0] anyway), then the arguments */
 	{
@@ -231,6 +240,7 @@ static void write_screenshot(const char *path)
  * a replay or a --record session. */
 void port_exit(int code)
 {
+	bb_close(0);
 	if (screenshot_path)
 		write_screenshot(screenshot_path);
 	video_pump();	/* the frames up to the end */
@@ -341,6 +351,9 @@ static void usage(void)
 		"  --record DIR        record this session into DIR, with the dumps; F9 ends it (tests)\n"
 		"  --dos-replay FILE   replay a RECORD.OUT (of the replay DOS build, or the port's) from the\n"
 		"                      saved game in --home, writing STATE.OUT there (tests)\n"
+		"  --no-recording      no black box recording this time (each GAME.EXE session goes\n"
+		"                      to recordings/ in the home folder, newest five kept)\n"
+		"  --recording         the black box even with the test options (--feed, --feed-dos, ...)\n"
 		"  --hidden            no window (replays, tests)\n"
 		"  --screenshot FILE   write the screen as a BMP when the game ends\n"
 		"  --video FILE        the session as a video (ffmpeg, or SE_FFMPEG), at the game's pace\n"
@@ -358,7 +371,9 @@ static void usage(void)
 		"  --dump-screens FILE the screen and DAC at each key of --feed-dos, appended to FILE (tests)\n"
 		"  --game-args ARGS    the first program's command line (GAME.EXE's in tests: a recording's;\n"
 		"                      N, no music card; SAVAGE.EXE's: X, no introduction)\n"
-		"  --date DATE         a fixed clock, \"YYYY-MM-DD[ HH:MM[:SS[.hh]]]\" (time 12:00 if left out);\n"
+		"  --game-arg ARG      one argument of the first program, after --game-args's; again for\n"
+		"                      more (a black box recording's args.txt)\n"
+		"  --date DATE        a fixed clock, \"YYYY-MM-DD[ HH:MM[:SS[.hh]]]\" (time 12:00 if left out);\n"
 		"                      it seeds the random generator: \"1990-01-01\" is the DOS recordings'\n"
 		"  --scale N, --fullscreen, --no-aspect, --no-integer, --no-audio\n"
 		"F11 opens the settings screen in the game.\n");
@@ -376,6 +391,8 @@ int main(int argc, char **argv)
 	const char *game;
 	char *gargv[3];
 	char *game_args = 0;
+	const char *game_arg[6];
+	int n_game_arg = 0, recording = -1, test_run = 0;
 	int start_game = 0;
 	const char *fixes_opt = 0, *enhance_opt = 0, *video_path = 0;
 
@@ -398,6 +415,13 @@ int main(int argc, char **argv)
 		else if (!strcmp(a, "--cpuspeed")) osi_cpu_speed = (uint16_t)strtoul(ARG, 0, 0);
 		else if (!strcmp(a, "--run-ms")) run_ms = (uint32_t)atol(ARG);
 		else if (!strcmp(a, "--game-args")) game_args = ARG;
+		else if (!strcmp(a, "--game-arg")) {
+			const char *v = ARG;
+			if (n_game_arg < 6)
+				game_arg[n_game_arg++] = v;
+		}
+		else if (!strcmp(a, "--no-recording")) recording = 0;
+		else if (!strcmp(a, "--recording")) recording = 1;
 		else if (!strcmp(a, "--game")) start_game = 1;
 		else if (!strcmp(a, "--fixes") || !strcmp(a, "--enhance")) {
 			int kind = !strcmp(a, "--fixes") ? KIND_FIX : KIND_ENHANCE;
@@ -411,11 +435,11 @@ int main(int argc, char **argv)
 			else
 				enhance_opt = v;
 		}
-		else if (!strcmp(a, "--feed")) kbd_set_feed(ARG);
-		else if (!strcmp(a, "--feed-dos")) s_set_feed(ARG);
-		else if (!strcmp(a, "--exit-on-exec")) exit_on_exec = 1;
-		else if (!strcmp(a, "--exec-limit")) exec_limit = atoi(ARG);
-		else if (!strcmp(a, "--dump-screens")) s_set_dump(ARG);
+		else if (!strcmp(a, "--feed")) { kbd_set_feed(ARG); test_run = 1; }
+		else if (!strcmp(a, "--feed-dos")) { s_set_feed(ARG); test_run = 1; }
+		else if (!strcmp(a, "--exit-on-exec")) { exit_on_exec = 1; test_run = 1; }
+		else if (!strcmp(a, "--exec-limit")) { exec_limit = atoi(ARG); test_run = 1; }
+		else if (!strcmp(a, "--dump-screens")) { s_set_dump(ARG); test_run = 1; }
 		else if (!strcmp(a, "--date")) {
 			const char *d = ARG;
 			if (dos_set_fixed_clock(d) != 0) { fprintf(stderr, "--date: not a date: %s\n", d); return 2; }
@@ -433,6 +457,9 @@ int main(int argc, char **argv)
 	snprintf(game_home, sizeof game_home, "%s", home ? home : plat_home_dir());
 	hostfs_mkdirs(game_home);
 	settings_load(game_home);
+	/* the black box: the player's sessions, not the tests' or a replay's */
+	bb_init(!record && !dos_replay && (recording == 1 || (!test_run && (recording < 0 ? settings.recording : recording))),
+		game_home, argc, argv, se_rp_set_blackbox);
 	{
 		char logp[1100];
 		hostfs_join(logp, sizeof logp, game_home, "seport.log");
@@ -542,8 +569,15 @@ int main(int argc, char **argv)
 		snprintf(next_args[1], sizeof next_args[1], "%s", game_args);
 		next_argv[next_argc++] = next_args[1];
 	}
+	for (i = 0; i < n_game_arg && next_argc < 8; i++) {
+		snprintf(next_args[next_argc], sizeof next_args[next_argc], "%s", game_arg[i]);
+		next_argv[next_argc] = next_args[next_argc];
+		next_argc++;
+	}
 	next_argv[next_argc] = 0;
 	(void)gargv;
+	if (next_prog == PROG_GAME)
+		bb_start(next_argc, next_argv);
 	program_data(0);
 	if (setjmp(prog_jmp)) {
 		/* an exec: the next program from a fresh DOS arena, as DOS loads it */
@@ -570,11 +604,21 @@ int main(int argc, char **argv)
 	return 0;
 }
 
-/* what the settings screen asks of the session (runtime/ui/overlay.h): no black box or recordings
- * to list yet */
+/* what the settings screen asks of the session (runtime/ui/overlay.h): the black box's state; no
+ * recordings to list or play from it yet */
 int session_is_replaying(void) { return osi_replaying(); }
-int session_is_recording(void) { return 0; }
-const char *session_status(void) { return osi_replaying() ? "Replaying a recording" : "Not recording"; }
+int session_is_recording(void) { return bb_recording(); }
+const char *session_status(void)
+{
+	static char buf[64];
+	if (osi_replaying())
+		return "Replaying a recording";
+	if (bb_recording()) {
+		snprintf(buf, sizeof buf, "Recording %.20s", bb_name());
+		return buf;
+	}
+	return "Not recording";
+}
 int session_recordings(char names[][64], int max) { (void)names; (void)max; return 0; }
 void session_play_recording(const char *name) { (void)name; }
 void session_take_over(void) {}
