@@ -1,7 +1,7 @@
 /* CALIBDRV.ASM (SRC_S/LIB, segment 0C97): how many calls of a TM.DRV routine fit in a timer
  * tick. main.c: max(1, 2 - DrvCalibrate() / 8) != 1 turns frame skipping on (D_2BA2 = 0).
  *
- * DOS: the timer chip at 18.2 Hz, TimerDelay(124000h) (one second), int 8 taken over by
+ * DOS: the timer chip at 18.2 Hz, TimerDelay(124000h) (half a second), int 8 taken over by
  * DrvCalibTimerInt, which samples DrvCountLoop's counter at each tick and stops it at the
  * eleventh; DrvCountLoop calls D_2B8C (TM.DRV +1Ah) on the screen until then. The result is
  * the difference of the first two samples / 256 (the loop over the samples never advances: it

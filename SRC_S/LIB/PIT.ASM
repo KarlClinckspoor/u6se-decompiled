@@ -169,7 +169,7 @@ C_0100:
 _SetTimerRate	ENDP
 
 ;void cdecl TimerDelay(unsigned long n): wait until the timer chip's counter 0 has counted
-;n steps (1193182 a second)
+;n steps (2386364 a second: in mode 3 each clock takes 2 off)
 PUBLIC _TimerDelay
 _TimerDelay	PROC FAR	;0CED:0106
 	PUSH	BP

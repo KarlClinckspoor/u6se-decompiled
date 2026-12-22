@@ -99,7 +99,7 @@ The library reaches the hardware only through `sosi.h`'s `sosi_*` functions:
 * **DrvCalibrate's ticks** (`sosi_calib_poll`, after each driver call of DrvCountLoop):
   int 8 every `sosi_drv_calls_per_tick` = 2048 calls, so DrvCalibrate() = 8 on every host
   and every run: the least that keeps frame skipping off (`max(1, 2 - 8 / 8) == 1`), as on
-  a fast machine of 1990. DrvCalibrate still waits TimerDelay(124000h) (one second).
+  a fast machine of 1990. DrvCalibrate still waits TimerDelay(124000h) (half a second).
 * **Ctrl-Alt-Del** (`sosi_reboot`): logged, the session ends.
 
 ## TM.DRV's entries

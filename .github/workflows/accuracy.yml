@@ -112,7 +112,8 @@ jobs:
             $([ "${{ matrix.variant }}" = win-gcc ] && echo mingw-w64-x86_64-gcc mingw-w64-ucrt-x86_64-cmake mingw-w64-ucrt-x86_64-ninja \
               || echo mingw-w64-clang-x86_64-clang mingw-w64-clang-x86_64-cmake mingw-w64-clang-x86_64-ninja)
           curl -fsSL -o age.zip https://github.com/FiloSottile/age/releases/download/v1.2.1/age-v1.2.1-windows-amd64.zip
-          unzip -q age.zip && cygpath -w "$PWD/age" >> "$GITHUB_PATH"
+          # (python: the runner's bash has no unzip)
+          python -m zipfile -e age.zip . && cygpath -w "$PWD/age" >> "$GITHUB_PATH"
       - name: The private assets (the game, the toolchain, the character)
         env:
           SE_ASSETS_DEPLOY_KEY: ${{ secrets.SE_ASSETS_DEPLOY_KEY }}
