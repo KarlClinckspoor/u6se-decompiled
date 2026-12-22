@@ -12,12 +12,15 @@
 #include <string.h>
 
 #include "plat.h"
+#include "rtgame.h"
 #include "strax.h"
 
-/* ---- what strax.c needs from the platform ---- */
+/* ---- what strax.c needs from the platform, and wou.c from the game ---- */
+const RtGame rt_game = { .name = "se" };
 void plat_set_music(plat_music_fn fn) { (void)fn; }
 void plat_audio_lock(void) { }
 void plat_audio_unlock(void) { }
+uint32_t wou_timer_phase(void) { return 0; }    /* pit.c's: the queue to the audio thread is not used here */
 
 /* ---- what music.c needs: its uninitialised data and the other modules ---- */
 typedef void (*fn3)(int, int, int);

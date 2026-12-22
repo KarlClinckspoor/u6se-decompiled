@@ -217,10 +217,11 @@ second. The polls' share is an approximation, for the video only. The frames sho
 screen without the port's overlay, and the dumps are the same with or without `--video`.
 
 The video has the music. While filming, the timer interrupt that plays it (int 8: the music
-player, then STRAX.DRV's routine) runs from the frames instead of the host's clock
-(`runtime/wou/pit.c`, `wou_timer_video`). Each frame runs its 1/18.2 s of timer ticks and renders
-the emulated OPL chip in step with them (`strax_video_render`); ffmpeg joins the sound to the
-pictures at the end. The game reads one value of the music, musicMarker, and a replay takes it
+player, then STRAX.DRV's routine) runs from the video's clock instead of the host's
+(`runtime/wou/pit.c`, `wou_timer_video`). Each time that clock advances, the timer ticks that fall
+in the step run and the emulated OPL chip is rendered in step with them (`strax_video_render`), so
+a note the game starts itself sounds at its own time and not at a frame's; ffmpeg joins the sound
+to the pictures at the end. The game reads one value of the music, musicMarker, and a replay takes it
 from the recording, so this changes nothing the game decides. With `--video` the port opens no
 audio device.
 
@@ -233,6 +234,18 @@ SAVAGE.EXE reads with `getch` alone, as at the main menu, waits out the rest of 
 poll, so the screen it is typed at shows (`port/savage/srun.c`). Without `--video` it comes at
 once, as KEYFEED.COM gives it. The sessions are cut after the opening conversation, which is the same in
 all of them.
+
+### Sound, DOS against the port
+
+`tools/se/soundcmp.py run OUT NAME` runs a session in DOSBox-X in real time, recording its sound
+and the AdLib's registers, and then in the port; `effects OUT` and `play OUT NAME...` compare the
+two. The session `sfx` plays every effect with the debug key Alt+233, without music. The script's
+header explains the figures. Results (2026-12-22): 33 of the 34 effects send the chip the same
+registers and pitches. In the other, a sliding effect runs into the next one and has more steps in
+the longer run; two DOS runs differ there too. In `combat` the 23 effect notes are the same, in
+order, and the median 30 ms of sound is the same waveform (1.000), as it is in `smoke`'s music.
+Effects made of noise match no better between two DOS runs. The port is 1.65 times as loud as
+DOSBox-X throughout.
 
 ## Results
 

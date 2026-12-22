@@ -89,7 +89,8 @@ def build_shim():
     subprocess.check_call(['gcc', '-c', '-fPIC', '-O1', '-std=gnu89', '-fsigned-char', '-fwrapv',
                            '-fno-strict-aliasing', '-w', '-include', os.path.join(RT, 'include', 'compat.h'),
                            '-I', os.path.join(ROOT, 'SRC_S'), '-I', os.path.join(PORT, 'include'),
-                           '-I', os.path.join(RT, 'include'), '-I', os.path.join(ROOT, 'exhume', 'runtime', 'include'),
+                           '-I', os.path.join(RT, 'include'), '-I', os.path.join(RT, 'wou'),
+                           '-I', os.path.join(RT, 'sys'), '-I', os.path.join(ROOT, 'exhume', 'runtime', 'include'),
                            '-DPORT_TU_music', music, '-o', mo])
     objs.append(mo)
     subprocess.check_call(['gcc', '-shared', '-fPIC', '-O1', '-fsigned-char', '-fwrapv', '-Wall',
