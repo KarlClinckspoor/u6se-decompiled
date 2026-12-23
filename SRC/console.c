@@ -582,6 +582,7 @@ the game's opening conversation on day 1/1/0*/
 	ScreenFade = 1;
 	DrawMapWindow(1);
 	PromptFlag = 1;
+	HOOK_JOURNEY(JRN_RESTORE);
 }
 
 /*load the game: read "schedule", "basetile" and the saved state in
@@ -699,6 +700,7 @@ aboard a vehicle are put back on the map first)*/
 
 	MAP_LoadAround();
 	StatusDirty ++;
+	HOOK_JOURNEY(JRN_SAVE);
 }
 
 /*draw tile ftile over background tile btile at screen (x,y)

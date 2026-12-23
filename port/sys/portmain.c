@@ -5,7 +5,7 @@
  *   se [--data DIR] [--home DIR] [--record DIR] [--dos-replay FILE] [--hidden] [--scale N]
  *      [--fullscreen] [--no-aspect] [--no-integer] [--no-audio] [--screenshot FILE] [--run-ms N]
  *      [--keys SCRIPT] [--cpuspeed N] [--game] [--game-args ARGS] [--game-arg ARG] [--date DATE]
- *      [--no-recording] [--help]
+ *      [--no-recording] [--journey FILE] [--help]
  *
  * It starts with SAVAGE.EXE (port/savage: the title, the menu, character creation, the ending),
  * which runs GAME.EXE, as in DOS. Each GAME.EXE session is recorded (the black box,
@@ -23,6 +23,7 @@
 #include "gfx/mcga.h"
 #include "video.h"
 #include "blackbox.h"
+#include "jrnfile.h"
 
 #include <setjmp.h>
 #ifdef _WIN32
@@ -42,6 +43,7 @@ static uint8_t font[2048];
 static const char *screenshot_path;
 static int hidden;
 static uint32_t run_ms;	/* --run-ms: end the session after this long (tests) */
+static int replaying;	/* --dos-replay, until something other than the recording's end stops it */
 static char game_home[1100];
 void port_exit(int code);
 
@@ -186,6 +188,7 @@ static void on_exec(const char *path, int argc, const char *const *argv)
 	/* the black box: GAME.EXE's session ends here; a GAME.EXE to come is recorded by a new
 	 * process (port/sys/blackbox.c) */
 	bb_close(0);
+	journey_end(0);
 	if (prog == PROG_GAME && bb_enabled())
 		bb_restart_game(argc, (char **)argv);
 	/* argv: execl's arg0 or execv's argv[0] (the caller's name: DOS gives the program its own
@@ -237,10 +240,12 @@ static void write_screenshot(const char *path)
 }
 
 /* Called by the game's exit (compat.h renames exit to port_exit), and by replay.c's at the end of
- * a replay or a --record session. */
+ * a replay or a --record session. A replay that left its recording's Hero's journey exits with 3. */
 void port_exit(int code)
 {
 	bb_close(0);
+	if (journey_end(replaying) && !code)
+		code = 3;
 	if (screenshot_path)
 		write_screenshot(screenshot_path);
 	video_pump();	/* the frames up to the end */
@@ -352,7 +357,10 @@ static void usage(void)
 		"  --dos-replay FILE   replay a RECORD.OUT (of the replay DOS build, or the port's) from the\n"
 		"                      saved game in --home, writing STATE.OUT there (tests)\n"
 		"  --no-recording      no black box recording this time (each GAME.EXE session goes\n"
-		"                      to recordings/ in the home folder, newest five kept)\n"
+		"                      to recordings/ in the home folder, all kept with the Hero's\n"
+		"                      journey on, else the newest five)\n"
+		"  --journey FILE      write the Hero's journey (where the party is on every turn) to FILE,\n"
+		"                      of a replay too: --home HOME --dos-replay REC --hidden --journey FILE\n"
 		"  --recording         the black box even with the test options (--feed, --feed-dos, ...)\n"
 		"  --hidden            no window (replays, tests)\n"
 		"  --screenshot FILE   write the screen as a BMP when the game ends\n"
@@ -396,7 +404,7 @@ int main(int argc, char **argv)
 	const char *game_arg[6];
 	int n_game_arg = 0, recording = -1, test_run = 0, speed = -1;
 	int start_game = 0;
-	const char *fixes_opt = 0, *enhance_opt = 0, *video_path = 0;
+	const char *fixes_opt = 0, *enhance_opt = 0, *video_path = 0, *journey = 0;
 
 	for (i = 1; i < argc; i++) {
 		const char *a = argv[i];
@@ -405,6 +413,7 @@ int main(int argc, char **argv)
 		else if (!strcmp(a, "--home")) home = ARG;
 		else if (!strcmp(a, "--record")) record = ARG;
 		else if (!strcmp(a, "--dos-replay")) dos_replay = ARG;
+		else if (!strcmp(a, "--journey")) journey = ARG;
 		else if (!strcmp(a, "--hidden")) hidden = 1;
 		else if (!strcmp(a, "--screenshot")) screenshot_path = ARG;
 		else if (!strcmp(a, "--video")) video_path = ARG;
@@ -564,6 +573,7 @@ int main(int argc, char **argv)
 	 * runtime/wou/strax.c), or --game-args (a replay's: the DOS recording's, rp.py's args.txt; N, no
 	 * music card; SAVAGE.EXE's: X, no introduction) */
 	session_only_game = dos_replay || record;
+	replaying = dos_replay != 0;
 	next_prog = start_game || session_only_game ? PROG_GAME : PROG_SAVAGE;
 	snprintf(next_args[0], sizeof next_args[0], "%s", next_prog == PROG_GAME ? "GAME.EXE" : "SAVAGE.EXE");
 	next_argv[0] = next_args[0];
@@ -601,8 +611,11 @@ int main(int argc, char **argv)
 			snprintf(line + strlen(line), sizeof line - strlen(line), " %s", next_argv[k]);
 		plat_log("%s", line);
 	}
-	if (next_prog == PROG_GAME)
+	if (next_prog == PROG_GAME) {
+		if (journey_begin(journey, bb_dir(), dos_replay, argv[0]) != 0)
+			port_exit(1);
 		port_exit(game_main(next_argc, next_argv));
+	}
 	port_exit(S_main(next_argc, next_argv));
 	return 0;
 }
@@ -636,13 +649,19 @@ void session_new_game(void) {}
 extern void overlay_pump_hook(void);
 void wou_timer_pump(void);
 const void *mcga_info_ptr(void);       /* port/gfx/mcga.c: the tGr block */
+static void stop_here(void)	/* the window closed, or --run-ms: a replay's end is not reached */
+{
+	replaying = 0;
+	port_exit(0);
+}
+
 /* while the settings screen is open its loop pumps the platform without the chain below (the pump
  * hook is not re-entered): the test options still run (--keys, --run-ms) */
 static void overlay_idle(void)
 {
 	run_key_script();
 	if (run_ms && plat_real_ms() >= run_ms)
-		port_exit(0);
+		stop_here();
 }
 
 static void pump_hook_chain(void)
@@ -662,7 +681,7 @@ static void pump_hook_chain(void)
 	wou_timer_pump();
 	run_key_script();
 	if (run_ms && plat_real_ms() >= run_ms)
-		port_exit(0);
+		stop_here();
 	if (plat_quit_requested())
-		port_exit(0);
+		stop_here();
 }

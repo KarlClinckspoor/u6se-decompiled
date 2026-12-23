@@ -352,6 +352,7 @@ party awakens in Intanya's hut (PartyResurrect)*/
 
 	if(Active == 0x10)
 		return;
+	HOOK_JOURNEY(JRN_DEATH);
 	if(MusicAdapter)
 		FadeOutMusic(90);
 	CurClip->attrFlags |= 0x10;

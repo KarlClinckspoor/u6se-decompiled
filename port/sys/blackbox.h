@@ -23,5 +23,6 @@ void bb_close(int crashed);
 
 int bb_recording(void);
 const char *bb_name(void);    /* the recording's folder name */
+const char *bb_dir(void);     /* its path, 0 when not recording */
 
 #endif

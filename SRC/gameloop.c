@@ -1078,6 +1078,7 @@ Exits on <ALT+X>/<CTRL+Q>/<CTRL+E> confirmed (ch == 0x12D).*/
 		Date_M = 1;
 		Date_Y = 0;
 		RefreshStatus();
+		HOOK_JOURNEY(JRN_NEW);
 	}
 	HatchingDisabled = 0;
 	InitNPCTracker();
@@ -1086,6 +1087,7 @@ Exits on <ALT+X>/<CTRL+Q>/<CTRL+E> confirmed (ch == 0x12D).*/
 	ScreenFade = 1;
 	DrawMapWindow(1);
 	CON_printf("%s%>", Names[Active]);
+	HOOK_JOURNEY(JRN_START);
 	do {
 		RefreshStatus();
 
@@ -1562,6 +1564,7 @@ Exits on <ALT+X>/<CTRL+Q>/<CTRL+E> confirmed (ch == 0x12D).*/
 			RunNPCTurns();
 			if(InCombat && (CombatOutcome == 1 || CombatOutcome == -1))
 				MUS_CombatOutcomeSong();
+			HOOK_JOURNEY(JRN_TURN);
 			if(ch != 0x80)
 				PromptFlag = 1;
 			if(PromptFlag) {

@@ -54,7 +54,7 @@ usual GOG folders on Windows.
 - **F11**: the settings screen. The game is paused while it is open.
   - Display: fullscreen (also Alt+Enter), window scale, 4:3 aspect, whole-number scaling.
   - Sound: the sound effects and their volume; the music and its volume.
-  - Game: the game folder, the main menu at start.
+  - Game: the game folder, recording on/off, the Hero's journey on/off, the main menu at start.
   - Fixes: each fix on or off (below).
 
   To start over, use the main menu's Create New Character, as in DOS.
@@ -81,12 +81,58 @@ them. The choice applies from the next start.
 
 What each one does, how it is built and how it is tested: [FIXES.md](FIXES.md).
 
+## Recordings and the Hero's journey
+
+Every `GAME.EXE` session is recorded (unless turned off), as in Ultima VI's port:
+`recordings/YYYYMMDD-HHMMSS/` in the home folder holds `RECORD.OUT` (the inputs), `stage/` (the
+saved game the session started from) and `args.txt`. With "Hero's journey" on (the settings
+screen's Game tab; `journey=` in `seport.cfg`; on by default), it also holds `journey.jsonl`:
+where the party was on every turn, for drawing the journey on a map (Ultima Cartographer does),
+and every recording is kept. With it off, the newest five are kept, and those that have a log.
+
+The log's first line names the fields and the build (a hash of the program). Each other line is
+one entry, with the same fields as Ultima VI's log:
+
+    [turn, event, x, y, z, time, type, party, rng]
+    [14,"turn",272,70,0,"0000-01-01 08:00",310,2,1349494707]
+
+- `event`: `turn` (a turn ended), `start`, `new` (in place of `start`, a new game, once its opening
+  conversation is over), `save`, `restore`, `teleport` (the new place, after a floor plate or a cut
+  scene), `level` (the new place, after a cave, stairs or a rope), `death` (the Avatar fell: the
+  view's centre), `resurrect` (a week later, in Intanya's hut; a `teleport` comes before it),
+  `ending`.
+- `x`, `y`, `z`: the raft's place when aboard; in combat the Avatar's; otherwise that of the
+  member the player leads with. `z` is 0 in the Valley and 1 to 5 beneath. `type`: that object's
+  type (237 for the raft).
+- `time`: the game's year, month (1 to 12) and day (1 to 28). A new game starts on `0000-01-01`.
+- `party`: how many are in it. `rng`: the random generator's state, which two different runs do
+  not share for long.
+
+What differs from Ultima VI's log: there is no `moongate`, `redgate` or `orb`; `new` tells a new
+game apart; and a save is one `save`, though this game loads the saved game again right after it.
+
+Any recording gives its journey later, also one made with the journey off. Copy its `stage/` as
+`SAVEGAME` into an empty folder HOME, and give what `args.txt` holds, if anything, as `--game-args`:
+
+    se --home HOME --dos-replay REC/RECORD.OUT --hidden --journey FILE
+
+A replay of a recording that has a `journey.jsonl` beside it is checked against it, entry by
+entry. The log (`seport.log`, and stderr) says that it matches, or the first turn where it
+differs, and the port then exits with code 3. A recording is only sure to replay exactly on the
+build that made it.
+
+The hooks are `HOOK_JOURNEY` in `SRC/hookgame.h`, nothing in the DOS builds, and
+`port/game/journey.c`, which only reads the game's variables, so the log does not change a game
+or its replay.
+
 ## Options
 
     --data DIR          the game folder (remembered)
     --home DIR          where settings and saved games go
     --game              start with GAME.EXE (a saved game with a character), not SAVAGE.EXE
     --fixes LIST        fix the original's faults: all, none, or names (--fixes list); off by default
+    --no-recording      do not record this time
+    --journey FILE      write the Hero's journey to FILE, of a replay too
     --scale N, --fullscreen, --no-aspect, --no-integer, --no-audio
     --screenshot FILE   write the screen as a BMP when the game ends
     --video FILE        the session as an .mp4 with its music (needs ffmpeg, or SE_FFMPEG)
@@ -160,7 +206,6 @@ shipped beside `se`). A `port-v*` tag publishes them as a release, with
 ## Not in this version
 
 - Sound cards other than the AdLib, and video modes other than VGA.
-- Recording every session (Ultima VI's port keeps a "black box" of each one); the port records
-  only test sessions (`--record`).
+- Playing a recording from the settings screen, as Ultima VI's port does.
 - The faults of medium and low severity found by Ultima VI's code review, not yet checked
   against Savage Empire's code.

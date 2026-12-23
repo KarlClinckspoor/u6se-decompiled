@@ -2,7 +2,9 @@
  * (Ultima VI's port/sys/session.c is the model). Each goes to recordings/YYYYMMDD-HHMMSS/ in the
  * home folder: RECORD.OUT (Exhume's replay.c, black box mode: no dumps, no stop key), stage/, a
  * copy of the saved game the session started from, beside it the overlay's list of deleted game
- * folder files, and args.txt, GAME.EXE's command line. The newest five are kept.
+ * folder files, and args.txt, GAME.EXE's command line. With the Hero's journey on (the setting, the
+ * default) it also gets journey.jsonl (jrnfile.c), and every recording is kept, since the journey is
+ * the whole playthrough's; off, the newest five are, and those that have a journey.jsonl.
  *
  * The other program (the title, the introduction, character creation, the ending) is not
  * recorded, as in Ultima VI's port. replay.c records one session per process, so when a program
@@ -13,6 +15,7 @@
  *   PORT --home HOME --dos-replay recordings/NAME/RECORD.OUT [--game-arg A ...] (args.txt's) */
 #include "blackbox.h"
 #include "hostfs.h"
+#include "jrnfile.h"
 #include "plat.h"
 #include "settings.h"
 
@@ -29,7 +32,7 @@
 extern char **environ;
 #endif
 
-#define KEEP_RECORDINGS 5
+#define KEEP_RECORDINGS 5     /* without the Hero's journey */
 #define DELETED_LIST ".dosfs-deleted"   /* runtime/sys/dosfs.c's list, in the home */
 
 void rp_blackbox_close(int crashed);    /* replay.c */
@@ -53,32 +56,49 @@ void bb_init(int on, const char *home_dir, int argc, char **argv, void (*set_bla
 int bb_enabled(void) { return enabled; }
 int bb_recording(void) { return active; }
 const char *bb_name(void) { return rec_name; }
+const char *bb_dir(void) { return active ? rec_dir : 0; }
 
 /* ---- the recordings folder ---- */
-struct reclist { char names[64][32]; int n; };
+struct reclist { char (*names)[32]; int n, cap; };
 
 static void add_rec(const char *name, int is_dir, void *ud)
 {
 	struct reclist *l = ud;
-	if (is_dir && l->n < 64 && strlen(name) == 15 && name[8] == '-')
-		snprintf(l->names[l->n++], sizeof l->names[0], "%s", name);
+	if (!is_dir || strlen(name) != 15 || name[8] != '-')
+		return;
+	if (l->n == l->cap) {	/* no limit: with the journey on they are all kept */
+		int cap = l->cap ? l->cap * 2 : 64;
+		void *p = realloc(l->names, (size_t)cap * sizeof *l->names);
+		if (!p)
+			return;
+		l->names = p;
+		l->cap = cap;
+	}
+	snprintf(l->names[l->n++], sizeof l->names[0], "%s", name);
 }
 
 static int cmp_desc(const void *a, const void *b) { return strcmp((const char *)b, (const char *)a); }
 
+/* the oldest recordings removed, all but KEEP_RECORDINGS. One with a journey's log is part of a
+ * playthrough kept on purpose: it is neither counted nor removed, so turning the journey off does
+ * not lose the sessions logged before */
 static void prune(void)
 {
-	struct reclist l;
-	char dir[1100], p[1200];
-	int i;
+	struct reclist l = {0, 0, 0};
+	char dir[1100], p[1200], j[1300];
+	int i, kept = 0;
 	hostfs_join(dir, sizeof dir, home, "recordings");
-	l.n = 0;
 	hostfs_list(dir, add_rec, &l);
-	qsort(l.names, (size_t)l.n, sizeof l.names[0], cmp_desc);
-	for (i = KEEP_RECORDINGS; i < l.n; i++) {
+	if (l.n)
+		qsort(l.names, (size_t)l.n, sizeof l.names[0], cmp_desc);
+	for (i = 0; i < l.n; i++) {
 		hostfs_join(p, sizeof p, dir, l.names[i]);
+		hostfs_join(j, sizeof j, p, JOURNEY_FILE);
+		if (hostfs_exists(j) || kept++ < KEEP_RECORDINGS)
+			continue;
 		hostfs_remove_tree(p);
 	}
+	free(l.names);
 }
 
 /* the entry name in dir, matched without case */
@@ -165,7 +185,8 @@ void bb_start(int argc, char **argv)
 	hostfs_join(rec_file, sizeof rec_file, rec_dir, "RECORD.OUT");
 	rp_set_blackbox(rec_file);
 	active = 1;
-	prune();
+	if (!settings.journey)
+		prune();
 	signal(SIGSEGV, on_fault);
 	signal(SIGFPE, on_fault);
 	signal(SIGILL, on_fault);

@@ -551,6 +551,7 @@ void FireSpreadQ1(int16, int16, int16);
 		plat_log("ending: savage.exe %s %s %s %s %s", config, day, month, year, flag);
 	}
 #endif
+	HOOK_JOURNEY(JRN_ENDING);
 	HOOK_EXEC();/*the replay build and the port: a session ends here (hookgame.h)*/
 	OBJ_DeleteTmpBlocks();
 	DISK_confirm(1);

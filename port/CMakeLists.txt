@@ -72,7 +72,7 @@ foreach(w ${TU_WRAP})
 endforeach()
 file(GLOB DGROUP_PORT ${CMAKE_CURRENT_SOURCE_DIR}/game/dgroup_port.c)
 add_library(segame OBJECT ${GAME_C} ${LIB_C} ${TU_WRAP} ${DGROUP_PORT} game/gamestat_port.c game/monsdata_port.c
-	game/rpport.c ${EXHUME_REPLAY})
+	game/rpport.c game/journey.c ${EXHUME_REPLAY})
 target_include_directories(segame PRIVATE ${GAME_SRC} ${CMAKE_CURRENT_SOURCE_DIR}/include ${RT_INCLUDE} ${EXHUME_INC}
 	${RT_DIR}/sys ${RT_WOU_DIR})
 foreach(f ${GAME_C} ${LIB_C})

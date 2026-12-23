@@ -476,6 +476,7 @@ static /*C_08CB_0003*/cacheChunk(int16 chunkIdx) {
 	DrawSkyBar();
 	PassTime(0);
 	PartyExit(x, y, z, withAnimation);
+	HOOK_JOURNEY(JRN_TELEPORT);
 }
 
 /*go through the entrance objNum (cave, stairs...): the party moves to the
@@ -548,6 +549,7 @@ static /*C_08CB_0003*/cacheChunk(int16 chunkIdx) {
 	DrawSkyBar();
 	PassTime(0);
 	PartyExit(MapX, MapY, MapZ, (type == 0xe3 || type == 0xa3)?0:2);
+	HOOK_JOURNEY(JRN_LEVEL);
 	if(type == 0x103 && (D_6EFC[1] & 4)) {
 		CurClip->attrFlags |= 0x10;
 		CON_printf("\nThe mechanism supporting the trap door fails just as you");
@@ -587,6 +589,7 @@ static /*C_08CB_0003*/cacheChunk(int16 chunkIdx) {
 	DrawSkyBar();
 	PassTime(0);
 	PartyExit(MapX, MapY, MapZ, 1);
+	HOOK_JOURNEY(JRN_TELEPORT);
 	MUS_PlayAreaSong();
 }
 
@@ -683,6 +686,7 @@ static /*C_08CB_0003*/cacheChunk(int16 chunkIdx) {
 	DisplayTick();
 	StatusDirty = 1;
 	MoveAppliesTerrain = 1;
+	HOOK_JOURNEY(JRN_RESURRECT);
 }
 
 /*12-bit index of the chunk containing tile (x, y, z)
