@@ -514,15 +514,43 @@ static /*C_08CB_0003*/cacheChunk(int16 chunkIdx) {
 			GR_SET_ANIM_FRAME(TILE_FRAME(found), 0x10b);
 			STAT_DrawInventory();
 		}
+#ifndef __TURBOC__
+		/*two ropes read outside their table, and in the original's memory find: quality 9
+		  ((51,243,1)) the first entry of the next table, the hole it hangs from; quality 0
+		  ((243,204,1), climbable after cut scene 4) BuiltAreaY and BuiltAreaZ. A host compiler
+		  puts other things there*/
+		if(qual == 9) {
+			MapX = D_04F8[0][0];
+			MapY = D_04F8[0][1];
+		} else if(qual == 0) {
+			MapX = BuiltAreaY;
+			MapY = BuiltAreaZ;
+		} else {
+#endif
 		MapX = D_04D8[qual - 1][0];
 		MapY = D_04D8[qual - 1][1];
+#ifndef __TURBOC__
+		}
+#endif
 		if(qual == 8)
 			MapZ = 2;
 		else
 			MapZ = 0;
 	} else if(type == 0xe3) {
+#ifndef __TURBOC__
+		/*qualities 101-103 read before the table: in the original's memory these are the last
+		  three entries of the table before it (the caves' mouths at (291,69), (272,69) and
+		  (497,77)). A host compiler puts other things there, and the party came out at (0,1)*/
+		if(qual >= 101 && qual <= 103) {
+			MapX = D_04F8[qual - 91][0];
+			MapY = D_04F8[qual - 91][1];
+		} else {
+#endif
 		MapX = D_052C[qual - 104][0];
 		MapY = D_052C[qual - 104][1];
+#ifndef __TURBOC__
+		}
+#endif
 		MapZ = 0;
 	} else if(type == 0x103) {
 		MapX = 0xc0;
