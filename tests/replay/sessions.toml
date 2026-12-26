@@ -328,6 +328,59 @@ place 0xb7 484 405 0; place 0xa7 482 404 0;
 give avatar 0x6c 10; give avatar 0x84 3; give avatar 0x5f; give avatar 0xb7; put 0x34; give avatar 0x22 1 0 0 equip"""
 keys = "space space space space t:weatherproof enter space space space space t:bye enter space d enter right enter d enter t:3 enter right enter d right enter t:1 enter up up up enter d right right enter up up right enter space d right right enter left up enter d right right enter down down enter d left left left down enter down enter d space l down enter space"
 
+# Ready and unready (Enter on a slot, with no command): the Avatar's knife, necklace, cloth
+# armour, a hammer for two hands (no place), a shield, a sword (no place); each taken off again.
+# Then Triolo: arrows (cannot be readied), his bow, a pouch opened and what is in it
+[equip]
+feed = 40
+setup = """teleport 483 405 0;
+give avatar 0x54; give avatar 0x07; give avatar 0x22; give avatar 0x0d; give avatar 0x21; give avatar 0xd0 3; give avatar 0x3b;
+give 9 0x28; give 9 0x18"""
+keys = "space space space space t:weatherproof enter space space space space t:bye enter space f1 tab enter enter enter enter right enter enter right right enter left left left left enter down enter left enter up enter right right right enter esc f2 tab enter right enter right enter right enter right enter left enter"
+
+# Unready with a full pack: a lit torch burns out, and a sword stays in the hand ("There is no room
+# left in your pack.")
+[equip-full]
+feed = 40
+setup = """teleport 483 405 0;
+give avatar 0xd1 1 100 0 equip; give avatar 0x22; give avatar 0x21 1 0 0 equip;
+give avatar 0x40; give avatar 0x40; give avatar 0x40; give avatar 0x40; give avatar 0x40; give avatar 0x40; give avatar 0x40; give avatar 0x40;
+give avatar 0x40; give avatar 0x40; give avatar 0x40; give avatar 0x40; give avatar 0x40; give avatar 0x40"""
+keys = "space space space space t:weatherproof enter space space space space t:bye enter space f1 tab left left left down enter enter esc tab enter right right right up enter esc"
+
+# Equipment[-1]: the Avatar's readied armour is moved, and Triolo's inventory shown (F2) before he is
+# chosen, so STAT_FindEquipSlot looks among his slots, returns -1, and the word before the table
+# (NPC_2Handed) is cleared. Then a necklace and a hammer for two hands given in the usual way
+[equip-give]
+feed = 40
+setup = """teleport 483 405 0;
+give avatar 0x22 1 0 0 equip; give avatar 0x07 1 0 0 equip; give avatar 0x54 1 0 0 equip"""
+keys = "space space space space t:weatherproof enter space space space space t:bye enter space f1 m tab left enter f2 2 f1 m tab left left up enter 2 m tab down enter 2 tab right right right enter f2"
+
+# Throwing from a stack: the game readies the next grenade, axe or spear and writes it in
+# Equipment[] at an index it never set, in DOS the thrower's X (docs/FINDINGS.md). The Avatar
+# with grenades and axes, then Triolo alone with spears
+[throw]
+feed = 40
+setup = """teleport 483 405 0;
+give avatar 0x89 1 0 0 equip; give avatar 0x89 5; give avatar 0x1b 1 0 0 equip; give avatar 0x1b 3;
+give 9 0x1a 1 0 0 equip; give 9 0x1a 4"""
+keys = "space space space space t:weatherproof enter space space space space t:bye enter space f1 a right right right right enter right right right enter space a left left left left enter up up up enter space space 2 f2 a up up up enter space a right right right enter space 0 f1"
+
+# The same in combat, with knives and devices, the last knife at Triolo: after a hit roll the index
+# is 30
+[throw-combat]
+feed = 40
+setup = """teleport 483 405 0;
+give avatar 0x2c 1 0 0 equip; give avatar 0x2c 5; give avatar 0xf0 1 0 0 equip; give avatar 0xf0 2"""
+keys = "space space space space t:weatherproof enter space space space space t:bye enter space b f1 a right right right right enter space a up up up enter space a down down down enter space b"
+
+# The same at X 700, where Equipment[700] is MissileEnd[1]: the spear lands elsewhere
+[throw-east]
+feed = 40
+setup = "teleport 700 831 0; give avatar 0x1a 1 0 0 equip; give avatar 0x1a 5"
+keys = "space space space space t:weatherproof enter space space space space t:bye enter space f1 a right right right right enter space a right right right enter space left left"
+
 [_chargen]
 # SAVAGE.EXE X (no title, no introduction) from a fresh copy of the game, typed by KEYFEED.COM
 # (mode dos: Turbo C's kbhit and getch, which SAVAGE.EXE reads keys with):

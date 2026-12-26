@@ -86,7 +86,7 @@ are in `docs/GAME_NOTES.md`.
 - **`Equipment[-1]`** (Ultima VI's CR-060): `STAT_FindEquipSlot` returns -1 for an object that is
   not in the member shown's slots. It can be reached: move a readied item, show another member's
   inventory at "To" (F2), then choose who gets it. The word before the table is `NPC_2Handed`, set
-  to 0 there, with no effect. The port does the same (session `equip-give`).
+  to 0 there, with no effect. The port clears the same word, by name (session `equip-give`).
 - **Party death** (map.c, music.c): the party wakes in Intanya's hut at (0x19c, 0x123), seven
   days later. Entrances (types 0x14, 0xa3, 0x16, 0xe3, 0x103, 0xa0) and type-0x44 travel
   objects use destination tables.

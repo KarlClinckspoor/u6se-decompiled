@@ -257,6 +257,15 @@ extern union tHandler D_ED10;/*GrDriver*/
 #define SelectionY D_B66C
 #define GrDriver D_ED10
 
+/*the slot obj is readied in, to clear it. STAT_FindEquipSlot returns -1 when obj is another
+  member's than the one shown, and the original then clears the word before the table,
+  NPC_2Handed (docs/FINDINGS.md): the port names that word, not Equipment[-1]*/
+#ifdef __TURBOC__
+#define EQUIP_ENTRY(obj) Equipment[STAT_FindEquipSlot(obj)]
+#else
+#define EQUIP_ENTRY(obj) (*(int16 *)se_dos_near(0xE658 + 2 * STAT_FindEquipSlot(obj), 2))
+#endif
+
 /*an object that can not be taken or put in a container: a weight of 255 (tenths of stones). The
   original tests the total (a stack's, a container's with its contents), so a stack that comes
   to exactly 255 (51 of a 5-tenths type, 2,550 of a per-10 type) is immovable; fix (SE-005), as
@@ -1227,7 +1236,7 @@ void FireSpreadQ1(int16, int16, int16);
 		/*unready it*/
 		STAT_StopEquipEffect(obj, actor);
 		if(GetCoordUse(obj) == EQUIP) {
-			Equipment[STAT_FindEquipSlot(obj)] = 0;
+			EQUIP_ENTRY(obj) = 0;
 			if(STAT_GetEquipSlot(obj) == 8) {
 				Party_2Handed[StatusMember] = 0;
 				Equipment[5] = 0;
@@ -1705,7 +1714,7 @@ void FireSpreadQ1(int16, int16, int16);
 						return;
 					}
 					if(GetCoordUse(obj) == EQUIP && Party[srcMember] != SelectionObj) {
-						Equipment[STAT_FindEquipSlot(obj)] = 0;
+						EQUIP_ENTRY(obj) = 0;
 						if(STAT_GetEquipSlot(obj) == 8) {
 							Party_2Handed[srcMember] = 0;
 							Equipment[5] = 0;

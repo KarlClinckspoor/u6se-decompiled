@@ -1197,6 +1197,24 @@ COMBAT_beginAttacked(void);
 	DisplayTick();
 }
 
+/*the entry of Equipment[] the next thrown weapon of a stack goes into. The original leaves slot
+  unset when that stack is in the pack (every grenade, spear, axe or knife thrown with spares), and
+  writes at whatever the stack held: the attacker's X, or 30 after a hit roll. From X 789 on that is
+  mostly the sound and graphics drivers' pointers: there the port drops the write
+  (docs/FINDINGS.md)*/
+#ifdef __TURBOC__
+#define THROWN_SLOT(slot) Equipment[slot]
+#else
+static int16 *ThrownSlot(int16 slot) {
+	static int16 dropped;
+	int16 *p;
+
+	p = (int16 *)se_dos_near(0xE658 + 2 * slot, 2);/*Equipment[slot] in DOS*/
+	return p ? p : &dropped;
+}
+#define THROWN_SLOT(slot) (*ThrownSlot(slot))
+#endif
+
 /*range weapon management: show the missile of a ranged attack and
   handle its consequences: ammunition used, thrown weapon dropped at the
   impact tile (or lost), explosives. *pX_dest,*pY_dest are updated to the
@@ -1206,6 +1224,12 @@ COMBAT_beginAttacked(void);
 	int16 itemObj, invChanged, range, dist_x;
 	int16 dist_y, missileTile, numUsed, slot, dest_x, dest_y;
 
+#ifndef __TURBOC__
+	/*what DOS's stack holds there: __TryHit, the only caller, has just called __AttackTest, whose
+	  OSI_rand(1, 30) leaves its 30, or for a target that is no creature COMBAT_AttackRange, which
+	  leaves the attacker's X*/
+	slot = MissileHitObj >= 0 && IsNPC(COMBAT_getHead(MissileHitObj)) ? 30 : GetX(att_objNum);
+#endif
 	typ = GetType(weap_objNum);
 	range = __GetWeaponRange(weap_objNum);
 	dest_x = *pX_dest;
@@ -1302,7 +1326,7 @@ COMBAT_beginAttacked(void);
 						SubQuan(itemObj, 1);
 					else
 						DeleteObj(itemObj);
-					Equipment[slot] = AddInvObj(typ, 0x18, 1, att_objNum);
+					THROWN_SLOT(slot) = AddInvObj(typ, 0x18, 1, att_objNum);
 				}
 				if(MissileHitObj >= 0) {
 					MoveObj(weap_objNum, MissileEnd[0], MissileEnd[1], MapZ);
@@ -1339,7 +1363,7 @@ COMBAT_beginAttacked(void);
 					SubQuan(itemObj, 1);
 				else
 					DeleteObj(itemObj);
-				Equipment[slot] = AddInvObj(typ, 0x18, 1, att_objNum);
+				THROWN_SLOT(slot) = AddInvObj(typ, 0x18, 1, att_objNum);
 			}
 		break;
 	}
