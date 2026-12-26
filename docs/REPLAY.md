@@ -160,6 +160,15 @@ file. SAVAGE.EXE's screen sessions get a digest of each frame, `golden/screens/N
   `port-build`) picks the port's build: `linux-gcc` (default), `linux-clang`, `linux-asan` (gcc
   with AddressSanitizer), all three in WSL from Windows; `win-gcc` and `win-clang` with MSYS2;
   `mac-clang` on macOS. CI runs `verify` in each (`docs/port/PORT.md`, "CI").
+  Two more are for Linux only, and not in CI. `linux-ubsan` (gcc's checks of null pointers and
+  table bounds) ends a run at its first fault; `UBSAN_OPTIONS=halt_on_error=0` reports them all.
+  `linux-cov` has coverage counters: `tools/se/coverage.py` replays every session with it and
+  writes [COVERAGE.md](COVERAGE.md), what the sessions run and what they never reach.
+- Every session stays identical to DOS in `linux-ubsan` (2026-12-26). It found one pattern:
+  `visible.c` indexed a 40x40 table through its first row, which a compiler may take as never past
+  40. In Martian Dreams' port gcc -O3 did, and dropped squares; `AREA_SQ` now takes the whole table.
+- `rp.py` makes a setup's stage again for every session that uses it, so sessions with the same
+  `setup` cannot be verified by two processes at once.
 
 What these comparisons caught in the port itself:
 - **COMBAT_Missile** (`SRC/combat.c`) has no `return`. Turbo C leaves Missiles' result in AX,

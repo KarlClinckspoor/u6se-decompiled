@@ -25,6 +25,15 @@
 
 #define AREA_W 40
 #define AREA_H 40
+/*an area array as one row of AREA_H * AREA_W squares, indexed by AreaOffset: the original's
+  a[0][AreaOffset]; on the host a byte pointer to the whole array, since indexing past row 0 of
+  the array is undefined there, and gcc -O3 may drop the squares it assumes out of reach (it did
+  in Martian Dreams' port, whose macro this is)*/
+#ifdef __TURBOC__
+#define AREA_SQ(a) ((a)[0])
+#else
+#define AREA_SQ(a) ((unsigned char *)(a))
+#endif
 
 /*other modules*/
 extern char AmbientLight;/*AmbientLight: sun light level 0..7*/
@@ -117,8 +126,8 @@ extern ShowObjects(void);/*ShowObjects: draw the map window*/
 static /*C_09DA_000E*/VIS_IsSeeThrough(int16 x, int16 y) {
 	int16 flag, tile;
 
-	tile = AreaTiles[0][AreaOffset];
-	flag = AreaFlags[0][AreaOffset];
+	tile = AREA_SQ(AreaTiles)[AreaOffset];
+	flag = AREA_SQ(AreaFlags)[AreaOffset];
 	if(flag & 0x20)
 		return 0;
 	if((TileFlag[tile] & 0x08) || (flag & 0x10)) {
@@ -193,16 +202,16 @@ static /*C_09DA_00D2*/VIS_Enqueue(int16 x, int16 y) {
 			light = 0;
 		else if(light > 4)
 			light = 4;
-		AreaLight[0][AreaOffset] += light;
+		AREA_SQ(AreaLight)[AreaOffset] += light;
 
 		if(mode)
-			AreaFlags[0][AreaOffset] |= 0x80;
+			AREA_SQ(AreaFlags)[AreaOffset] |= 0x80;
 		if(VIS_IsSeeThrough(curX, curY)) {
 			for(dir = 0; dir < 8; dir ++) {
 				curX += NeighbourStepX[dir];
 				curY += NeighbourStepY[dir];
 				AreaOffset += NeighbourStepOfs[dir];
-				if(!(AreaFlags[0][AreaOffset] & 0x40)) {
+				if(!(AREA_SQ(AreaFlags)[AreaOffset] & 0x40)) {
 					if(mode == 1) {
 						if(
 							ViewX - 1 <= curX && ViewX + 11 >= curX &&

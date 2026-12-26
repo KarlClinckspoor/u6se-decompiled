@@ -408,16 +408,27 @@ def check(out, keys=None, feed=40, rec=None, timeout=600, args='', setup=''):
 #   linux-gcc, linux-clang  on Linux; from Windows, in WSL, on WSL's own file system
 #                           (~/seport-replay..., far faster than /mnt/c)
 #   linux-asan              gcc with AddressSanitizer (-O1 -g), in WSL from Windows
+#   linux-ubsan             gcc with UBSan's null pointer and table bounds checks (-O1 -g), on
+#                           Linux only: the first fault ends the run, which fails (its place: the
+#                           run's port.log)
+#   linux-cov               gcc with coverage counters (-O1), on Linux only, for tools/se/coverage.py
 #   win-gcc, win-clang      on Windows with MSYS2 (SE_MSYS2, default C:\msys64): MINGW64's gcc or
 #                           CLANG64's clang, MINGW64's SDL2
 #   mac-clang               on macOS (Apple's clang, Homebrew's SDL2)
 # --variant picks one (default linux-gcc; mac-clang on macOS). SE_PORT names an executable to
 # run instead, natively; SE_PORT_WSL one on WSL's side.
-PORT_VARIANTS = ('linux-gcc', 'linux-clang', 'linux-asan', 'win-gcc', 'win-clang', 'mac-clang')
+PORT_VARIANTS = ('linux-gcc', 'linux-clang', 'linux-asan', 'linux-ubsan', 'linux-cov', 'win-gcc', 'win-clang', 'mac-clang')
 PORT_WSL_BUILD = {'linux-gcc': '~/seport-replay', 'linux-clang': '~/seport-replay-clang',
                   'linux-asan': '~/seport-replay-asan'}
 PORT_VARIANT = 'mac-clang' if sys.platform == 'darwin' else 'linux-gcc'
-ASAN_FLAGS = '-fsanitize=address -fno-omit-frame-pointer -O1 -g'
+# the gcc builds with instruments: the compiler's flags, the linker's
+INSTRUMENTED = {
+    'linux-asan': ('-fsanitize=address -fno-omit-frame-pointer -O1 -g', '-fsanitize=address'),
+    'linux-ubsan': ('-fsanitize=null,bounds -fno-omit-frame-pointer -O1 -g', '-fsanitize=null,bounds'),
+    # (with --coverage gcc turns a call of its builtin execl into libgcov's, and the game's
+    # execl is the port's own, which switches programs: not a builtin, then)
+    'linux-cov': ('--coverage -fprofile-update=atomic -fno-builtin-execl', '--coverage'),
+}
 
 
 def msys2(*p):
@@ -445,6 +456,9 @@ def port_env(variant=None):
         e['PATH'] = os.pathsep.join(dirs + [e.get('PATH', '')])
     if variant == 'linux-asan':
         e['ASAN_OPTIONS'] = 'detect_leaks=0:abort_on_error=1'
+    if variant == 'linux-ubsan':
+        # (UBSAN_OPTIONS=halt_on_error=0 in the caller's environment: every fault reported, none fatal)
+        e.setdefault('UBSAN_OPTIONS', 'print_stacktrace=1:halt_on_error=1')
     return e
 
 
@@ -458,10 +472,12 @@ def port_build(variant=None):
         return os.environ['SE_PORT_WSL']
     if variant not in PORT_VARIANTS:
         sys.exit('rp: no port variant %s (there are: %s)' % (variant, ' '.join(PORT_VARIANTS)))
-    cc = 'gcc' if variant == 'linux-asan' else variant.split('-')[1]
-    flags = ' -DCMAKE_C_FLAGS="%s" -DCMAKE_EXE_LINKER_FLAGS="-fsanitize=address"' % ASAN_FLAGS if variant == 'linux-asan' else ''
+    cc = 'gcc' if variant in INSTRUMENTED else variant.split('-')[1]
+    flags = ' -DCMAKE_C_FLAGS="%s" -DCMAKE_EXE_LINKER_FLAGS="%s"' % INSTRUMENTED[variant] if variant in INSTRUMENTED else ''
     src = os.path.join(ROOT, 'port')
     if on_wsl_side(variant):
+        if variant not in PORT_WSL_BUILD:
+            sys.exit('rp: %s is built on Linux only' % variant)
         b = PORT_WSL_BUILD[variant]
         # a failed build stops here (an old se left in the build folder is not run)
         cmd = ('cmake -S %s -B %s -DCMAKE_C_COMPILER=%s -DCMAKE_BUILD_TYPE=Release%s >/dev/null && '
@@ -489,8 +505,11 @@ def port_build(variant=None):
         if os.name == 'nt':
             sys.exit('rp: %s is built in WSL (unset SE_PORT)' % variant)
         cfg_ = ['cmake', '-S', src, '-B', b, '-DCMAKE_C_COMPILER=' + cc, '-DCMAKE_BUILD_TYPE=Release']
-        if variant == 'linux-asan':
-            cfg_ += ['-DCMAKE_C_FLAGS=' + ASAN_FLAGS, '-DCMAKE_EXE_LINKER_FLAGS=-fsanitize=address']
+        if variant in INSTRUMENTED:
+            cflags, ldflags = INSTRUMENTED[variant]
+            cfg_ += ['-DCMAKE_C_FLAGS=' + cflags, '-DCMAKE_EXE_LINKER_FLAGS=' + ldflags]
+            if variant == 'linux-cov':      # Release's -O3 would merge and drop lines
+                cfg_.append('-DCMAKE_C_FLAGS_RELEASE=-O1 -fno-inline')
         bld = ['cmake', '--build', b, '-j8']
     for cmd in (cfg_, bld):
         r = subprocess.run(cmd, env=e, capture_output=True, text=True, errors='replace')
