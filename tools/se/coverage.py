@@ -28,16 +28,9 @@ SKIP = ('runtime/third_party/', 'runtime/vendor/')
 
 
 def groups():
-    """the sessions in groups to run at once. rp.py makes a setup's stage again for each session
-    that starts from it, so the sessions of one setup stay in one group"""
-    sessions = tomllib.load(open(os.path.join(ROOT, 'tests', 'replay', 'sessions.toml'), 'rb'))
-    by = collections.defaultdict(list)
-    for name, s in sessions.items():
-        by[s.get('setup', '')].append(name)
-    out = [[] for _ in range(4)]
-    for g in sorted(by.values(), key=len, reverse=True):
-        min(out, key=len).extend(g)
-    return [g for g in out if g]
+    """the sessions in groups to run at once"""
+    names = list(tomllib.load(open(os.path.join(ROOT, 'tests', 'replay', 'sessions.toml'), 'rb')))
+    return [g for g in (names[i::4] for i in range(4)) if g]
 
 
 def replay():

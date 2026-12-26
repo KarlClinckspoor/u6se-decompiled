@@ -241,9 +241,14 @@ def rec_setup(rec):
     return open(p).read().strip() if os.path.exists(p) else ''
 
 
-# a session's `setup`: changes to the character's saved game (rp.py chargen's) before it runs,
-# each a name: the stage made from it is build/dos/stage-NAME[-NAME...]
-#   debug        the Avatar's talk flag 6 (OBJLIST 18F1h + 1, bit 40h): GAME.EXE's debug commands,
+# a session's `setup`: changes to the character's saved game (rp.py chargen's) before it runs, in
+# order: tools/se/sesave.py commands separated by ';' (or a TOML list of them), as in the other
+# games' sessions, e.g. "debug; teleport 408 620 0; give avatar 0x5d 3; set Time_H 20". A part made
+# only of names of SETUPS ("debug magic") stands for their changes. The stage is
+# build/dos/stage-HASH, a hash of the setup, what its names mean, the character and sesave.py, and
+# is made once: DOS's runs and the port's start from it, any number at once.
+# The names:
+#   debug       the Avatar's talk flag 6 (OBJLIST 18F1h + 1, bit 40h): GAME.EXE's debug commands,
 #                typed as Alt+keypad codes (altnum+214 go to x,y,z; altnum+242 talk flag bits;
 #                altnum+215 an hour later; altnum+224 go to an NPC; altnum+213 time and position)
 #   inprogress   the game marked as played (OBJLIST 1912h, bit 0)
@@ -279,7 +284,6 @@ def map_record(x, y, z, typ, frame=0, qty=0, qual=0):
                   typ & 0xFF, (typ >> 8 & 3) | frame << 2, qty, qual))
 
 
-
 SETUPS = {'debug': [('OBJLIST', 0x18F2, 'or', 0x40)], 'inprogress': [('OBJLIST', 0x1912, 'or', 0x01)],
           'weight255': [('OBJBLKDD', 2 + 8 * 13 + 6, 'set', 51)],
           'magic': [('OBJBLKDC', 2 + 8 * k + i, 'set', v) for k in range(160, 166)
@@ -292,33 +296,72 @@ SETUPS = {'debug': [('OBJLIST', 0x18F2, 'or', 0x40)], 'inprogress': [('OBJLIST',
                       ('OBJBLKDB', None, 'append', (700, map_record(0x1FF, 0xFF, 0, 0x1D)))]}
 
 
+def setup_text(setup):
+    """a setup as one line (setup.txt beside a recording)"""
+    return '; '.join(setup) if isinstance(setup, (list, tuple)) else setup
+
+
+def setup_parts(setup):
+    """a setup in order: a SETUPS name, or a list of sesave.py commands that come together"""
+    out = []
+    for c in (x.strip() for x in setup_text(setup).split(';')):
+        if c and all(n in SETUPS for n in c.split()):
+            out += c.split()
+        elif c and out and isinstance(out[-1], list):
+            out[-1].append(c)
+        elif c:
+            out.append([c])
+    return out
+
+
+def patch(sg, changes):
+    """a SETUPS name's byte changes to the files of the SAVEGAME folder sg"""
+    for f, off, op, v in changes:
+        p = os.path.join(sg, f)
+        if not os.path.exists(p):         # the stage has OBJLIST only: the game folder's file
+            gsg = os.path.join(gamedata(), names_in(gamedata())['SAVEGAME'])
+            shutil.copy(os.path.join(gsg, names_in(gsg)[f]), p)
+        b = bytearray(open(p, 'rb').read())
+        if op == 'append':
+            n, rec = v
+            struct.pack_into('<H', b, 0, struct.unpack_from('<H', b, 0)[0] + n)
+            b += rec * n
+        else:
+            b[off] = (b[off] | v) if op == 'or' else v
+        open(p, 'wb').write(b)
+
+
 def stage_for(setup):
-    """the stage directory for a setup ('' or 'debug inprogress' ...): rp.py chargen's, changed"""
-    names = setup.split()
+    """the stage directory for a setup ('', 'debug magic', 'debug; teleport 408 620 0' ...): rp.py
+    chargen's, changed; made once"""
+    import sesave
     base = chargen()
-    if not names:
+    parts = setup_parts(setup)
+    if not parts:
         return base
-    for n in names:
-        if n not in SETUPS:
-            sys.exit('rp: unknown setup %s (there are: %s)' % (n, ' '.join(SETUPS)))
-    d = base + '-' + '-'.join(names)
-    shutil.rmtree(d, ignore_errors=True)
-    shutil.copytree(base, d)
-    sg = os.path.join(d, 'SAVEGAME')
-    for n in names:
-        for f, off, op, v in SETUPS[n]:
-            p = os.path.join(sg, f)
-            if not os.path.exists(p):         # the stage has OBJLIST only: the game folder's file
-                gsg = os.path.join(gamedata(), names_in(gamedata())['SAVEGAME'])
-                shutil.copy(os.path.join(gsg, names_in(gsg)[f]), p)
-            b = bytearray(open(p, 'rb').read())
-            if op == 'append':
-                n, rec = v
-                struct.pack_into('<H', b, 0, struct.unpack_from('<H', b, 0)[0] + n)
-                b += rec * n
+    h = hashlib.sha1(repr([(p, SETUPS[p]) if isinstance(p, str) else p for p in parts]).encode())
+    for f in (os.path.join(base, 'SAVEGAME', 'OBJLIST'), os.path.join(HERE, 'sesave.py')):
+        h.update(open(f, 'rb').read())
+    d = base + '-' + h.hexdigest()[:12]
+    if os.path.isdir(d):
+        return d
+    # made beside it and renamed: a process never sees half a stage, and two may make it at once
+    tmp = tempfile.mkdtemp(prefix='stage-tmp-', dir=os.path.dirname(base))
+    try:
+        shutil.copytree(base, tmp, dirs_exist_ok=True)
+        for p in parts:
+            if isinstance(p, str):
+                patch(os.path.join(tmp, 'SAVEGAME'), SETUPS[p])
             else:
-                b[off] = (b[off] | v) if op == 'or' else v
-            open(p, 'wb').write(b)
+                sesave.edit(tmp, p, base=gamedata())
+        try:
+            os.rename(tmp, d)
+        except OSError:
+            if not os.path.isdir(d):
+                raise
+    finally:
+        shutil.rmtree(tmp, ignore_errors=True)
+    print('rp: setup "%s": %s' % (setup_text(setup), d))
     return d
 
 
@@ -349,7 +392,7 @@ def record(out, keys, feed=40, timeout=600, stage=None, args='', setup=''):
         collect(g, out)
         open(os.path.join(out, 'keys.txt'), 'w').write('feed %d\n%s\n' % (feed, ' '.join(keys)))
         open(os.path.join(out, 'args.txt'), 'w').write(args + '\n')
-        open(os.path.join(out, 'setup.txt'), 'w').write(setup + '\n')
+        open(os.path.join(out, 'setup.txt'), 'w').write(setup_text(setup) + '\n')
     finally:
         shutil.rmtree(tmp, ignore_errors=True)
     if not os.path.exists(os.path.join(out, 'RECORD.OUT')) or not os.path.getsize(os.path.join(out, 'RECORD.OUT')):
@@ -1090,7 +1133,8 @@ def main():
         p.add_argument('--keys')
         p.add_argument('--feed', type=int)
         p.add_argument('--args', help="GAME.EXE's command line (e.g. N: no music card)")
-        p.add_argument('--setup', help='changes to the saved game first (SETUPS: debug, inprogress)')
+        p.add_argument('--setup', help='changes to the saved game first: SETUPS names, or sesave.py '
+                                         'commands separated by ;')
         p.add_argument('--timeout', type=int, default=600)
         if name == 'check':
             p.add_argument('--rec')

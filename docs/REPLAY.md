@@ -32,7 +32,11 @@ From the repository's root, in Git Bash on Windows or on Linux:
 | `python tools/se/rp.py port-chargen OUT` | SAVAGE.EXE's character creation in the port, as `chargen` runs it in DOS (the same date, time and keys, typed at SAVAGE.EXE's own polls); its OBJLIST must be DOS's, byte for byte |
 
 `record` and `check` take `--args ARGS`, GAME.EXE's command line (a session's `args`; `N`: no
-music card), kept beside the recording in `args.txt` for its replays, the port's too.
+music card), kept beside the recording in `args.txt` for its replays, the port's too. They also take
+`--setup SETUP` (a session's `setup`): changes to the character's saved game before the run, as
+`tools/se/sesave.py` commands separated by `;`, or the names in `rp.py`'s `SETUPS`:
+`"debug; teleport 408 620 0; give avatar 0x5d 3"`. `sesave.py`'s docstring lists its commands; run
+by itself (`python3 tools/se/sesave.py STAGE COMMAND ...`) it also shows a saved game and its map.
 
 Needs: Python 3.11+, DOSBox-X (`SE_DOSBOX_X`, `dosbox-x` on PATH, `tools/Dosbox-X`, or
 `../u6-decompiled/tools/Dosbox-X`), the gate's toolchain, and your copy of the game in
@@ -167,8 +171,8 @@ file. SAVAGE.EXE's screen sessions get a digest of each frame, `golden/screens/N
 - Every session stays identical to DOS in `linux-ubsan` (2026-12-26). It found one pattern:
   `visible.c` indexed a 40x40 table through its first row, which a compiler may take as never past
   40. In Martian Dreams' port gcc -O3 did, and dropped squares; `AREA_SQ` now takes the whole table.
-- `rp.py` makes a setup's stage again for every session that uses it, so sessions with the same
-  `setup` cannot be verified by two processes at once.
+- A setup's stage is made once (`build/dos/stage-HASH`), so `verify --only NAME ...` can run in
+  several processes at once, each with its own OUT.
 
 What these comparisons caught in the port itself:
 - **COMBAT_Missile** (`SRC/combat.c`) has no `return`. Turbo C leaves Missiles' result in AX,
