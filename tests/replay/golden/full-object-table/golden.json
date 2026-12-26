@@ -2,7 +2,7 @@
  "format": 1,
  "session": "full-object-table",
  "recording": {
-  "path": "tests\\replay\\full-object-table.rec",
+  "path": "tests/replay/full-object-table.rec",
   "sha256": "051e2b8f53bcccb4a29064ea320fab129a8c3aee6ee9401ab59c0b23bde0f179"
  },
  "cfg": null,

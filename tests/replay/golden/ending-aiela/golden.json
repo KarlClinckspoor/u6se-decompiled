@@ -2,7 +2,7 @@
  "format": 1,
  "session": "ending-aiela",
  "recording": {
-  "path": "tests\\replay\\ending-aiela.rec",
+  "path": "tests/replay/ending-aiela.rec",
   "sha256": "67c0de1fee1c52c1a26f496ff48bcfa36719bd8e5faf975e7ef84b7b043674c5"
  },
  "cfg": null,

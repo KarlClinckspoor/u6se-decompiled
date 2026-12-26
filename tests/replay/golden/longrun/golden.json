@@ -2,7 +2,7 @@
  "format": 1,
  "session": "longrun",
  "recording": {
-  "path": "tests\\replay\\longrun.rec",
+  "path": "tests/replay/longrun.rec",
   "sha256": "686820418c64631e7663de329e27784f1b6df6b8a7170b40ef78c1421404140a"
  },
  "cfg": null,

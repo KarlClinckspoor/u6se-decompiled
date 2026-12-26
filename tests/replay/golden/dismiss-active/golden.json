@@ -2,7 +2,7 @@
  "format": 1,
  "session": "dismiss-active",
  "recording": {
-  "path": "tests\\replay\\dismiss-active.rec",
+  "path": "tests/replay/dismiss-active.rec",
   "sha256": "d4a047f6e8804a964b4828af70931b9cbc8606e279b2328231abf60a844c00f4"
  },
  "cfg": null,

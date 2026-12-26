@@ -2,7 +2,7 @@
  "format": 1,
  "session": "grenade",
  "recording": {
-  "path": "tests\\replay\\grenade.rec",
+  "path": "tests/replay/grenade.rec",
   "sha256": "fb75c95b9e8d302d5b29804fce36b3809ecab34f8ad75d5a9912497ba9205a2f"
  },
  "cfg": null,

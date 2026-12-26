@@ -2,7 +2,7 @@
  "format": 1,
  "session": "inventory",
  "recording": {
-  "path": "tests\\replay\\inventory.rec",
+  "path": "tests/replay/inventory.rec",
   "sha256": "16282bc97b72883b2315a7e2f294629e7283a09287f2aa4c5b89b0df4e89a493"
  },
  "cfg": null,

@@ -2,7 +2,7 @@
  "format": 1,
  "session": "magic-heluzz",
  "recording": {
-  "path": "tests\\replay\\magic-heluzz.rec",
+  "path": "tests/replay/magic-heluzz.rec",
   "sha256": "fb433c642e0d801d119f311020ef93eedd35ba8799b47a38cfcea453cab7eb9b"
  },
  "cfg": null,

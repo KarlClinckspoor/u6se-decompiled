@@ -2,7 +2,7 @@
  "format": 1,
  "session": "smoke",
  "recording": {
-  "path": "tests\\replay\\smoke.rec",
+  "path": "tests/replay/smoke.rec",
   "sha256": "6f2566d81031a70aa213514dd831198f9061d34ec6c427b23ee433cceae9eb61"
  },
  "cfg": null,

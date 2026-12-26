@@ -2,7 +2,7 @@
  "format": 1,
  "session": "craft",
  "recording": {
-  "path": "tests\\replay\\craft.rec",
+  "path": "tests/replay/craft.rec",
   "sha256": "77ece66c0f5fbd2f75a0312079685bfafd16d379d4e8110e448f82aa142159ec"
  },
  "cfg": null,

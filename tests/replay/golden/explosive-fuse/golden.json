@@ -2,7 +2,7 @@
  "format": 1,
  "session": "explosive-fuse",
  "recording": {
-  "path": "tests\\replay\\explosive-fuse.rec",
+  "path": "tests/replay/explosive-fuse.rec",
   "sha256": "e26ec418271d6eb9f10826492603ef3a997540de4082a0ad0ae42548db43a85a"
  },
  "cfg": null,

@@ -2,7 +2,7 @@
  "format": 1,
  "session": "magic-combat",
  "recording": {
-  "path": "tests\\replay\\magic-combat.rec",
+  "path": "tests/replay/magic-combat.rec",
   "sha256": "143e6d3237449f89e93482124652fdfa66fdaaa86106b8742ce75e12ecf724f2"
  },
  "cfg": null,

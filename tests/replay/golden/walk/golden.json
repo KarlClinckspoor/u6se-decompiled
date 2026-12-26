@@ -2,7 +2,7 @@
  "format": 1,
  "session": "walk",
  "recording": {
-  "path": "tests\\replay\\walk.rec",
+  "path": "tests/replay/walk.rec",
   "sha256": "024d1cec72359a6842aad9bef20d16b71901a34846db82b435da60798104ed8d"
  },
  "cfg": null,

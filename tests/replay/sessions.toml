@@ -230,6 +230,53 @@ feed = 40
 setup = "debug"
 keys = "space space space space t:weatherproof enter space space space space t:bye enter space altnum+214 t:0af enter t:1f3 enter t:0 enter altnum+214 t:0af enter t:1fb enter t:0 enter f1 tab down down down down left enter a down enter enter a down enter enter a down enter enter space"
 
+# The everyday commands (tasks/record-everyday-sessions.md). The party starts at 483,405, open
+# ground with nobody and no egg near, and the setup lays out what each command is tried on.
+
+# Look: a body with a pile of diamonds and arrows in it, a basket, an empty crate, buckets of tar
+# and of water, a sundial, Jimmy's body with his notes, a closed crate, a stack four squares
+# away, Triolo and the Avatar (their portraits), the ground, a blood stain (which is looked
+# through), an item in the pack, and twice nothing
+[look]
+feed = 40
+setup = """teleport 483 405 0;
+place 0xb7 483 404 0 0 0 0 status=1; put 0x6c 3; put 0x34; put 0x2b;
+place 0xbc 484 404 0;
+place 0x88 484 405 0 0 0 1; put 0x8b 3;
+place 0x88 484 406 0 0 0 2; put 0x8c 2;
+place 0x92 483 406 0;
+place 0xf9 482 406 0; put 0x47; put 0x2d 5;
+place 0xf7 482 405 0;
+place 0xbc 482 404 0 0 0 1; put 0x34;
+place 0x6e 483 402 0 7;
+place 0xf8 485 405 0"""
+keys = "space space space space t:weatherproof enter space space space space t:bye enter space l end enter space l up enter space l pageup enter space l right enter l pagedown enter l down enter space l left enter space space space l home enter l up up up enter l 2 space l 1 space l pageup pageup pageup enter l right right enter l tab enter l space l tab right enter"
+
+# Look at the sundial before noon, after it and an hour later (altnum+215), then at night, when it
+# says nothing; a jar (never searched), a basket too far to search, and the dark
+[look-night]
+feed = 40
+setup = """debug; teleport 483 405 0;
+place 0x92 483 406 0; place 0x61 484 405 0 0 0 1; put 0x6c 3; place 0xb7 481 405 0; put 0x34;
+set Time_H 11; set Time_M 50"""
+keys = "space space space space t:weatherproof enter space space space space t:bye enter space l down enter space altnum+215 l down enter space altnum+215 l down enter space l right enter l left left enter altnum+215 altnum+215 altnum+215 altnum+215 altnum+215 altnum+215 altnum+215 altnum+215 space l down enter space l up up up up enter l right right right right up up up enter"
+
+# Get: diamonds (they become a handful of stones), stacks that merge, a skin, an orchid bulb over
+# its egg, scissors under a blood stain (FindNonIgnoredObjAt), nothing, a boulder, three lit
+# torches for two hands, a body with what it holds, a dinosaur egg, a crate too heavy to carry
+[get]
+feed = 40
+setup = """teleport 483 405 0;
+place 0xf9 483 404 0; put 0x47; put 0x2d 5; put 0x34;
+place 0xd1 484 404 0; place 0xd1 484 404 0; place 0xd1 484 404 0;
+place 0xbc 484 405 0; put 0x3c; put 0x3c; place 0x6f 484 405 0;
+place 0x6c 484 406 0 3; place 0xf5 484 406 0;
+place 0x6c 483 406 0 4; place 0x47 483 406 0;
+place 0x34 482 406 0; place 0xf8 482 406 0;
+place 0xa7 482 405 0;
+place 0xe6 482 404 0; put 0x124; place 0x4e 482 404 0"""
+keys = "space space space space t:weatherproof enter space space space space t:bye enter space g down g down g pagedown g pagedown g home g end g end g left g pageup f1 g pageup g pageup g up space g right g right g 2 g space"
+
 [_chargen]
 # SAVAGE.EXE X (no title, no introduction) from a fresh copy of the game, typed by KEYFEED.COM
 # (mode dos: Turbo C's kbhit and getch, which SAVAGE.EXE reads keys with):

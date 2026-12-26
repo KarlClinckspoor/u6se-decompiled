@@ -2,7 +2,7 @@
  "format": 1,
  "session": "orchid-xp",
  "recording": {
-  "path": "tests\\replay\\orchid-xp.rec",
+  "path": "tests/replay/orchid-xp.rec",
   "sha256": "c8ea771f8a9d53653a83bc09f7579cbdcce76938245ffba22ee8c08ee2126caa"
  },
  "cfg": null,

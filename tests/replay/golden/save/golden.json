@@ -2,7 +2,7 @@
  "format": 1,
  "session": "save",
  "recording": {
-  "path": "tests\\replay\\save.rec",
+  "path": "tests/replay/save.rec",
   "sha256": "95ce7cf6aa2314851a233a42f506064dd2f67aa2526b6df83d5588fadca29eb3"
  },
  "cfg": null,

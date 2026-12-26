@@ -2,7 +2,7 @@
  "format": 1,
  "session": "archer-ammo",
  "recording": {
-  "path": "tests\\replay\\archer-ammo.rec",
+  "path": "tests/replay/archer-ammo.rec",
   "sha256": "a8390868f0bd9789be9d9c7426dae2981fe47a519f9102aca0ed1d44c0ae5ac9"
  },
  "cfg": null,

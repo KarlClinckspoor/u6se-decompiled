@@ -2,7 +2,7 @@
  "format": 1,
  "session": "combat",
  "recording": {
-  "path": "tests\\replay\\combat.rec",
+  "path": "tests/replay/combat.rec",
   "sha256": "d212b88fdf14d33a597a1cf06626ee7aad7fc69bb18754df285f18cf14f86e06"
  },
  "cfg": null,
