@@ -31,6 +31,14 @@ void se_writable(char *buf, const char *init, unsigned n);
 #define WRITABLE_STR(s) ({ static char writable_[] = s; se_writable(writable_, s, sizeof writable_); writable_; })
 #endif
 
+/*se_dos_near(off, n) (port/game/rpport.c): where the port keeps the n bytes at DS:off, for the
+  original's writes past the end of a table, which land in the variables after it: in DOS at
+  fixed places, but on the host pointers are wider and what follows them has moved. 0 for a
+  pointer's bytes: that write is dropped. Used only in lines under #ifndef __TURBOC__*/
+#ifndef __TURBOC__
+void *se_dos_near(unsigned off, unsigned n);
+#endif
+
 /*STACK_JUNK_FILL(a, v): every element of the local array a starts as v, in the replay build and
   the port, where the original reads elements it has not set (DOS: what its stack held; the replay
   build's stack is zero-filled, the port's is the host's). Nothing in the DOS build, so its bytes

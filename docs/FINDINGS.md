@@ -56,6 +56,37 @@ are in `docs/GAME_NOTES.md`.
   (0x124/0x11A) and growing tangle vines. Monster flags seen: 0x20 attacks with STR,
   0x40 poisonous, 0x800 and 0x1000 leave no body (0x1000 also flashes), 0x2000 bleeds,
   0x4000 "attacks!".
+- **Throwing from a stack writes past `Equipment[]`** (combat.c, `COMBAT_FireRangedWeapon`).
+  After a grenade, spear, throwing axe or knife is thrown, the game readies the next one of the
+  stack. It looks for the slot that stack is readied in, but a stack in the pack is in none, and
+  `slot` is then never set. The write goes to whatever the stack held: 30 when the target is a
+  creature (left by the hit roll's `OSI_rand(1, 30)`), else the thrower's X. So where the
+  party stands decides what is overwritten (DS:E658 + 2X):
+  - X up to 578: conversation text buffers. Nothing shows.
+  - X 581 to 680: spell.c's list. X 681 to 788: variables of npctrack.c, combat.c, gfx.c and
+    egg.c. At X 700 it is `MissileEnd[1]`, and the axe or spear lands somewhere else.
+  - X 789 on: the sound and graphics drivers' pointers. At X 858 the screen gets stray pixels.
+
+  Found by the quest replayed from start to end in DOS and in the port (2026-12-26). The port did
+  not set `slot` either and wrote to the head slot; it now computes what DOS's stack holds, and
+  writes the same variable. When that is a pointer's bytes it drops the write, and differs from DOS
+  there on purpose. Not tried: bolas (type 1) at a dinosaur of type 126h, which
+  skips the hit roll. The sessions `throw`, `throw-combat` and `throw-east` cover it.
+- **Putting something in a bag charges the bag movement points** (object.c's `AddInvObj`,
+  npctrack.c's `SubMov`). `MovePts[]` has 100h entries, one per NPC, and `AddInvObj` takes 3 from
+  the entry of whatever gets the new object. A bag's object number is 100h or more, so every stack
+  moved or dropped into a bag, jar or basket takes 3 from a byte of the variables after the table
+  (DS:44FA + the bag's number). By the number: 100h-10Bh and 20Ch-20Fh, far pointers (NPCFlag,
+  NPCMode ...); 10Ch-20Bh, an NPC's dexterity; 210h-84Fh, the ground tiles around the party;
+  9E0h on, the party list. `InsertObj`, for things that are not stacks, tests for an NPC first.
+  Found by the sessions `move-pack` and `drop` (2026-12-26): both landed in the ground tiles, and the
+  port's write was 16 bytes off, since pointers in between are wider there. It now finds the same
+  variable (`se_dos_near`), and drops the write when it is a pointer's. The other ranges are read
+  from the memory map, not tried.
+- **`Equipment[-1]`** (Ultima VI's CR-060): `STAT_FindEquipSlot` returns -1 for an object that is
+  not in the member shown's slots. It can be reached: move a readied item, show another member's
+  inventory at "To" (F2), then choose who gets it. The word before the table is `NPC_2Handed`, set
+  to 0 there, with no effect. The port does the same (session `equip-give`).
 - **Party death** (map.c, music.c): the party wakes in Intanya's hut at (0x19c, 0x123), seven
   days later. Entrances (types 0x14, 0xa3, 0x16, 0xe3, 0x103, 0xa0) and type-0x44 travel
   objects use destination tables.

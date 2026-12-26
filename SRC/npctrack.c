@@ -1164,12 +1164,23 @@ c_0faa:
 #undef FACE_TOWARD
 
 /*spend pts movement points (MovePts) for objNum: 2 less for a party
- member out of combat; at least 1*/
+ member out of combat; at least 1.
+ AddInvObj calls it for whatever gets the new object, a bag too: MovePts has 0x100 entries,
+ and the bag's number is past them (docs/FINDINGS.md)*/
 /*C_130F_1DCC*/SubMov(int16 objNum, int16 pts) {
 	if(objNum < 0x10 && !InCombat)
 		pts -= 2;
 	if(pts < 1)
 		pts = 1;
+#ifndef __TURBOC__
+	if(objNum >= 0x100) {
+		/*the byte DOS changes, wherever the port keeps it*/
+		char *p = (char *)se_dos_near(0x44FA + objNum, 1);
+		if(p)
+			*p -= pts;
+		return 0;
+	}
+#endif
 	MovePts[objNum] -= pts;
 }
 

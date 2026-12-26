@@ -277,6 +277,57 @@ place 0xa7 482 405 0;
 place 0xe6 482 404 0; put 0x124; place 0x4e 482 404 0"""
 keys = "space space space space t:weatherproof enter space space space space t:bye enter space g down g down g pagedown g pagedown g home g end g end g left g pageup f1 g pageup g pageup g up space g right g right g 2 g space"
 
+# Move, on the map: a basket west onto a square with scissors, a mortar north into a crate (it
+# goes inside), scissors against a boulder and then north, the sundial (it cannot be moved),
+# nothing, a push to a diagonal between two blocked squares, Triolo pushed north and west, then
+# out of reach, and the Avatar himself
+[move]
+feed = 40
+setup = """teleport 483 405 0;
+place 0xb7 483 404 0 0 0 0; put 0x6c 3;
+place 0xbc 484 403 0;
+place 0x3b 484 404 0;
+place 0x34 484 405 0; place 0xa7 485 405 0;
+place 0x92 483 406 0;
+place 0x34 482 404 0; place 0xa7 482 403 0; place 0xa7 481 404 0; place 0xa7 481 403 0;
+place 0x34 484 406 0"""
+keys = "space space space space t:weatherproof enter space space space space t:bye enter space m up left m pageup up m right right m right up m down down m left space m right space m pagedown pagedown m home home m home left m 2 up m 2 left m 2 down m 2 left m 1 up"
+
+# Move beside a lake: scissors and a basket pushed into the water are lost; Triolo cannot be
+# pushed in (three tries: he resists, or it fails). Then the same with Drop: a knife, scissors
+# and two ears of corn thrown into the water, and a drop called off
+[move-water]
+feed = 40
+setup = """teleport 175 315 0; place 0x34 176 315 0; place 0xb7 176 314 0; put 0x34;
+place 0x34 175 314 0;
+give avatar 0x34; give avatar 0x6c 5; give avatar 0x61 1 0 1; put 0x6c 3"""
+keys = "space space space space t:weatherproof enter space space space space t:bye enter space m right right m pageup right m up pagedown m 2 right m 2 right m 2 right f1 d enter right right right enter d enter right right right enter d enter t:2 enter right right right enter d"
+
+# Move, in the pack: a knife to Triolo; a basket into a mortar (refused); corn to Triolo, into the
+# basket and into a jar; a crate into itself; sulfur into the jar of corn (refused); the armour
+# worn (to unready first); sulfur into Triolo's pouch (someone else's); then the basket opened
+# and its scissors taken out
+[move-pack]
+feed = 40
+setup = """teleport 483 405 0;
+give avatar 0xb7; put 0x34; put 0x6c 2; give avatar 0x6c 10; give avatar 0x61; give avatar 0x3b; give avatar 0x7b 6; give avatar 0xbc; give avatar 0x07 1 0 0 equip"""
+keys = "space space space space t:weatherproof enter space space space space t:bye enter space f1 m tab enter 2 m tab enter tab right right right enter m tab left left enter t:4 enter 2 m tab enter t:2 enter tab left enter m tab right enter t:3 enter tab right enter m tab left down enter tab enter m tab left enter t:1 enter tab up right right enter m tab left left left enter tab right enter m tab down enter t:1 enter f2 tab enter f1 tab up enter m tab enter tab up enter tab up enter"
+
+# Move the giant gem onto its stand: the cut scene at high noon
+[gem-stand]
+feed = 40
+setup = "teleport 483 405 0; place 0x42 482 405 0; give avatar 0x06"
+keys = "space space space space t:weatherproof enter space space space space t:bye enter space f1 m tab right enter left enter space space space space l up enter"
+
+# Drop: a knife and corn into a basket on the ground, a soft clay pot and a bottle thrown (they
+# break), a basket at a boulder (refused) and on the ground, the two-handed hammer that is readied
+[drop]
+feed = 40
+setup = """teleport 483 405 0;
+place 0xb7 484 405 0; place 0xa7 482 404 0;
+give avatar 0x6c 10; give avatar 0x84 3; give avatar 0x5f; give avatar 0xb7; put 0x34; give avatar 0x22 1 0 0 equip"""
+keys = "space space space space t:weatherproof enter space space space space t:bye enter space d enter right enter d enter t:3 enter right enter d right enter t:1 enter up up up enter d right right enter up up right enter space d right right enter left up enter d right right enter down down enter d left left left down enter down enter d space l down enter space"
+
 [_chargen]
 # SAVAGE.EXE X (no title, no introduction) from a fresh copy of the game, typed by KEYFEED.COM
 # (mode dos: Turbo C's kbhit and getch, which SAVAGE.EXE reads keys with):

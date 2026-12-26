@@ -295,6 +295,19 @@ static void dg_init(void)
 	}
 }
 
+/* where the port keeps the n bytes at DS:off, for a write the original makes past the end of a
+ * table (seport.h); 0 when they are a pointer's, which has another form and size here, or no
+ * one variable's */
+void *se_dos_near(unsigned off, unsigned n)
+{
+	unsigned i;
+	dg_init();
+	for (i = 0; i < dg_nspans; i++)
+		if (off >= dg_spans[i].off && off + n <= dg_spans[i].off + dg_spans[i].n)
+			return (void *)(dg_spans[i].p + (off - dg_spans[i].off));
+	return 0;
+}
+
 /* a host pointer into the near data as its DOS offset; 0 if it is none of the table's */
 static int dg_near_of(const void *p, uint16_t *off)
 {
