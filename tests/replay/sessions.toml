@@ -8,7 +8,8 @@
 # last key was read (default `feed`), and the clock reads 1990-01-01 12:00:00 (so GAME's seed,
 # gettime's seconds, is fixed). The run is then the same on every host and every time.
 # Names: tools/se/keyfeed.py (esc enter space left right up down home end pageup pagedown f1..f10,
-# one character as typed, ctrl+X, alt+X, t:TEXT).
+# one character as typed, ctrl+X, alt+X, t:TEXT). A long script can be a file here instead:
+# `keys_file`, a line GAP:AX for each key (the BIOS's AX in hex), and # notes.
 #
 # What `rp.py suite` expects of each (docs/port/FIXES.md): in the port, with fixes off, a run
 # identical to DOS's. `fix`: the port fix the session shows; with it, and with --fixes all, the
@@ -420,6 +421,17 @@ keys = "space f1 r y space f10 r n t:6 space"
 feed = 40
 setup = "inprogress; party 1; teleport 483 405 0; set Time_H 5; set NextSleep 0; npc avatar hp 40"
 keys = "space r n t:5 space r n t:0 r n space space"
+
+# The whole quest, from a new game to the ending, on day 3: every tribe won, Aiela freed, the city
+# of the Kotl, the drum, the black moonstone (2141 checkpoints). Its keys are in quest.keys, whose
+# notes say what each part does; they were typed into the port on 2026-12-24. The debug teleport
+# skips 36 of the ways between places; nothing else is changed. Without music (args N): the game
+# waits for some tunes to end. Each run writes a STATE.OUT of 1.1 GB. The ending is Aiela's
+[quest]
+keys_file = "quest.keys"
+setup = "debug"
+args = "N"
+ending = "LA"
 
 [_chargen]
 # SAVAGE.EXE X (no title, no introduction) from a fresh copy of the game, typed by KEYFEED.COM

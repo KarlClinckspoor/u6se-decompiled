@@ -140,8 +140,14 @@ made with `rp.py check` when missing, or for all with `--dos`). Each is replayed
 fixes off, which must be identical to DOS. Then it runs with the fix the session shows (its
 `fix` in `sessions.toml`) and with `--fixes all`, which must differ from DOS; a session without
 a fix must stay identical with `--fixes all`. The ending sessions must give their `ending`, then
-`ending_fixed`. It prints a table and fails if any check does: 86 checks over 39 sessions, all
+`ending_fixed`. It prints a table and fails if any check does: 88 checks over 40 sessions, all
 passing.
+
+The session `quest` is the whole game, from a new character to the ending (2141 checkpoints). Its
+keys are in `tests/replay/quest.keys` (`keys_file` in `sessions.toml`), with notes on each part of
+the story; the debug teleport skips 36 of the ways between places. Its dumps are 1.1 GB a run. The
+port replays it in a few seconds, but comparing two sets of dumps takes about 5 minutes and 3 GB of
+memory, twice in `suite` and at least once in `golden`. `--only` leaves it out.
 
 ### Goldens: the checks without DOS
 
@@ -153,7 +159,8 @@ DOS (the masks, the far pointers' segments by the block they name), and a SHA-25
 file. SAVAGE.EXE's screen sessions get a digest of each frame, `golden/screens/NAME.json`.
 
 - `python tools/se/rp.py golden [--only NAME ...]` makes them: each recording replayed twice in
-  DOSBox-X, the two runs required identical, and once in the port. The words that hold far
+  DOSBox-X, the two runs required identical, and once in the port, whose dumps must be as long as
+  DOS's (two DOS runs that both stop at once are identical too). The words that hold far
   segments (`golden/segslots.json`) come from those DOS and port pairs.
 - `python tools/se/rp.py verify [OUT] [--variant V] [--only NAME ...]` runs `suite`'s checks
   against the goldens, with no DOS: fixes off identical to the golden (and the right ending); the
@@ -168,11 +175,12 @@ file. SAVAGE.EXE's screen sessions get a digest of each frame, `golden/screens/N
   table bounds) ends a run at its first fault; `UBSAN_OPTIONS=halt_on_error=0` reports them all.
   `linux-cov` has coverage counters: `tools/se/coverage.py` replays every session with it and
   writes [COVERAGE.md](COVERAGE.md), what the sessions run and what they never reach.
-- Every session stays identical to DOS in `linux-ubsan` (2026-12-26). It found two faults:
+- Every session stays identical to DOS in `linux-ubsan` (2026-12-27). It found three faults:
   `visible.c` indexed a 40x40 table through its first row, which a compiler may take as never past
   40. In Martian Dreams' port gcc -O3 did, and dropped squares; `AREA_SQ` now takes the whole table.
   And `objcmd.c` wrote the original's `Equipment[-1]` as an index (`FINDINGS.md`); `EQUIP_ENTRY` now
-  names the variable. A run's UBSan messages are in its `port.log`.
+  names the variable. In the quest, `combat.c` read before a table at the end of the orchid's vine.
+  A run's UBSan messages are in its `port.log`.
 - A setup's stage is made once (`build/dos/stage-HASH`), so `verify --only NAME ...` can run in
   several processes at once, each with its own OUT.
 

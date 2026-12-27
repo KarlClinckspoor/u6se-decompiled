@@ -58,12 +58,14 @@ for _i in range(10):
 
 
 def key_ax(tok):
-    """the BIOS's AX for one key: a NAMED name, one character, ctrl+X / alt+X for a letter X, or
+    """the BIOS's AX for one key: a NAMED name, one character, ctrl+X / alt+X for a letter X,
     altnum+NNN, the character NNN typed with Alt and the keypad's digits (scan code 0: GAME's
-    debug commands, altnum+214 its "go to coordinate")"""
+    debug commands, altnum+214 its "go to coordinate"), or x:HHHH, AX itself in hex"""
     t = tok.lower()
     if t in NAMED:
         return NAMED[t]
+    if t.startswith('x:'):
+        return int(t[2:], 16)
     if t.startswith('altnum+') and t[7:].isdigit() and 0 < int(t[7:]) < 256:
         return int(t[7:])
     if t.startswith('ctrl+') and len(t) == 6 and t[5].isalpha():

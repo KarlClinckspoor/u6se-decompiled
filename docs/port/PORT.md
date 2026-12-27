@@ -162,9 +162,10 @@ MSVC's own compiler does not take the game's C89; MinGW and clang do. Cross-comp
 ## How it is checked
 
 The port is proved equal to the original DOS program, not just tested by playing:
-- **39 recorded sessions** of `GAME.EXE` (walking, looking, getting, dropping, moving, readying,
+- **40 recorded sessions** of `GAME.EXE` (walking, looking, getting, dropping, moving, readying,
   throwing, resting, combat, Triolo's spells, crafting, the inventory, saving, a long run across
-  the map, the endgame, and one session for each fault a fix corrects) were recorded in DOS. Each replays in the port with the same game state, memory,
+  the map, the endgame, the whole quest from start to end, and one session for each fault a fix
+  corrects) were recorded in DOS. Each replays in the port with the same game state, memory,
   screen and saved games as in DOS, at every step. A few masked ranges the port has no
   counterpart for, such as Turbo C's run-time data, are left out of the comparison.
 - **SAVAGE.EXE**: character creation writes DOS's character byte for byte, and the menu's pages,

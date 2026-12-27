@@ -1551,6 +1551,10 @@ static int16 *ThrownSlot(int16 slot) {
 					if(GetType(obj) == 0x124 && GetQual(obj) == objNum)
 						break;
 				}
+#ifndef __TURBOC__
+				if(obj >= 0)/*the vine's end: no segment left, and the original reads before the
+					table with object -1; the loop ends and dir is not used*/
+#endif
 				dir = D_10C3[GetFrame(obj) - 2][dir >> 1];
 				DeleteObj(obj);
 				if(CLOSE_ENOUGH(5, x, y, MapX, MapY)) {

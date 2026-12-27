@@ -146,7 +146,7 @@ def run(cmd, work, name, cycles, timeout):
         if extra:
             r = rp.record(d, s['keys'], s.get('feed', 40), timeout, stage, args)
         else:
-            r = rp.replay(rp.session_rec(name), d, timeout, stage)
+            r = rp.replay(rp.session_rec(name), d, timeout, stage, args)
             shutil.copy(rp.session_rec(name), rec)
         for ext, f in got.items():
             shutil.move(f, os.path.join(d, 'dos.' + ext))
