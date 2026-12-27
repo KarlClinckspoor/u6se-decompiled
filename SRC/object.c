@@ -550,10 +550,41 @@ QuanType(int16);
 	return found;
 }
 
-/*the NPC that holds objNum (directly or in a container), -1 if none*/
+#ifndef __TURBOC__
+/*GetAssoc(i) as DOS reads it for any i: past ObjPos[] (DS:78E4, 0xC00 entries of 3 bytes) it is
+  a word of the variables there. -1 (no holder) when the port has no such bytes: a pointer's, or
+  the stack's*/
+static int16 DosAssoc(int16 i) {
+	unsigned off;
+	unsigned char *lo, *hi;
+
+	if(i >= 0 && i < 0xC00)
+		return GetAssoc(i);
+	off = 0x78E4 + 3 * (unsigned)(uint16)i;
+	lo = (unsigned char *)se_dos_near(off & 0xffff, 1);
+	hi = (unsigned char *)se_dos_near((off + 1) & 0xffff, 1);
+	if(!lo || !hi)
+		return -1;
+	return (int16)(*lo | *hi << 8);
+}
+#endif
+
+/*the NPC that holds objNum (directly or in a container), -1 if none.
+ Only right for something that is held: for an object on the map the walk starts from its packed
+ x and y, taken for an object number, and ends at whatever NPC or -1 it comes to
+ (docs/FINDINGS.md)*/
 /*C_0A5D_070D*/OBJ_GetHolderNPC(int16 objNum) {
 	register int16 i;
 
+#ifndef __TURBOC__
+	unsigned steps = 0;
+
+	/*DOS would hang in a loop; none was seen*/
+	for(i = GetAssoc(objNum); !IsNPC(i) && i != -1; i = DosAssoc(i))
+		if(++steps > 0x10000)
+			return -1;
+	return i;
+#endif
 	for(i = GetAssoc(objNum); !IsNPC(i) && i != -1; i = GetAssoc(i));
 	return i;
 }

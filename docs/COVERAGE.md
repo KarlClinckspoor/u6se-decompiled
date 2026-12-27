@@ -6,8 +6,8 @@ the port equal to DOS only in the code they run. A function listed under "Never 
 
 | Part | Functions run | Lines run |
 |---|---|---|
-| GAME.EXE's sources (`SRC/`) | 381 of 480 (79%) | 7926 of 12026 (65%) |
-| SAVAGE.EXE's sources (`SRC_S/`) | 106 of 143 (74%) | 1589 of 2674 (59%) |
+| GAME.EXE's sources (`SRC/`) | 430 of 481 (89%) | 9188 of 12035 (76%) |
+| SAVAGE.EXE's sources (`SRC_S/`) | 106 of 143 (74%) | 1595 of 2674 (59%) |
 | the port's own C (`port/`) | 216 of 505 (42%) | 1914 of 10090 (18%) |
 | the shared runtime (`runtime/`) | 240 of 376 (63%) | 1816 of 3430 (52%) |
 
@@ -15,18 +15,18 @@ the port equal to DOS only in the code they run. A function listed under "Never 
 
 | File | Functions run | Lines run |
 |---|---|---|
-| `SRC/combat.c` | 58 of 66 (87%) | 1041 of 1506 (69%) |
+| `SRC/combat.c` | 59 of 66 (89%) | 1064 of 1506 (70%) |
 | `SRC/console.c` | 34 of 38 (89%) | 819 of 1053 (77%) |
 | `SRC/disk.c` | 4 of 7 (57%) | 52 of 123 (42%) |
 | `SRC/egg.c` | 6 of 7 (85%) | 126 of 150 (84%) |
-| `SRC/gameloop.c` | 13 of 16 (81%) | 542 of 809 (66%) |
-| `SRC/gfx.c` | 21 of 24 (87%) | 469 of 603 (77%) |
+| `SRC/gameloop.c` | 13 of 16 (81%) | 548 of 809 (67%) |
+| `SRC/gfx.c` | 21 of 24 (87%) | 470 of 603 (77%) |
 | `SRC/main.c` | 10 of 11 (90%) | 222 of 309 (71%) |
-| `SRC/map.c` | 12 of 13 (92%) | 272 of 361 (75%) |
-| `SRC/music.c` | 13 of 13 (100%) | 125 of 149 (83%) |
-| `SRC/npctrack.c` | 34 of 50 (68%) | 763 of 1326 (57%) |
-| `SRC/objcmd.c` | 53 of 101 (52%) | 1038 of 2515 (41%) |
-| `SRC/object.c` | 64 of 68 (94%) | 1047 of 1180 (88%) |
+| `SRC/map.c` | 12 of 13 (92%) | 292 of 361 (80%) |
+| `SRC/music.c` | 13 of 13 (100%) | 127 of 149 (85%) |
+| `SRC/npctrack.c` | 38 of 50 (76%) | 867 of 1326 (65%) |
+| `SRC/objcmd.c` | 96 of 101 (95%) | 2130 of 2515 (84%) |
+| `SRC/object.c` | 65 of 69 (94%) | 1061 of 1189 (89%) |
 | `SRC/rest.c` | 7 of 7 (100%) | 184 of 201 (91%) |
 | `SRC/spell.c` | 10 of 12 (83%) | 245 of 333 (73%) |
 | `SRC/status.c` | 22 of 25 (88%) | 344 of 374 (91%) |
@@ -36,7 +36,7 @@ the port equal to DOS only in the code they run. A function listed under "Never 
 
 ### Never run
 
-- `SRC/combat.c`: `ComputeLevel`, `DeviceBlast`, `CloneObject`, `TreeFallCrush`, `COMBAT_PickBlastTarget`, `COMBAT_AI_Like`, `COMBAT_AI_Unfriendly`, `COMBAT_AI_Immobile`
+- `SRC/combat.c`: `ComputeLevel`, `DeviceBlast`, `TreeFallCrush`, `COMBAT_PickBlastTarget`, `COMBAT_AI_Like`, `COMBAT_AI_Unfriendly`, `COMBAT_AI_Immobile`
 - `SRC/console.c`: `CON_PutStrAt`, `MouseInPartyView`, `MouseInPortraitView`, `mkMouseCommand`
 - `SRC/disk.c`: `DISK_NullCallback`, `DISK_Reconfirm`, `DISK_full`
 - `SRC/egg.c`: `EGG_CombatRange`
@@ -44,8 +44,8 @@ the port equal to DOS only in the code they run. A function listed under "Never 
 - `SRC/gfx.c`: `MagicWind`, `AnimWebs`, `AnimHailStorm`
 - `SRC/main.c`: `FileErrorHandler`
 - `SRC/map.c`: `GoThroughTeleporter`
-- `SRC/npctrack.c`: `IsRaftAtShore`, `RaftCanMove`, `IsHumanoid`, `Board`, `Unboard`, `FindAdjacentPlate`, `FindFurnitureHere`, `PTH_BuildPath`, `PTH_Visit`, `PTH_ReversePath`, `__DoOnPath`, `ApproachNearestMember`, `TalkToParty`, `IsHumanType`, `PTH_AddObjResist`, `__ComputeResistance`
-- `SRC/objcmd.c`: `IsShoreTile`, `FailsDexCheck`, `FailsStrCheck`, `FailsIntCheck`, `UseTorch`, `UseLightSource`, `UseGrinder`, `UseHammer`, `IsBridgeEndTile`, `UseFishingPole`, `UseDrink`, `CanLeaveVehicleAt`, `UseVehicle`, `UseFood`, `IsNotUsableInVehicle`, `LoadFlintlock`, `UseShovel`, `UseClay`, `UseHeatSource`, `UseKnife`, `UseTar`, `UseBucketOfWater`, `UseBucket`, `UseClothStrip`, `UseSieve`, `UseBandage`, `UseTree`, `UseBeanPlant`, `UseCornPlant`, `UseYuccaPlant`, `UseSkeleton`, `UseLoom`, `UseHeadlessStatue`, `UseWater`, `UseTurtleBait`, `MountTurtle`, `DismountTurtle`, `UseTurtle`, `UseGunpowder`, `ReadJimmysNotes`, `UseFlashPowder`, `UseRope`, `UseYunapotliDoors`, `UseFire`, `UseHealing`, `UseMachine`, `UseSkin`, `UseCrystal`
+- `SRC/npctrack.c`: `IsHumanoid`, `FindAdjacentPlate`, `FindFurnitureHere`, `PTH_BuildPath`, `PTH_Visit`, `PTH_ReversePath`, `__DoOnPath`, `ApproachNearestMember`, `TalkToParty`, `IsHumanType`, `PTH_AddObjResist`, `__ComputeResistance`
+- `SRC/objcmd.c`: `FailsDexCheck`, `FailsIntCheck`, `UseLightSource`, `IsBridgeEndTile`, `CanLeaveVehicleAt`
 - `SRC/object.c`: `OBJ_getHead`, `OBJ_FindNPCAt`, `OBJ_SetInvObj`, `TransferObj`
 - `SRC/spell.c`: `SPELL_CountCarried`, `SPELL_ReviveNPC`
 - `SRC/status.c`: `STAT_InvenScrollDown`, `STAT_InvenScrollUp`, `STAT_FindEquipSlotByType`
@@ -68,7 +68,7 @@ the port equal to DOS only in the code they run. A function listed under "Never 
 | `SRC_S/LIB/surface.c` | 1 of 2 (50%) | 23 of 84 (27%) |
 | `SRC_S/LIB/tmdrv.c` | 2 of 2 (100%) | 43 of 43 (100%) |
 | `SRC_S/main.c` | 39 of 45 (86%) | 701 of 1070 (65%) |
-| `SRC_S/music.c` | 29 of 35 (82%) | 412 of 587 (70%) |
+| `SRC_S/music.c` | 29 of 35 (82%) | 418 of 587 (71%) |
 | `SRC_S/OSILIB/FADEIN.C` | 1 of 1 (100%) | 21 of 29 (72%) |
 | `SRC_S/OSILIB/FADEOUT.C` | 1 of 1 (100%) | 19 of 25 (76%) |
 | `SRC_S/OSILIB/FADESTEP.C` | 1 of 1 (100%) | 31 of 38 (81%) |

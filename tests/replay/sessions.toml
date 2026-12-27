@@ -422,6 +422,194 @@ feed = 40
 setup = "inprogress; party 1; teleport 483 405 0; set Time_H 5; set NextSleep 0; npc avatar hp 40"
 keys = "space r n t:5 space r n t:0 r n space space"
 
+# Use, by groups of things. All start from a game in progress with the Avatar alone (party 1), so
+# nobody else walks into the way; what is used lies around him or is in his pack. The pack's first
+# slot is his knife, and Tab goes back to the slot used last.
+
+# Food and mortars: eating and drinking from the map and from the pack; a mortar that is empty,
+# with corn (flour), with the wrong mixture, with all of the gunpowder, with part of it, and the
+# grinding stone with something it does not grind
+[use-food]
+feed = 40
+setup = """inprogress; party 1; teleport 483 405 0;
+place 0x66 483 404 0 1; place 0x5f 484 405 0;
+place 0x3b 483 406 0;
+place 0x3b 482 405 0; put 0x6c 5;
+place 0x3b 482 404 0; put 0x7b 2; put 0x6c 3;
+place 0x3b 482 406 0; put 0x81 4; put 0x7b 2; put 0x82 6;
+place 0x3b 484 404 0; put 0x81 3;
+place 0x3c 484 406 0; put 0x36 2;
+give avatar 0x6c 3; give avatar 0x5f; give avatar 0x3b; put 0x6c 4"""
+keys = "space u up space u right space u right u down space u left space u home space u end space u pageup space u pagedown space f1 u tab right enter space u tab right enter space u tab enter space l left enter space space l end enter space space space space"
+
+# Torches: lit into each hand, then with both full; the lit one on webs, a nest with an egg, an
+# egg, cloth (each burns), a boulder, nothing, something out of range and gunpowder, on the map
+# and in the pack
+[use-torch]
+feed = 40
+setup = """inprogress; party 1; teleport 483 405 0; npc avatar hp 90;
+place 0x11 483 404 0; place 0x11 483 403 0; place 0x11 482 403 0; place 0x11 484 403 0; place 0x11 483 402 0;
+place 0xab 484 405 0; place 0x6f 484 405 0;
+place 0x6f 482 405 0;
+place 0xb4 482 404 0 2;
+place 0xa7 484 404 0;
+place 0xcc 482 406 0 5;
+place 0xd1 484 406 0 0 60; place 0xba 483 406 0 0 0 2;
+give avatar 0xd0 4; give avatar 0xd1 1 60; give avatar 0xcc 2"""
+keys = "space f1 u tab right enter space u tab enter space u tab enter space u tab right enter up space u tab enter right space u tab enter left space u tab enter home space u tab enter pageup space u tab enter esc space u pagedown up space u down space u tab enter end space space u tab enter tab right enter space space space"
+
+# Campfires and a brazier: burnt logs, lighting a fire, then on it a soft pot, corn flour, a
+# branch and cloth strips, from the map and from the pack, and gunpowder in both places (the
+# second goes off in the Avatar's pack)
+[use-heat]
+feed = 40
+setup = """inprogress; party 1; teleport 483 405 0; npc avatar hp 120;
+place 0xcf 483 406 0 0 0 1; place 0xcf 482 406 0 0 0 0;
+place 0x84 484 405 0 2; place 0x5d 483 404 0 5; place 0xce 482 405 0 1;
+place 0x86 482 404 0 3; place 0xba 484 404 0 0 0 1; place 0xcc 484 406 0 5;
+give avatar 0x84; give avatar 0x5d 4; give avatar 0xce 2; give avatar 0xcc 5"""
+keys = "space u end space u down space u down right space u down up space u down left space u down home space u pageup pageup space u down esc space f1 u down tab right right right enter space u down tab enter space u down tab down left left left enter space u down pagedown space space u down tab right enter space space f10"
+
+# Tar: a bucket filled at the pit, and tar on cloth strips (map and pack), a nest, a web, an egg
+# and the ground (a puddle)
+[use-tar]
+feed = 40
+setup = """inprogress; party 1; teleport 483 405 0; npc avatar hp 90;
+place 0xe5 483 404 0;
+place 0x86 482 405 0 3; place 0xab 484 405 0; place 0x6f 484 405 0;
+place 0x11 482 404 0; place 0x11 481 404 0; place 0x11 481 403 0; place 0x6f 482 406 0;
+place 0x86 484 404 0 20;
+give avatar 0x88; give avatar 0x86 4"""
+keys = "space f1 u tab right enter space u tab enter left space u tab enter right space u tab enter home space u tab enter end space u tab enter pagedown space u tab enter pageup space u tab enter space u tab enter tab right enter space u tab enter esc space l tab enter space space"
+
+# Water: a bucket filled at a fountain and poured on a fire, a campfire, a boulder, the ground and
+# nothing; the fire extinguisher on the same
+[use-water]
+feed = 40
+setup = """inprogress; party 1; teleport 483 405 0;
+place 0xa2 482 404 0;
+place 0xf2 484 405 0; place 0xf2 484 405 0; place 0xfe 484 405 0;
+place 0xcf 482 405 0 0 0 2; place 0xcf 482 406 0 0 0 2; place 0xa7 484 404 0;
+give avatar 0x88; give avatar 0x5e"""
+keys = "space f1 u tab right enter space u tab enter right space u tab enter space u tab enter left space u tab enter space u tab enter pageup space u tab enter space u tab enter pagedown space u tab enter space u tab enter esc space u tab right enter right space u tab enter end space u tab enter pageup space u tab enter pagedown space u tab enter esc space space"
+
+# Lava: a pot fired on it, the extinguisher hardening it, and lava too far below (level 3)
+[use-lava]
+feed = 40
+setup = """inprogress debug; party 1; teleport 794 688 0;
+place 0x84 793 688 0; give avatar 0x5e"""
+keys = "space u pagedown left space f1 u tab right right enter down space u tab enter pagedown space u tab enter pagedown space u down space altnum+214 t:0cd enter t:097 enter t:3 enter space u tab enter up space u tab enter down space space"
+
+# Plants and bones: flax from a yucca, a branch from a tree, beans, corn, rib bones; the loom on
+# flax (map and pack), on bones and on nothing
+[use-plants]
+feed = 40
+setup = """inprogress; party 1; teleport 113 9 0;
+place 0x3e 112 8 0; place 0x3d 113 8 0; place 0x4f 114 8 0; place 0xa5 112 9 0; place 0xd2 112 10 0 2"""
+keys = "space u right space u down space u home space u up space u pageup space u pagedown space f1 u left end space u left tab down enter space u left pageup space u left esc space space"
+
+# The same with sixteen things in the pack: "You are carrying too much already.", or what is made
+# is put on the ground
+[use-full]
+feed = 40
+setup = """inprogress; party 1; teleport 113 9 0;
+place 0x3e 112 8 0; place 0x3d 113 8 0; place 0x4f 114 8 0; place 0xa5 112 9 0; place 0x118 112 10 0 0 0 37; place 0xf9 114 10 0 0 0 15;
+give avatar 0xd2 2; give avatar 0xb4 2; give avatar 0x83; give avatar 0xc0 2; give avatar 0x34; give avatar 0x34; give avatar 0x34; give avatar 0x34; give avatar 0x34; give avatar 0x34; give avatar 0x34; give avatar 0x34; give avatar 0x34; give avatar 0x34; give avatar 0x34"""
+keys = "space f1 u right space u down space u home space u up space u pageup space u left tab right enter space u tab left enter tab right right enter space u tab left left enter end space u tab enter pagedown space u tab down enter space space"
+
+# The knife on bodies (meat, a skin, feathers, a hide too tough, people, a robot, a spider), cloth
+# (map and pack), a boulder and nothing; last, scissors lying on the map
+[use-knife]
+feed = 40
+setup = """inprogress debug; party 1; teleport 483 405 0;
+place 0x118 483 404 0 0 0 21; place 0x118 484 405 0 0 0 47; place 0x118 482 405 0 0 0 37;
+place 0xb4 482 404 0 2; place 0xf9 484 404 0 0 0 15; place 0x118 482 406 0 0 0 1; place 0x118 484 406 0 0 0 3;
+place 0x34 493 406 0; place 0x118 493 404 0 0 0 23; place 0x118 494 405 0 0 0 46;
+place 0xf9 492 405 0 0 0 11; place 0xf9 492 404 0 0 0 0; place 0xa7 492 406 0; give avatar 0xb4"""
+keys = "space f1 u tab enter up space u tab right enter right space u tab enter left space u tab right enter home space u tab enter pageup space u tab right enter end space u tab enter pagedown space altnum+214 t:1ed enter t:195 enter t:0 enter u tab enter up space u tab enter right space u tab enter left space u tab enter home space u tab enter end space u tab enter esc space u tab enter tab down left left left enter space u down up space"
+
+# At a shore: clay shaped on the map and in the pack, clay dug, fishing three times, turtle bait
+# where there are no turtles, and a raft with too few people
+[use-shore]
+feed = 40
+setup = """inprogress; party 1; teleport 285 31 0; place 0xc0 285 32 0 2; place 0xe9 284 31 0 0 0 3;
+give avatar 0x83; give avatar 0xd4; give avatar 0x2f 2; give avatar 0xc0 3"""
+keys = "space f1 u down space u left space u tab right enter space u tab right enter space u tab enter space u tab right enter space u tab down left left left enter space u tab enter space u tab enter space space"
+
+# Away from water: the pole, the digging stick, the screen and the bait refused; torches and
+# grenades made of tarred strips; gunpowder into flintlocks, loaded or not; the screen at a
+# sulphur pit
+[use-craft]
+feed = 40
+setup = """inprogress debug; party 1; teleport 483 405 0;
+place 0xce 483 404 0 2; place 0x85 484 405 0 2; place 0xa7 482 405 0; place 0xe7 492 404 0;
+give avatar 0xd4; give avatar 0x83; give avatar 0xb1; give avatar 0x2f; give avatar 0xbf 5; give avatar 0xce 2; give avatar 0x85 2; give avatar 0xcc 25; give avatar 0x32; give avatar 0x32"""
+keys = "space f1 u tab right enter space u tab right enter space u tab right enter space u tab down left left left enter space u tab right enter up space u tab enter right space u tab enter left space u tab enter esc space u tab enter tab right enter space u tab enter tab down left left enter space u tab right right enter tab right enter space u tab left enter tab right enter space u tab left enter left space u tab down left left enter space u tab enter space altnum+214 t:1ed enter t:195 enter t:0 enter u tab up up right enter space"
+
+# The rock hammer on a blue boulder, burnt logs and a hole; the rope on a boulder and on the hole;
+# a skin without room for it and with; the magnesium ribbon; strips and healing on the Avatar,
+# wounded and well, and on a body; a grenade and a flintlock without powder; the machine without a
+# gem and with one; a crystal without Rafkin
+[use-tools]
+feed = 40
+setup = """inprogress debug; party 1; teleport 483 405 0; npc avatar hp 40;
+place 0xac 483 404 0; place 0xcf 484 405 0; place 0xa8 482 405 0 0 3; place 0x8f 482 404 0; place 0xf9 482 406 0;
+place 0x48 484 404 0; place 0xd8 484 406 0; place 0x5c 483 406 0; place 0x5c 493 406 0;
+give avatar 0x1d; give avatar 0x2a; give avatar 0x5c; give avatar 0x0a 2; give avatar 0x86 5; give avatar 0xfc 2; give avatar 0xbf 1; give avatar 0x85; give avatar 0x32"""
+keys = "space f1 u home space u pagedown space space u tab right enter up space u tab right enter right space u tab right enter right space u tab enter left space u tab down left left left enter up space u tab enter left space u tab enter space u tab right enter space u tab right enter enter space u tab enter end space u tab right enter enter space u tab enter enter space u tab enter end space u tab left enter enter space u tab down left left enter tab right enter space u tab right enter space g pageup u home space altnum+214 t:1ed enter t:195 enter t:0 enter u down space"
+
+# A rope hung in a hole, refused in solo mode, climbed down and up again
+[use-rope]
+feed = 40
+setup = "inprogress; party 1; teleport 483 405 0; place 0xa8 483 406 0 0 3; place 0x16 484 404 0; give avatar 0x2a; give avatar 0x15"
+keys = "space f1 u pageup space u tab right enter down space 1 u left space 0 u left space u enter space u up space u left space u right space u down space space"
+
+# Things used where they lie on the map: the bucket and the scissors work, the rope, the fire
+# extinguisher, the torch and the gunpowder are "Out of range!" (GetObjUser, docs/FINDINGS.md)
+[use-ground]
+feed = 40
+setup = """inprogress; party 1; teleport 483 405 0; npc avatar hp 200;
+place 0xd1 483 404 0 0 60; place 0x88 482 405 0; place 0x34 484 405 0; place 0xcc 484 404 0 5; place 0x2a 483 406 0; place 0x5e 484 406 0;
+place 0xa2 482 404 0; place 0xb4 482 406 0 2"""
+keys = "space f1 u left space u left right space u right end space u down home space u pagedown home space u up end space u pageup right space u up pageup space space f10"
+
+# With Jimmy and Rafkin: Rafkin knows the crystal; Jimmy's notes used by the Avatar and by Jimmy;
+# the headless statue while Jimmy has the head; the city's doors without Yunapotli
+[use-party]
+feed = 40
+setup = """inprogress; party 1 4:Jimmy 7:Rafkin; npc 4 status 0xc0; npc 7 status 0xc0; npc 4 mode 1; npc 7 mode 1; teleport 483 405 0;
+place 0xa1 483 404 0 0 0 1; place 0xd8 484 405 0; place 0xf7 484 404 0;
+give avatar 0x31; give 4 0x31; give 4 0xbe"""
+keys = "space u right space space u pageup space u up space f1 u tab right right enter space f2 u tab enter space space u tab right enter space u pageup space space"
+
+# The head put on the statue: Yunapotli joins, and opens the city's doors
+[use-statue]
+feed = 40
+setup = "inprogress; party 1; teleport 483 405 0; place 0xf7 484 405 0; place 0xa1 483 404 0 0 0 1; give avatar 0xbe"
+keys = "space u up space u right space u up space space space"
+
+# A raft with four people and four paddles: boarded, paddled up and down, left where there is no
+# land (refused) and at the shore
+[use-raft]
+feed = 40
+setup = """inprogress; party 1 9 4:Jimmy 7:Rafkin; npc 4 status 0xc0; npc 7 status 0xc0; npc 4 mode 1; npc 7 mode 1; teleport 285 31 0; place 0xe9 284 31 0 0 0 3;
+give avatar 0x0c; give 9 0x0c; give 4 0x0c; give 7 0x0c"""
+keys = "space u left space up up down down down u enter space left left u enter space space space left left f10 space"
+
+# The raft with three paddles for four people, and in solo mode
+[use-raft-few]
+feed = 40
+setup = """inprogress; party 1 9 4:Jimmy 7:Rafkin; npc 4 status 0xc0; npc 7 status 0xc0; npc 4 mode 1; npc 7 mode 1; teleport 285 31 0; place 0xe9 284 31 0 0 0 3;
+give avatar 0x0c; give 9 0x0c; give 4 0x0c"""
+keys = "space u left space space space 1 u left space 0 u left space space"
+
+# Turtles: bait where they live, mounting one, riding, bait and another turtle while riding, and
+# getting off where there is no land (refused) and at the shore
+[use-turtle]
+feed = 40
+setup = "inprogress; party 1; teleport 905 253 0; give avatar 0x2f 3"
+keys = "space f1 u tab right enter space space u pagedown space right down down u enter space u tab enter space u home space up up up u enter space left space"
+
 # The whole quest, from a new game to the ending, on day 3: every tribe won, Aiela freed, the city
 # of the Kotl, the drum, the black moonstone (2141 checkpoints). Its keys are in quest.keys, whose
 # notes say what each part does; they were typed into the port on 2026-12-24. The debug teleport

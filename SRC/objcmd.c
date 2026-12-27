@@ -1872,6 +1872,9 @@ void FireSpreadQ1(int16, int16, int16);
 	int16 quan;
 	register int16 torch;
 
+#ifndef __TURBOC__
+	torch = 0xd0;/*what DI holds in DOS: CmdUse's objTyp*/
+#endif
 	quan = GetQuan(objNum);
 	if(Equipment[2] && Equipment[5]) {
 		CON_printf("\nYour hands are full.\n");
@@ -1886,7 +1889,8 @@ void FireSpreadQ1(int16, int16, int16);
 		else if(Equipment[5] == 0)
 			Equipment[5] = torch;
 	}
-	/*(the torch is used even when none was made)*/
+	/*(also when none was made: torch is then not set, and object 0xD0, a monster's slot, gets the
+	  quality; docs/FINDINGS.md)*/
 	SetQual(torch, 100);
 	PassTime(0);
 	if(StatusDisplay == 0x92)

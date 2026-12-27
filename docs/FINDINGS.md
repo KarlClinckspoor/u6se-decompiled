@@ -91,6 +91,27 @@ are in `docs/GAME_NOTES.md`.
   deletes each segment. After the last one it looks up the next direction for object -1, 8 bytes
   before the table. The loop ends there and the direction is not used, so it has no effect. The
   port skips the lookup (session `quest`).
+- **Things used where they lie on the map are often "Out of range!"** (object.c,
+  `OBJ_GetHolderNPC`; objcmd.c, `GetObjUser`). To know who uses a thing, the game asks who holds
+  it, and follows the holders' numbers up to an NPC or -1. For a thing on the map the first number
+  is its packed position (the low word: x, and y's low six bits), so the walk goes on through the
+  data segment, past `ObjPos[]`, until it meets a number below 100h or -1. Followed in one memory
+  dump from each of the 65536 values (the stack, which the dump lacks, taken as 0): 82% end at 0,
+  the Avatar, and 9% at -1, the active member, so mostly it works; 9% end at some other NPC,
+  and what is used is then out of that NPC's reach. It depends on the tile and on the memory of
+  the moment. This concerns the torch, knife, bucket, tar, extinguisher, hammer, rope
+  and the others that ask `GetObjUser`; mortars and campfires do not. Gunpowder lit
+  on the ground takes up to 30 hit points from whoever the walk ends at. The port
+  read other memory there, and differed; it now reads the same variables. For a pointer's bytes
+  or the stack's, which have no counterpart, it takes -1. Found by the session `use-ground`
+  (2026-12-27).
+- **A torch used with both hands full** (objcmd.c, `UseTorch`) says "Your hands are full." and then
+  sets the quality of the torch it did not make. The variable is not set: DOS has the torch's
+  type in that register, so object D0h, a monster's slot, gets quality 100. The port does the same
+  (session `use-torch`). What it does to a monster there was not tried.
+- **Jimmy cannot read his own notes** (objcmd.c, `ReadJimmysNotes`): his answer is given when his
+  shape is exactly 138h, but the shape word also has the frame (2538h in the saved game), so he
+  too gets "You can't read Jimmy's shorthand." (session `use-party`).
 - **Party death** (map.c, music.c): the party wakes in Intanya's hut at (0x19c, 0x123), seven
   days later. Entrances (types 0x14, 0xa3, 0x16, 0xe3, 0x103, 0xa0) and type-0x44 travel
   objects use destination tables.
