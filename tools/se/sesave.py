@@ -411,13 +411,15 @@ class Save:
             fail('the party is in a vehicle (Active = PartySize); not moved')
         moving = {}
         for npc in self.party():
-            src = area_file(*self.npc_pos(npc))
-            a = self.area(src)
-            runs = self.held(a, npc)
-            gone = {id(o) for g in runs for o in g}
-            a.objs = [o for o in a.objs if id(o) not in gone]
-            if runs:
-                self.changed.add(src)
+            runs = []
+            if self.npc_pos(npc)[2] <= 5:    # level 6 is off the map (NPC 11's until made): no file
+                src = area_file(*self.npc_pos(npc))
+                a = self.area(src)
+                runs = self.held(a, npc)
+                gone = {id(o) for g in runs for o in g}
+                a.objs = [o for o in a.objs if id(o) not in gone]
+                if runs:
+                    self.changed.add(src)
             moving[npc] = runs
             self.objlist[OBJ_POS + 3 * npc:OBJ_POS + 3 * npc + 3] = raw_coord(x, y, z)
         dst = self.area(area_file(x, y, z))

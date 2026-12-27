@@ -140,7 +140,7 @@ made with `rp.py check` when missing, or for all with `--dos`). Each is replayed
 fixes off, which must be identical to DOS. Then it runs with the fix the session shows (its
 `fix` in `sessions.toml`) and with `--fixes all`, which must differ from DOS; a session without
 a fix must stay identical with `--fixes all`. The ending sessions must give their `ending`, then
-`ending_fixed`. It prints a table and fails if any check does: 46 checks over 19 sessions, all
+`ending_fixed`. It prints a table and fails if any check does: 86 checks over 39 sessions, all
 passing.
 
 ### Goldens: the checks without DOS
@@ -168,9 +168,11 @@ file. SAVAGE.EXE's screen sessions get a digest of each frame, `golden/screens/N
   table bounds) ends a run at its first fault; `UBSAN_OPTIONS=halt_on_error=0` reports them all.
   `linux-cov` has coverage counters: `tools/se/coverage.py` replays every session with it and
   writes [COVERAGE.md](COVERAGE.md), what the sessions run and what they never reach.
-- Every session stays identical to DOS in `linux-ubsan` (2026-12-26). It found one pattern:
+- Every session stays identical to DOS in `linux-ubsan` (2026-12-26). It found two faults:
   `visible.c` indexed a 40x40 table through its first row, which a compiler may take as never past
   40. In Martian Dreams' port gcc -O3 did, and dropped squares; `AREA_SQ` now takes the whole table.
+  And `objcmd.c` wrote the original's `Equipment[-1]` as an index (`FINDINGS.md`); `EQUIP_ENTRY` now
+  names the variable. A run's UBSan messages are in its `port.log`.
 - A setup's stage is made once (`build/dos/stage-HASH`), so `verify --only NAME ...` can run in
   several processes at once, each with its own OUT.
 

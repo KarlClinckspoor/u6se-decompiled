@@ -6,51 +6,50 @@ the port equal to DOS only in the code they run. A function listed under "Never 
 
 | Part | Functions run | Lines run |
 |---|---|---|
-| GAME.EXE's sources (`SRC/`) | 311 of 479 (64%) | 5882 of 12016 (48%) |
-| SAVAGE.EXE's sources (`SRC_S/`) | 105 of 143 (73%) | 1591 of 2674 (59%) |
-| the port's own C (`port/`) | 215 of 504 (42%) | 1909 of 10085 (18%) |
+| GAME.EXE's sources (`SRC/`) | 340 of 480 (70%) | 6779 of 12025 (56%) |
+| SAVAGE.EXE's sources (`SRC_S/`) | 105 of 143 (73%) | 1593 of 2674 (59%) |
+| the port's own C (`port/`) | 216 of 505 (42%) | 1914 of 10090 (18%) |
 | the shared runtime (`runtime/`) | 240 of 376 (63%) | 1816 of 3430 (52%) |
 
 ## GAME.EXE's sources
 
 | File | Functions run | Lines run |
 |---|---|---|
-| `SRC/combat.c` | 47 of 65 (72%) | 706 of 1501 (47%) |
-| `SRC/console.c` | 33 of 38 (86%) | 765 of 1053 (72%) |
+| `SRC/combat.c` | 48 of 66 (72%) | 752 of 1505 (49%) |
+| `SRC/console.c` | 34 of 38 (89%) | 812 of 1053 (77%) |
 | `SRC/disk.c` | 4 of 7 (57%) | 52 of 123 (42%) |
 | `SRC/egg.c` | 6 of 7 (85%) | 101 of 150 (67%) |
-| `SRC/gameloop.c` | 12 of 16 (75%) | 453 of 809 (55%) |
-| `SRC/gfx.c` | 20 of 24 (83%) | 439 of 603 (72%) |
+| `SRC/gameloop.c` | 13 of 16 (81%) | 516 of 809 (63%) |
+| `SRC/gfx.c` | 20 of 24 (83%) | 450 of 603 (74%) |
 | `SRC/main.c` | 10 of 11 (90%) | 220 of 309 (71%) |
 | `SRC/map.c` | 11 of 13 (84%) | 226 of 361 (62%) |
-| `SRC/music.c` | 11 of 13 (84%) | 108 of 149 (72%) |
-| `SRC/npctrack.c` | 33 of 50 (66%) | 604 of 1321 (45%) |
-| `SRC/objcmd.c` | 21 of 101 (20%) | 302 of 2515 (12%) |
-| `SRC/object.c` | 56 of 68 (82%) | 883 of 1180 (74%) |
-| `SRC/rest.c` | 0 of 7 (0%) | 0 of 201 (0%) |
+| `SRC/music.c` | 12 of 13 (92%) | 121 of 149 (81%) |
+| `SRC/npctrack.c` | 33 of 50 (66%) | 619 of 1326 (46%) |
+| `SRC/objcmd.c` | 33 of 101 (32%) | 705 of 2515 (28%) |
+| `SRC/object.c` | 60 of 68 (88%) | 938 of 1180 (79%) |
+| `SRC/rest.c` | 7 of 7 (100%) | 184 of 201 (91%) |
 | `SRC/spell.c` | 9 of 12 (75%) | 238 of 333 (71%) |
-| `SRC/status.c` | 20 of 25 (80%) | 280 of 374 (74%) |
+| `SRC/status.c` | 22 of 25 (88%) | 339 of 374 (90%) |
 | `SRC/talk.c` | 2 of 2 (100%) | 30 of 33 (90%) |
-| `SRC/talkdr.c` | 12 of 15 (80%) | 319 of 838 (38%) |
+| `SRC/talkdr.c` | 12 of 15 (80%) | 320 of 838 (38%) |
 | `SRC/visible.c` | 4 of 5 (80%) | 156 of 163 (95%) |
 
 ### Never run
 
 - `SRC/combat.c`: `ComputeLevel`, `GetArmorPoints`, `IsCliffEdgeS`, `IsCliffEdgeE`, `IsBoulderStopTile`, `BoulderBlockedAt`, `BoulderLandsAt`, `BoulderInWater`, `BoulderMoveTo`, `PushBoulder`, `DeviceBlast`, `CloneObject`, `TreeFallCrush`, `COMBAT_PickBlastTarget`, `COMBAT_AI_Retreat`, `COMBAT_AI_Like`, `COMBAT_AI_Unfriendly`, `COMBAT_AI_Immobile`
-- `SRC/console.c`: `CON_PutStrAt`, `mkMouseDir`, `MouseInPartyView`, `MouseInPortraitView`, `mkMouseCommand`
+- `SRC/console.c`: `CON_PutStrAt`, `MouseInPartyView`, `MouseInPortraitView`, `mkMouseCommand`
 - `SRC/disk.c`: `DISK_NullCallback`, `DISK_Reconfirm`, `DISK_full`
 - `SRC/egg.c`: `EGG_CombatRange`
-- `SRC/gameloop.c`: `SetTileAnimation`, `DrawClockHands`, `RedrawMapWithObjects`, `ReadDecNumber`
+- `SRC/gameloop.c`: `SetTileAnimation`, `DrawClockHands`, `ReadDecNumber`
 - `SRC/gfx.c`: `MagicWind`, `AnimWebs`, `AnimHailStorm`, `ShakeScreen`
 - `SRC/main.c`: `FileErrorHandler`
 - `SRC/map.c`: `GoThroughEntrance`, `GoThroughTeleporter`
-- `SRC/music.c`: `MUS_MorningSong`, `MUS_StopSfx`
+- `SRC/music.c`: `MUS_StopSfx`
 - `SRC/npctrack.c`: `IsRaftAtShore`, `RaftCanMove`, `HasThreeStepFrames`, `IsHumanoid`, `Board`, `Unboard`, `FindAdjacentPlate`, `FindFurnitureHere`, `PTH_BuildPath`, `PTH_Visit`, `PTH_ReversePath`, `__DoOnPath`, `ApproachNearestMember`, `TalkToParty`, `IsHumanType`, `PTH_AddObjResist`, `__ComputeResistance`
-- `SRC/objcmd.c`: `GetObjUser`, `Cutscene1`, `Cutscene2`, `Cutscene3`, `Cutscene4`, `GetObjXOrVehicle`, `GetObjYOrVehicle`, `GetOuterHolder`, `ResistStrVsStr`, `IsShoreTile`, `IsTreeTile`, `IsIngredientType`, `CanPutInContainer`, `IsBreakableType`, `IsFlammableType`, `FindNonIgnoredObjAt`, `SearchObj`, `CmdLook`, `HasSupportAt`, `IsPushBlocked`, `CmdMove`, `FailsDexCheck`, `FailsStrCheck`, `FailsIntCheck`, `UseTorch`, `UseLightSource`, `UseGrinder`, `UseBell`, `UseHammer`, `IsBridgeEndTile`, `UseFishingPole`, `UseDrink`, `CanLeaveVehicleAt`, `UseVehicle`, `UseFood`, `IsNotUsableInVehicle`, `LoadFlintlock`, `UseShovel`, `UseClay`, `UseHeatSource`, `UseKnife`, `FireBurnAt`, `FireSpread`, `FireSpreadQ1`, `UseTar`, `UseBucketOfWater`, `UseBucket`, `UseClothStrip`, `UseSieve`, `UseBandage`, `UseTree`, `UseBeanPlant`, `UseCornPlant`, `UseYuccaPlant`, `UseSkeleton`, `UseLoom`, `UseStatueHead`, `UseHeadlessStatue`, `UseGem`, `UseWater`, `ToggleDoor`, `UseTurtleBait`, `MountTurtle`, `DismountTurtle`, `UseTurtle`, `UseGunpowder`, `ReadJimmysNotes`, `Flash`, `UseCamera`, `UseFlashPowder`, `UseRope`, `UseDoor`, `UseYunapotliDoors`, `PlayDrum`, `UsePlachta`, `UseFire`, `UseHealing`, `UseMachine`, `UseSkin`, `UseCrystal`
-- `SRC/object.c`: `OBJ_getHead`, `OBJ_FindTypeAt`, `OBJ_GetHolderNPC`, `OBJ_FindNPCAt`, `OBJ_MoveCreatureParts`, `OBJ_DeleteCreatureParts`, `OBJ_SetInvObj`, `OBJ_GetCount`, `GiveObj`, `TakeObj`, `TestObj`, `TransferObj`
-- `SRC/rest.c`: `IsEdible`, `TryEatExclusive`, `TryEat`, `REST_FoesNear`, `REST_OthersNear`, `REST_LevelUp`, `REST_Command`
+- `SRC/objcmd.c`: `GetObjUser`, `Cutscene1`, `Cutscene3`, `Cutscene4`, `GetObjXOrVehicle`, `GetObjYOrVehicle`, `IsShoreTile`, `IsTreeTile`, `IsFlammableType`, `FailsDexCheck`, `FailsStrCheck`, `FailsIntCheck`, `UseTorch`, `UseLightSource`, `UseGrinder`, `UseBell`, `UseHammer`, `IsBridgeEndTile`, `UseFishingPole`, `UseDrink`, `CanLeaveVehicleAt`, `UseVehicle`, `UseFood`, `IsNotUsableInVehicle`, `LoadFlintlock`, `UseShovel`, `UseClay`, `UseHeatSource`, `UseKnife`, `FireBurnAt`, `FireSpread`, `FireSpreadQ1`, `UseTar`, `UseBucketOfWater`, `UseBucket`, `UseClothStrip`, `UseSieve`, `UseBandage`, `UseTree`, `UseBeanPlant`, `UseCornPlant`, `UseYuccaPlant`, `UseSkeleton`, `UseLoom`, `UseStatueHead`, `UseHeadlessStatue`, `UseGem`, `UseWater`, `ToggleDoor`, `UseTurtleBait`, `MountTurtle`, `DismountTurtle`, `UseTurtle`, `UseGunpowder`, `ReadJimmysNotes`, `Flash`, `UseCamera`, `UseFlashPowder`, `UseRope`, `UseDoor`, `UseYunapotliDoors`, `PlayDrum`, `UsePlachta`, `UseFire`, `UseHealing`, `UseMachine`, `UseSkin`, `UseCrystal`
+- `SRC/object.c`: `OBJ_getHead`, `OBJ_GetHolderNPC`, `OBJ_FindNPCAt`, `OBJ_MoveCreatureParts`, `OBJ_DeleteCreatureParts`, `OBJ_SetInvObj`, `GiveObj`, `TransferObj`
 - `SRC/spell.c`: `SPELL_CountCarried`, `OBJ_FindInContainer`, `SPELL_ReviveNPC`
-- `SRC/status.c`: `STAT_InvenScrollDown`, `STAT_InvenScrollUp`, `STAT_FindEquipSlot`, `STAT_FindEquipSlotByType`, `STAT_Unready`
+- `SRC/status.c`: `STAT_InvenScrollDown`, `STAT_InvenScrollUp`, `STAT_FindEquipSlotByType`
 - `SRC/talkdr.c`: `FindPartyMemberWithObj`, `TALK_ResolveAddress`, `TALK_Event`
 - `SRC/visible.c`: `VIS_IsInViewSquare`
 
@@ -63,7 +62,7 @@ the port equal to DOS only in the code they run. A function listed under "Never 
 | `SRC_S/LIB/LIBOPEN.C` | 2 of 2 (100%) | 30 of 41 (73%) |
 | `SRC_S/LIB/LIBREAD.C` | 1 of 1 (100%) | 9 of 9 (100%) |
 | `SRC_S/LIB/LIBSEEK.C` | 1 of 1 (100%) | 12 of 17 (70%) |
-| `SRC_S/LIB/LIBSIZE.C` | 1 of 1 (100%) | 12 of 15 (80%) |
+| `SRC_S/LIB/LIBSIZE.C` | 1 of 1 (100%) | 14 of 15 (93%) |
 | `SRC_S/LIB/LZC.C` | 3 of 3 (100%) | 60 of 88 (68%) |
 | `SRC_S/LIB/MEMORY.C` | 6 of 7 (85%) | 36 of 56 (64%) |
 | `SRC_S/LIB/screen.c` | 2 of 2 (100%) | 23 of 55 (41%) |
@@ -103,7 +102,7 @@ the port equal to DOS only in the code they run. A function listed under "Never 
 | File | Functions run | Lines run |
 |---|---|---|
 | `port/game/journey.c` | 2 of 6 (33%) | 11 of 83 (13%) |
-| `port/game/rpport.c` | 24 of 32 (75%) | 241 of 269 (89%) |
+| `port/game/rpport.c` | 25 of 33 (75%) | 246 of 274 (89%) |
 | `port/gfx/mcga.c` | 60 of 70 (85%) | 551 of 671 (82%) |
 | `port/gfx/vgadac.c` | 4 of 4 (100%) | 11 of 11 (100%) |
 | `port/savage/keep/stu_port_savage_osilib_calibdrv.c` | 1 of 1 (100%) | 11 of 11 (100%) |

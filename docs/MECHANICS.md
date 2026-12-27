@@ -974,6 +974,9 @@ The dream text is:
 
 > *Name* has a dream... He chases three animals through the jungle: a bear, a jaguar and a monkey. The path branches, each animal going a separate way. Does *Name* follow the bear, the jaguar or the monkey?
 
+The Avatar's own dream has no name in it (" has a dream...", "Does  follow the bear"):
+`TALK_GetNpcName` takes names from the conversation files, and the Avatar has none.
+
 The pronoun is "She" only for NPC 2. The Avatar's sex (`AvatarFemale`) is not
 consulted. Only the **first letter** of the typed answer counts. The input buffer
 starts out holding "Winona Ryder".
@@ -1126,7 +1129,7 @@ before the move.
 | Attack | 10 | `COMBAT_attack` C_1810_3B65 |
 | Get | 3, plus 3 for putting it in the pack | `CmdGet`, `AddInvObj`/`InsertObj` |
 | Drop/throw | 3 | `CmdDrop` C_1DBD_1960 |
-| Any object put into an actor's inventory | 3 (to the receiver) | `AddInvObj`, `InsertObj` |
+| Any object put into an actor's inventory | 3 (to the receiver; for a stack put in a bag, a byte past the table: `FINDINGS.md`) | `AddInvObj`, `InsertObj` |
 | Move (push) an object | 5 | `CmdMove` C_1DBD_26E8 |
 | Use | 5 | `CmdUse` C_1DBD_8276 |
 | Pass (space/Esc) | all remaining points (set to 0); followers regroup | `GameLoop` C_0359_1A65 |

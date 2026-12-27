@@ -381,6 +381,46 @@ feed = 40
 setup = "teleport 700 831 0; give avatar 0x1a 1 0 0 equip; give avatar 0x1a 5"
 keys = "space space space space t:weatherproof enter space space space space t:bye enter space f1 a right right right right enter space a right right right enter space left left"
 
+# Rest until sunset with Triolo, Aiela and Yunapotli (who does not eat): the meal, and a dream for each
+# of the three who have the experience for a level: the bear, the jaguar, and an answer that is
+# none of them (the highest attribute rises)
+[rest]
+feed = 40
+setup = """party 1 9 2:Aiela 11:Yunapotli; npc 2 status 0xc0; npc 11 status 0xc0; npc 2 mode 1; npc 11 mode 1; teleport 483 405 0; give avatar 0x5d 3; set Time_H 10;
+npc avatar exp 3300; npc 9 exp 6500; npc 2 exp 7000"""
+keys = "space space space space t:weatherproof enter space space space space t:bye enter space r y space t:bear enter space space t:jaguar enter space space t:x enter space space space"
+
+# Rest refused in combat and alone; no hours given; two hours, with a dream of the monkey; then until
+# sunrise
+[rest-refused]
+feed = 40
+setup = "teleport 483 405 0; set Time_H 20; npc avatar exp 3300"
+keys = "space space space space t:weatherproof enter space space space space t:bye enter space b r b space 1 r 0 r n t:x r n t:2 space t:monkey enter space r y space space"
+
+# Rest refused in the hut: people near, then (NPC 16, the chieftain, made hostile) a foe near
+[rest-noisy]
+feed = 40
+keys = "space space space space t:weatherproof enter space space space space t:bye enter space r space"
+
+[rest-foes]
+feed = 40
+setup = "npc 16 status |0x20"
+keys = "space space space space t:weatherproof enter space space space space t:bye enter space r space"
+
+# A meal heals the hurt (the Avatar, 40 to 45; not Triolo, 2 below his best), and a second one six
+# hours later does not. These two start from a game in progress, without the opening: a new game
+# gives everyone full hit points
+[rest-heal]
+feed = 40
+setup = "inprogress; teleport 483 405 0; give avatar 0x5d 1; set Time_H 10; set NextSleep 0; npc avatar hp 40; npc 9 hp 66"
+keys = "space f1 r y space f10 r n t:6 space"
+
+# The Avatar alone and without food: five hours, then no hours twice
+[rest-hungry]
+feed = 40
+setup = "inprogress; party 1; teleport 483 405 0; set Time_H 5; set NextSleep 0; npc avatar hp 40"
+keys = "space r n t:5 space r n t:0 r n space space"
+
 [_chargen]
 # SAVAGE.EXE X (no title, no introduction) from a fresh copy of the game, typed by KEYFEED.COM
 # (mode dos: Turbo C's kbhit and getch, which SAVAGE.EXE reads keys with):
