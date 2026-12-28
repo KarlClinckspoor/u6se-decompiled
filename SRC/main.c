@@ -256,6 +256,11 @@ extern union tHandler D_ED10;/*GrDriver*/
 	int16 key;
 	struct tClipInfo *savedClip;
 
+#ifndef __TURBOC__
+	/*where no key is asked for, give up as <ESC> does, as Ultima VI's port (its CR-051). DOS uses
+	  what its stack held: "retry" would open a missing file for ever before the console is ready*/
+	key = 27;
+#endif
 	/*end of file reached: not an error*/
 	if(OSI_ErrorCode == -1 && OSI_ErrorFunc == 5/*OSI_read*/)
 		if(IgnoreShortRead)

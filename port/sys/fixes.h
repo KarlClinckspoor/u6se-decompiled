@@ -4,8 +4,8 @@
  * as DOS does: the game's code tests them only in port-only lines (SRC/seport.h's SE_FIX, under
  * !__TURBOC__), so the DOS builds never see them. docs/port/FIXES.md.
  *
- * Ultima VI's code review (CR-001 to CR-022) is still to be run on the shared code (u6-decompiled's
- * docs/PROVING_A_PORT.md, "The same review on those games"); its faults that apply come here. */
+ * Ultima VI's code review (CR-001 to CR-147) has been checked against this code: docs/port/FIXES.md
+ * lists what applies. */
 #ifndef PORT_FIXES_H
 #define PORT_FIXES_H
 #include "rtfixes.h"
@@ -22,6 +22,9 @@ enum {
 	FIX_FULL_OBJECT_TABLE,  /* SE-008 (U6 CR-007): what does not fit as a block loads stays in its file */
 	FIX_ORCHID_XP,          /* SE-009: a hit on an orchid that lives on gives no experience */
 	FIX_MENU_MUSIC,         /* SE-010: SAVAGE.EXE's menu and ending play their song */
+	FIX_FISHING_WATER,      /* SE-011 (U6 CR-057): the fishing pole looks at all eight neighbours */
+	FIX_CONTAINER_SPILL,    /* SE-012 (Martian Dreams' MD-003): a deleted container spills all it held */
+	FIX_SHOP_WRAP,          /* SE-013 (Martian Dreams' MD-006): trade counts and prices do not wrap */
 	FIX_COUNT,
 	/* the enhancements: changes to what the original does by design (--enhance, enhance= in
 	 * seport.cfg), off by default like the fixes, recorded and replayed the same way. All but

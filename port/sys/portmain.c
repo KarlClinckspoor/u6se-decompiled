@@ -377,6 +377,9 @@ static void usage(void)
 		"                      possible (--replay starts at 1, --dos-replay at 0)\n"
 		"  --cpuspeed N        CpuSpeed, the delay loop's calibration (tests: DOS's under DOSBox-X)\n"
 		"  --game              start with GAME.EXE (a saved game with a character), not SAVAGE.EXE\n"
+		"  --menu              start with SAVAGE.EXE, the title and the main menu, also with the\n"
+		"                      setting \"Main menu at start\" off\n"
+		"  --settings          open the settings screen before the game starts\n"
 		"  --fixes LIST        fix the original game's faults: all, none, or names (--fixes list);\n"
 		"                      off by default (fixes= in seport.cfg, or the settings screen)\n"
 		"  --enhance LIST      changes to the original's design: all, none, or names (--enhance\n"
@@ -410,7 +413,7 @@ int main(int argc, char **argv)
 	char *game_args = 0;
 	const char *game_arg[6];
 	int n_game_arg = 0, recording = -1, test_run = 0, speed = -1;
-	int start_game = 0;
+	int start_game = 0, start_menu = 0, settings_now = 0, restarted = 0;
 	const char *fixes_opt = 0, *enhance_opt = 0, *video_path = 0, *journey = 0;
 
 	for (i = 1; i < argc; i++) {
@@ -443,6 +446,9 @@ int main(int argc, char **argv)
 		else if (!strcmp(a, "--no-recording")) recording = 0;
 		else if (!strcmp(a, "--recording")) recording = 1;
 		else if (!strcmp(a, "--game")) start_game = 1;
+		else if (!strcmp(a, "--menu")) start_menu = 1;
+		else if (!strcmp(a, "--settings")) settings_now = 1;
+		else if (!strcmp(a, "--restarted")) restarted = 1;	/* the port's own (blackbox.c) */
 		else if (!strcmp(a, "--fixes") || !strcmp(a, "--enhance")) {
 			int kind = !strcmp(a, "--fixes") ? KIND_FIX : KIND_ENHANCE;
 			const char *v = ARG;
@@ -564,17 +570,23 @@ int main(int argc, char **argv)
 	dos_base[0x414] = 0x02;
 	{
 		static uint8_t black[320 * 200], pal[768];
-		int16_t h;
-		uint16_t got = 0;
-		if (dosfs_open("SAVAGE.PAL", 0, &h) == 0) {
-			dosfs_read(h, pal, sizeof pal, &got);
-			dosfs_close(h);
+		int k;
+		/* until the game sets its palette: a 6x6x6 colour cube, 0 black, for the settings screen
+		 * ("Show this at start"), which picks the nearest colours */
+		for (k = 0; k < 216; k++) {
+			pal[k * 3] = (uint8_t)(k / 36 * 63 / 5);
+			pal[k * 3 + 1] = (uint8_t)(k / 6 % 6 * 63 / 5);
+			pal[k * 3 + 2] = (uint8_t)(k % 6 * 63 / 5);
 		}
 		plat_video_source(black, pal);
 		overlay_init(font);
 	}
 	plat_set_pump_hook(pump_hook_chain);
 	overlay_set_idle_hook(overlay_idle);
+	if (!video_path)	/* --video's music is at full volume, whatever the settings */
+		session_apply_music();
+	if (!hidden && !dos_replay && !record && !restarted && (settings_now || settings.settings_at_start))
+		overlay_run_modal();
 
 	if (watch)
 		se_rp_set_watch(dos_replay, game_home);
@@ -597,7 +609,10 @@ int main(int argc, char **argv)
 	 * music card; SAVAGE.EXE's: X, no introduction) */
 	session_only_game = dos_replay || record;
 	replaying = dos_replay != 0;
-	next_prog = start_game || session_only_game ? PROG_GAME : PROG_SAVAGE;
+	/* "Main menu at start" off: GAME.EXE too, which goes back to SAVAGE.EXE when the saved game has
+	 * no character, as in DOS. (--game-args without --game are SAVAGE.EXE's: tests) */
+	next_prog = start_game || session_only_game || (!settings.start_menu && !start_menu && !game_args) ?
+		PROG_GAME : PROG_SAVAGE;
 	snprintf(next_args[0], sizeof next_args[0], "%s", next_prog == PROG_GAME ? "GAME.EXE" : "SAVAGE.EXE");
 	next_argv[0] = next_args[0];
 	next_argc = 1;

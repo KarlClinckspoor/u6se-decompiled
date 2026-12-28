@@ -1119,6 +1119,34 @@ static int16 DosAssoc(int16 i) {
 	objTyp = GetType(objNum);
 	if(IsNPC(objNum) && (IsTyrannosaurus(objNum) || IsThreeTileCreature(objNum)))
 		OBJ_DeleteCreatureParts(objNum);
+#ifndef __TURBOC__
+	/*fix (SE-012, Martian Dreams' MD-003): FindInv/NextInv have one cursor, which what the loop
+	  calls moves. MoveObj of a filled bag leaves it on a map object, which ends the loop; InsertObj
+	  walks the owner's inventory (OBJ_CountInv) and leaves it at the end. What follows is not
+	  spilled: it stays linked as the contents of a freed slot. With the fix the first content is
+	  taken each time, every turn removing one: what the owner refuses falls to the map where the
+	  owner is, and a stack InsertObj added to another is deleted (it leaves it where it was).
+	  The contents of anything else (a body) are deleted, as meant: DeleteObj of a filled bag moves
+	  the cursor too. What follows it in the list is then the next object (OBJ_PurgeFarLocals)*/
+	if(SE_FIX(FIX_CONTAINER_SPILL) && !IsContainerType(objTyp)) {
+		int16 any = 0;
+		for(; (content = FindInv(objNum)) >= 0; any = 1)
+			DeleteObj(content);
+		LastSpilledObj = any ? Link[objNum] : -1;
+	} else if(SE_FIX(FIX_CONTAINER_SPILL)) {
+		int16 root, put;
+		for(root = objNum; GetCoordUse(root) != LOCXYZ; root = GetAssoc(root))
+			;
+		while((content = FindInv(objNum)) >= 0) {
+			put = root == objNum ? -1 : InsertObj(content, GetAssoc(objNum), GetCoordUse(objNum));
+			if(put >= 0 && put != content)
+				DeleteObj(content);
+			else if(put < 0 && MoveObj(content, GetX(root), GetY(root), GetZ(root)) < 0)
+				break;
+			LastSpilledObj = put >= 0 && put != content ? -1 : content;
+		}
+	} else
+#endif
 	/*spill the contents*/
 	for(content = FindInv(objNum); content >= 0; content = NextInv()) {
 		LastSpilledObj = content;
@@ -1708,6 +1736,30 @@ static int16 FixPutRest(int16 numObj, int16 blockId) {
 	return numObj + n;
 }
 
+/*before objects are written: each contained one's container must stand before it, after the same
+  object of the map, or __ObjSerialize's search for it runs off the buffer. DeleteObj's fault
+  (SE-012) leaves such things, and DOS then hangs in the save (seen with the session spill's things).
+  The port puts them in the object of the map they follow instead, fix or no fix*/
+static void HoldOrphans(void) {
+	int16 obj, q, top = -1;
+
+	for(obj = Link[0x100]; obj >= 0; obj = Link[obj]) {
+		if(GetCoordUse(obj) == LOCXYZ) {
+			top = obj;
+			continue;
+		}
+		if(top < 0 || ((int16)GetAssoc(obj) >= 0 && (int16)GetAssoc(obj) < 0x100))
+			continue;
+		for(q = top; q != obj && q != (int16)GetAssoc(obj); q = Link[q]);
+		if(q == obj) {
+			plat_log("object %d (type %Xh): its container %d is gone; now held by %d", obj, GetType(obj),
+				(int16)GetAssoc(obj), top);
+			SetCoordUse(obj, IsNPC(top) ? INVEN : CONTAINED);
+			SetAssoc(obj, top);
+		}
+	}
+}
+
 /*every block's kept records dropped (a new game, a restore)*/
 void FixDropRest(void) {
 	int16 i;
@@ -1779,6 +1831,9 @@ void FixDropRest(void) {
 
 	if(areaId < 0 || DiskFullChoice == 'R')
 		return;
+#ifndef __TURBOC__
+	HoldOrphans();
+#endif
 	numObj = 0;
 	baseX = (areaId & 7) << 7;
 	baseY = (areaId & 0x38) << 4;
@@ -2010,6 +2065,9 @@ void FixDropRest(void) {
 
 	if(z < 0 || z > 5 || DiskFullChoice == 'R')
 		return;
+#ifndef __TURBOC__
+	HoldOrphans();
+#endif
 	numObj = 0;
 	prev = 0x100;
 	obj = Link[0x100];

@@ -339,8 +339,9 @@ void bb_restart(const char *opt, const char *val)
 		args[n++] = (char *)opt;
 	if (val)
 		args[n++] = (char *)val;
+	args[n++] = "--restarted";
 	args[n] = 0;
-	plat_log("the port starts again: %s %s", opt ? opt : "a new game", val ? val : "");
+	plat_log("the port starts again: %s %s", opt ? opt : "", val ? val : "");
 	plat_shutdown();
 	exec_self(args);
 	exit(1);
@@ -359,8 +360,12 @@ void bb_restart_game(int argc, char **argv)
 			i++;	/* and its value */
 			continue;
 		}
+		if (i > 0 && (!strcmp(self_argv[i], "--game") || !strcmp(self_argv[i], "--menu") ||
+				!strcmp(self_argv[i], "--restarted")))
+			continue;
 		args[n++] = self_argv[i];
 	}
+	args[n++] = "--restarted";	/* not the settings screen again ("Show this at start") */
 	args[n++] = "--game";
 	for (i = 1; i < argc && argv[i] && n < 62; i++) {
 		args[n++] = "--game-arg";

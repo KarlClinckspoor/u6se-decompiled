@@ -1017,6 +1017,33 @@ resume afterwards*/
 	}
 }
 
+#ifndef __TURBOC__
+/*the port's fix shop-wrap (SE-013, Martian Dreams' MD-006): a script value too large for 16 bits is
+  stored as 7FFFh, it does not wrap (5 times 13108 flax is not 4). A variable is read back unsigned
+  (OP_VARINT), so every value from -8000h to FFFFh is kept bit for bit as DOS keeps it; it is
+  printed signed, so not FFFFh, which Martian Dreams' stores ("You would need -1")*/
+static int16 ShopSat16(long v) {
+	return v > 0xffffL ? 0x7fff : v < -0x8000L ? -0x8000 : (int16)v;
+}
+
+/*and OP_TAKEOBJ/OP_GIVEOBJ of more than 255 objects in amounts of at most 255, the quantity never
+  running into the quality byte; none for a negative count. Sets #T as OP_GIVEOBJ does (0: one
+  failed)*/
+static void ShopObjs(int take, int16 npc, int16 type, int16 quality, int16 n) {
+	int16 k, worked = 1;
+
+	for(; n > 0; n -= k) {
+		k = n > 0xff ? 0xff : n;
+		if(take)
+			TakeObj(npc, type, QualQuan(quality, k));
+		else if(GiveObj(npc, type, QualQuan(quality, k)) == -1)
+			worked = 0;
+	}
+	if(!take)
+		VarInt['T' - 0x37] = worked;
+}
+#endif
+
 /*execute one opcode (already read) of a statement;
 objNum is the npc being talked to.
 returns 0:ok, 1:syntax error, -1:unknown opcode*/
@@ -1074,6 +1101,11 @@ returns 0:ok, 1:syntax error, -1:unknown opcode*/
 				*pArrayElem = parse_factor();
 			} else if(varType == OP_VARINT) {
 				pVarInt = VarInt + varIdx;
+#ifndef __TURBOC__
+				if(SE_FIX(FIX_SHOP_WRAP))
+					*pVarInt = ShopSat16(parse_factor());/*the host's parse_factor returns an int: the whole value*/
+				else
+#endif
 				*pVarInt = parse_factor();
 			} else {/*String affectation*/
 				pStr = VarStr[varIdx];
@@ -1136,6 +1168,12 @@ returns 0:ok, 1:syntax error, -1:unknown opcode*/
 			arg1 = parse_factor();
 			arg2 = parse_factor();
 			arg3 = parse_factor();
+#ifndef __TURBOC__
+			if(SE_FIX(FIX_SHOP_WRAP) && (arg3 > 0xff || arg3 < 0)) {
+				ShopObjs(opcode == OP_TAKEOBJ, arg0, arg1, arg2, arg3);
+				break;
+			}
+#endif
 			if(opcode == OP_TAKEOBJ) {
 				TakeObj(arg0, arg1, QualQuan(arg2, arg3));
 			} else {

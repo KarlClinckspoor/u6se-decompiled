@@ -30,7 +30,7 @@ const char *bb_home(void);    /* the home folder (a replay's game runs in anothe
  * them, at most max, went to names */
 int bb_list(char names[][64], int max);
 
-/* The port starts again with its home folder and these (0: none): --replay NAME, or nothing for a
+/* The port starts again with its home folder and these (0: none): --replay NAME, or --menu for a
  * new game. The caller has ended the session. Does not return. */
 void bb_restart(const char *opt, const char *val);
 

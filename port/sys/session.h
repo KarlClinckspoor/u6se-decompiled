@@ -12,6 +12,9 @@ const char *session_begin_replay(const char *name, const char **home, const char
  * game in it is kept in backups/ first */
 void session_end(void);
 
+/* the music's volume from the settings (0 when it is off) */
+void session_apply_music(void);
+
 /* main's, for "Take over": what follows is no longer the recording's */
 void session_left_replay(void);
 

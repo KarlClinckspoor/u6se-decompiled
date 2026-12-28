@@ -15,6 +15,9 @@
 #include "osi.h"
 #include "overlay.h"
 #include "plat.h"
+#include "rtgame.h"
+#include "settings.h"
+#include "strax.h"
 
 #include <stdio.h>
 #include <stdlib.h>
@@ -190,7 +193,28 @@ void session_take_over(void)
 
 int session_replay_speed(void) { return osi_replay_speed(); }
 void session_set_replay_speed(int speed) { osi_set_replay_speed(speed); }
-void session_apply_settings(void) {}
+
+/* a row of the settings screen changed: the window, the sound effects and the music follow at once.
+ * The window is the settings' from then on, not the command line's (--scale, --fullscreen, ...) */
+void session_apply_settings(void)
+{
+	PlatConfig c;
+	memset(&c, 0, sizeof c);
+	c.scale = settings.scale;
+	c.fullscreen = settings.fullscreen;
+	c.aspect = settings.aspect;
+	c.integer_scale = settings.integer_scale;
+	c.audio = 1;
+	c.volume = settings.sound ? settings.volume : 0;
+	c.title = rt_game.title;
+	plat_apply_config(&c);
+	session_apply_music();
+}
+
+void session_apply_music(void)
+{
+	strax_set_volume(settings.music ? settings.music_volume : 0);
+}
 
 int session_can_start_new_game(void) { return !osi_replaying() && !took_over; }
 
@@ -211,5 +235,5 @@ void session_new_game(void)
 	if (hostfs_exists(src))
 		remove(src);
 	plat_log("new game: the saved game before it is in %s", kept);
-	restart(0, 0);
+	restart("--menu", 0);	/* the title, also with "Main menu at start" off */
 }

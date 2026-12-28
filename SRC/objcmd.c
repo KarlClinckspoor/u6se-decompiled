@@ -788,6 +788,13 @@ void FireSpreadQ1(int16, int16, int16);
 	value = 0;
 	for(i = 0; i < strlen(str); i ++) {
 		if(str[i] >= '0' && str[i] <= '9') {
+#ifndef __TURBOC__
+			/*fix (SE-013): the number stops at 7FFFh, it does not wrap*/
+			if(SE_FIX(FIX_SHOP_WRAP) && value > (0x7fff - (str[i] - '0')) / 10) {
+				value = 0x7fff;
+				continue;
+			}
+#endif
 			value = value * 10 + (str[i] - '0');
 			continue;
 		}
@@ -2520,7 +2527,12 @@ static int16 EnhOpenBag(int16 actor, int16 obj) {
 			if(i == 1 && j == 1)
 				continue;
 			/*(i for both coordinates: only the diagonal is looked at)*/
+#ifndef __TURBOC__
+			/*fix (SE-011, Ultima VI's CR-057): all eight neighbours, as meant*/
+			if(GetTileAtXYZ(x + i - 1, y + (SE_FIX(FIX_FISHING_WATER) ? j : i) - 1, MapZ) == 0xc) {
+#else
 			if(GetTileAtXYZ(x + i - 1, y + i - 1, MapZ) == 0xc) {
+#endif
 				if(OSI_rand(0, 4) == 0) {
 					if(AddInvObj(0xd5, INVEN, 1, actor) != -1)
 						CON_printf("\nYou caught a fish!\n");

@@ -24,8 +24,8 @@ readable Ultima VI decompilation, [u6-decompiled](https://github.com/KarlClincks
 ## The native port
 
 On the `portable` branch the same sources also build a native port for Windows, Linux and macOS
-(SDL2), with the AdLib music, a settings screen (F11), and optional fixes of ten faults of the
-original game and six enhancements, off by default. The port is checked against the original DOS program: 106 recorded
+(SDL2), with the AdLib music, a settings screen (F11), and optional fixes of 13 faults of the
+original game and six enhancements, off by default. The port is checked against the original DOS program: 110 recorded
 sessions, one of them the whole quest, replay in it with the same game state, memory, screen and
 saved games, at every step.
 Downloads are on the Releases page; you need your own copy of the game.

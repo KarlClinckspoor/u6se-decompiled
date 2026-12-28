@@ -86,6 +86,17 @@ extern ShowObjects(void);/*ShowObjects: draw the map window*/
 	{6,6,6,7,7,8,8,9},
 	{7,7,7,8,8,9,9,10}
 };
+#ifdef __TURBOC__
+#define DISTANCE(dx, dy) DistanceTable[dx][dy]
+#else
+/*peering underground (mode 2) goes past the table's 8x8: DOS reads the variables after it (the
+  queue's visited_w and visited_r, then steps, wall shapes...), as Ultima VI's port (its CR-141)*/
+static int __DosDistance(int i) {
+	signed char *p = i < 64 ? (signed char *)DistanceTable + i : (signed char *)se_dos_near(0x06A2 + i, 1);
+	return p ? *p : 0;
+}
+#define DISTANCE(dx, dy) __DosDistance((dx) * 8 + (dy))
+#endif
 
 /*flood fill queue (ring buffer of 256 in D_BB04/D_BC04)*/
 /*06E2*/static unsigned char visited_w = 0;
@@ -197,7 +208,7 @@ static /*C_09DA_00D2*/VIS_Enqueue(int16 x, int16 y) {
 		AreaOffset += AreaOffset << 2;
 		AreaOffset += curX;
 
-		light = 4 - DistanceTable[abs(curX - x)][abs(curY - y)] + lightBase;
+		light = 4 - DISTANCE(abs(curX - x), abs(curY - y)) + lightBase;
 		if(light < 0)
 			light = 0;
 		else if(light > 4)
@@ -219,7 +230,7 @@ static /*C_09DA_00D2*/VIS_Enqueue(int16 x, int16 y) {
 						) VIS_Enqueue(curX, curY);
 					} else if(mode == 2) {/*for peer*/
 						VIS_Enqueue(curX, curY);
-					} else if(DistanceTable[abs(curX - x)][abs(curY - y)] <= lightBase + 3) {
+					} else if(DISTANCE(abs(curX - x), abs(curY - y)) <= lightBase + 3) {
 						VIS_Enqueue(curX, curY);
 					}
 				}

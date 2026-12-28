@@ -28,6 +28,9 @@ Ultima VI's port (u6-decompiled's docs/port/FIXES.md).
 | `full-object-table` | SE-008 (U6 CR-007) | When the areas being loaded do not fit in the object table (2,815 objects), the rest of the area is dropped (`SRC/object.c`, `__ObjectsDeserialize`), and the next unload or save writes the areas without it. In the test 306 objects were lost: 16 of an area and every object of the two after it, Triolo's things among them. | The objects that do not fit stay in the area's file and are written back with it. They are not in the world while the table is that full. |
 | `orchid-xp` | SE-009 | Hitting a carnivorous orchid's tip (type 11Ah) without killing it gives the attacker experience equal to the hit points it has left. Killing a tip while the core lives gives a leftover value too. OrchidLoseHP (`SRC/combat.c`) falls off its end with them in AX, LoseHP returns its value, and `__DoHit` passes it to `AddXP`. Found by `tools/se/missing_returns.py`. | Only the orchid's death gives experience (10, as before). |
 | `menu-music` | SE-010 | SAVAGE.EXE's main menu (and the character creation after it, which starts no song of its own) and its ending are silent. Both start their song (music.lzc's song 0) only when the music flag `D_353E` is -1, and `main` only ever sets it to 0 or 1 (`SRC_S/main.c`: MainMenu, Endgame). Martian Dreams' MARTIAN.EXE tests `musicOn == 1` at the same places: Origin fixed it there. | With the music on, the menu and the ending start the song. |
+| `fishing-water` | SE-011 (U6 CR-057) | `UseFishingPole` (`SRC/objcmd.c`) looks for deep water with the same offset for x and y, so only to the north-west and the south-east. On 2,376 shore squares of the map, beside deep water on another side, it says "You need to stand next to deep water". | All eight neighbours count. |
+| `container-spill` | SE-012 (Martian Dreams' MD-003) | A container that goes away spills what it held (`SRC/object.c`, `DeleteObj`). Moving a filled bag out moves the cursor the loop walks with, so everything after that bag stays behind as the contents of a freed slot: lost. Worse, the next save or area change may never end: `__ObjSerialize` looks backwards for the freed container, and in the test DOS hung there (2026-12-28). With the fix off the port does not hang: it puts such things in the object they follow (`HoldOrphans`). | The loop starts again at the first thing left until there is none. A body's things still go away with it, as meant: in this game a body is no container. |
+| `shop-wrap` | SE-013 (Martian Dreams' MD-006) | A trader's price is worked out in 16 bits (`SRC/talkdr.c`), and the amount given or taken in 8. 13,108 pinde at 5 flax each come to 65,540, which wraps to 4: the party pays 4 flax. | A number typed or worked out stops at 32,767 instead of wrapping, and amounts over 255 are handed over in several stacks. "You would need 32767 flax, and you have but 23." |
 
 Ultima VI's other faults were checked against Savage Empire's code:
 - **Fixed by Origin in Savage Empire:** CR-005, the healer's body (SE searches the healer's own inventory).
@@ -164,8 +167,51 @@ Ultima VI's other faults were checked against Savage Empire's code:
   (96 objects just across it): the area's origin had moved at every load. Ultima VI's fix was
   tried and never fired, so it was left out.
 
-Ultima VI's critical and high faults, CR-001 to CR-022, have all been checked against Savage
-Empire's code. The review's 39 medium and 85 low ones (CR-023 on) are still to look at.
+- **fishing-water (SE-011), container-spill (SE-012), shop-wrap (SE-013):** the sessions `use-fishing`,
+  `spill` and `talk-wrap`, recorded in DOS, each showing the fault; with the fix the run goes its
+  own way (`tests/replay/sessions.toml` says how).
+
+### Ultima VI's medium and low faults (CR-023 to CR-147)
+
+CR-001 to CR-022 are above. The rest was compared with Savage Empire's code by reading
+(2026-12-28). Only CR-057, the fishing pole, became a fix. What was found:
+
+**Still in this game, with an effect a player could meet.** Not fixed, and the port does as DOS does:
+
+| Finding | Where | What happens |
+|---|---|---|
+| CR-040 | `__NewPathIndex` (`SRC/npctrack.c`) | People left walking on another level keep their path slots. With all eight held, nobody new is sent on their way until those people's next scheduled hour. |
+| CR-045 | `__DoOnPath` | Someone blocked beside their goal tests the wrong square, and keeps trying instead of starting what they came to do. |
+| CR-046 | `EGG_hatchArea` (`SRC/egg.c`) | With the party within 16 squares of x or y 0, no egg underground hatches. 30 eggs lie at x or y below 24. |
+| CR-056 | `MoveFollowers` | Each follower pays its 5 movement points twice a step. (The drag-under part is not in this game.) |
+| CR-038 | `CmdGet` (`SRC/objcmd.c`) | With another member's inventory shown, a lit torch is taken without looking for a free hand. |
+| CR-072 | `COMBAT_AI_Tangle` (`SRC/combat.c`) | A vine that grew toward its target may grow again at random in the same turn. |
+| CR-113 | `PartyAdvance` | Sliding along a wall after a blocked diagonal costs the diagonal's 5 extra points. |
+| CR-128 | `IsNpcOnScreen` (`SRC/talkdr.c`) | Someone on another level at the same place counts as in view. |
+
+**Still in the code, rare or without effect:** CR-029 and CR-094 (a full table's -1 used unchecked:
+`SPELL_Help`, `CmdDrop`), CR-036 (Get and Use on nothing look at object -1's place), CR-048 (an
+explosion's trails wait for one that stops, but here each flies one square and still arrives),
+CR-065 (the disk prompt's drive, floppies only), CR-073 to CR-075, CR-101 and CR-102 (the "more"
+prompt), CR-107, CR-108 (Triolo's map at the world's edge), CR-114, CR-115 to CR-117, CR-120, CR-125,
+CR-127, CR-136, CR-138 to CR-140, CR-142, CR-143. CR-060 is in [FINDINGS.md](../FINDINGS.md).
+
+**Handled in the port:** CR-051 (a file missing before the console is ready could be asked for again
+for ever; it now gives up), CR-141 (Triolo's map underground read past the table of distances; it now
+reads what DOS has there: session `peer-deep`), CR-053, CR-121 and CR-122. CR-054 (a string variable
+printed as a format) is still open to a `%`, but no script of this game prints one that way.
+
+**Fixed by Origin in this game:** CR-030, CR-037, CR-039, CR-059, CR-069, CR-100, CR-111 (the
+conversation that cannot be opened), CR-112.
+
+**Cannot happen:** CR-049: nothing that stacks is heavy enough to overflow a weight.
+
+**Not in this game:** the spells, spellbook and staffs (CR-023, 027, 028, 050, 077 to 092), the night
+watch and its meal (CR-024 to 026), the triple crossbow, formations, karma, mirrors and arrests
+(CR-031 to 034, 041 to 044, 067, 068, 070, 071), books, potions, gems and other objects' uses
+(CR-035, 058, 062, 063, 093, 095, 097), several creatures from one egg's kinds (CR-047), winds and hail
+(CR-061, 110: code left, never called), the end's date (CR-055), inns (CR-129), ambient sounds (CR-131,
+147). The other low ones are leftovers or oddities of code this game does not share.
 
 ## Enhancements
 

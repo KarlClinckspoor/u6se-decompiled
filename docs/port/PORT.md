@@ -44,14 +44,17 @@ usual GOG folders on Windows.
   (a key skips them), then the main menu (The Story So Far, Create New Character, About The
   Savage Empire, Journey Onward). A new character goes on to the game. With the setting "Main menu at
   start" off, or `--game`, the port goes straight to the game when the saved game has a
-  character. A saved game without one always goes back to the menu, as `GAME.EXE` does in DOS.
+  character (`--menu`: the title this time). A saved game without one always goes back to the menu,
+  as `GAME.EXE` does in DOS. With "Show this at start" on, or `--settings`, the settings screen
+  opens first, and closing it goes on.
 - **The ending** plays as in DOS, when the game runs `SAVAGE.EXE` for it, then the port exits.
 - **Music**: the AdLib music, through STRAX.DRV's AdLib driver in C (`runtime/wou/strax.c`) on an
   emulated OPL chip (Nuked OPL3). The game needs expanded memory for its music, and the port
   provides it, as a DOS machine with EMS does.
 - **Saving and loading** are the game's own: Ctrl+S saves (it asks first). Quitting or closing
   the window does not save.
-- **F11**: the settings screen. The game is paused while it is open.
+- **F11**: the settings screen, in the title and menu too. The game is paused while it is open.
+  Display and Sound changes take effect at once; a row that waits for the next start says so.
   - Display: fullscreen (also Alt+Enter), window scale, 4:3 aspect, whole-number scaling.
   - Sound: the sound effects and their volume; the music and its volume.
   - Game: the game folder, recording on/off, the Hero's journey on/off, "Open in Cartographer"
@@ -64,7 +67,7 @@ usual GOG folders on Windows.
 
 ## Fixes of the original's faults
 
-The port can fix ten faults of the original game. They are **off by default**, and off the port
+The port can fix 13 faults of the original game. They are **off by default**, and off the port
 plays exactly as DOS does. Turn them on in the settings screen's Fixes tab (F11), with
 `--fixes all` or `--fixes NAME,NAME`, or with `fixes=` in `seport.cfg`; `se --fixes list` lists
 them. The choice applies from the next start.
@@ -81,6 +84,9 @@ them. The choice applies from the next start.
 | `full-object-table` | Objects are lost for good when an area loads with the object table full. |
 | `orchid-xp` | Hitting a carnivorous orchid without killing it gives experience. |
 | `menu-music` | The main menu, character creation and the ending are silent. |
+| `fishing-water` | A fishing pole only works with deep water to the north-west or south-east, not on the other six sides. |
+| `container-spill` | When a bag goes away with a filled bag inside, what came after the filled one is lost. |
+| `shop-wrap` | Asking a trader for thousands of something wraps the price around: 13,108 pinde for 4 flax. |
 
 What each one does, how it is built and how it is tested: [FIXES.md](FIXES.md).
 
@@ -165,6 +171,8 @@ or its replay.
     --data DIR          the game folder (remembered)
     --home DIR          where settings and saved games go
     --game              start with GAME.EXE (a saved game with a character), not SAVAGE.EXE
+    --menu              start with the title and menu, also with "Main menu at start" off
+    --settings          open the settings screen before the game starts
     --fixes LIST        fix the original's faults: all, none, or names (--fixes list); off by default
     --enhance LIST      the enhancements: all, none, or names (--enhance list); off by default
     --replay NAME       watch a recording of recordings/ (--speed N: 1, 2, 4, 8, or 0 for full speed)
@@ -199,7 +207,7 @@ MSVC's own compiler does not take the game's C89; MinGW and clang do. Cross-comp
 ## How it is checked
 
 The port is proved equal to the original DOS program, not just tested by playing:
-- **106 recorded sessions** of `GAME.EXE` (walking, looking, getting, dropping, moving, readying,
+- **110 recorded sessions** of `GAME.EXE` (walking, looking, getting, dropping, moving, readying,
   throwing, resting, using things of every kind, the raft and the turtle, combat, the creatures
   and how they behave, grenades, trees and boulders, conversations, the paths people take, Triolo's
   spells, crafting, the inventory, saving, a long run across the map, the endgame,
@@ -249,6 +257,5 @@ shipped beside `se`). A `port-v*` tag publishes them as a release, with
 ## Not in this version
 
 - Sound cards other than the AdLib, and video modes other than VGA.
-- Playing a recording from the settings screen, as Ultima VI's port does.
-- The faults of medium and low severity found by Ultima VI's code review, not yet checked
-  against Savage Empire's code.
+- Fixes for the smaller faults Ultima VI's code review found that this game shares:
+  [FIXES.md](FIXES.md) lists them.

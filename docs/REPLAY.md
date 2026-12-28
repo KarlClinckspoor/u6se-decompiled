@@ -140,7 +140,7 @@ made with `rp.py check` when missing, or for all with `--dos`). Each is replayed
 fixes off, which must be identical to DOS. Then it runs with the fix the session shows (its
 `fix` in `sessions.toml`) and with `--fixes all`, which must differ from DOS; a session without
 a fix must stay identical with `--fixes all`. The ending sessions must give their `ending`, then
-`ending_fixed`. It prints a table and fails if any check does: 221 checks over 106 sessions.
+`ending_fixed`. It prints a table and fails if any check does: 232 checks over 110 sessions.
 (`verify` has 13 more: 7 of the enhancements and 6 of SAVAGE.EXE.)
 
 The session `quest` is the whole game, from a new character to the ending (2141 checkpoints). Its

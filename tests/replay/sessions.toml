@@ -921,6 +921,47 @@ feed = 40
 setup = "inprogress; party 1 9; teleport 580 124 0; npc 56 mode 0; npc avatar hp 20; npc 9 hp 31; npc 9 status |8; npc 4 status 0x90; npc 4 hp 0; give avatar 0xf9 0 4; give avatar 0xf9 0 0x20; give 9 0xd2 23"
 keys = "space t up enter space space t:heal enter space space space space space space space t:trade enter space space p t:2 enter y t:9 enter c t:1 enter f t:heal enter space space space space t:bye enter f10 space"
 
+# Trade amounts that wrap at 16 bits (fix SE-013, shop-wrap): Triolo has 23 flax and asks Kunawo for
+# 13108 pinde, at 5 flax each: 65540, stored as 4. DOS takes 4 flax and gives 52 pinde (13108's low
+# byte) of quality 33h. With the fix: "You would need 32767 for that much" (the number stops there)
+[talk-wrap]
+fix = "shop-wrap"
+feed = 40
+setup = "inprogress; party 1 9; teleport 580 124 0; npc 56 mode 0; give 9 0xd2 23"
+keys = "space t up enter space space t:trade enter space space p t:13108 enter space space t:bye enter space f2 space"
+
+# The fishing pole beside deep water that is not on the north-west or south-east corner (fix SE-011,
+# fishing-water; Ultima VI's CR-057): at 112,010 it lies to the east and north-east. DOS: "You need to
+# stand next to deep water", every time. With the fix the pole is cast (one try in five has a fish)
+[use-fishing]
+fix = "fishing-water"
+feed = 40
+setup = "inprogress; party 1; teleport 274 16 0; give avatar 0xd4"
+keys = "space f1 u tab right enter space u tab enter space space"
+
+# Local things that go away with a filled bag inside (fix SE-012, container-spill; Martian Dreams'
+# MD-003): beside the party a local basket (B7h) holding a pouch (B6h) with a knife (19h), a lei (87h)
+# and a paddle (0Ch), and a local body (a shaman's, 13Ah) holding the same. The debug command's "go
+# to" takes the party 63 squares east, so OBJ_PurgeFarLocals deletes both, then back to see.
+# DOS: only the pouch lies there, with its knife; what came after it in the basket is left as the
+# contents of a freed slot. With the fix the pouch, the lei and the paddle of the basket lie there. The
+# body's things are deleted with it, as meant. No save here: DOS hangs in it, looking for the freed
+# container (__ObjSerialize); the port does not (object.c's HoldOrphans)
+[spill]
+fix = "container-spill"
+feed = 40
+setup = """inprogress debug; party 1; teleport 410 290 0; place 0xb7 409 290 0 local; put 0xb6 open; put 0x19; close; put 0x87; put 0x0c;
+place 0x13a 411 290 0 local; put 0xb6 open; put 0x19; close; put 0x87; put 0x0c"""
+keys = "space altnum+214 t:1d9 enter t:122 enter t:0 enter space space altnum+214 t:19a enter t:122 enter t:0 enter space space"
+
+# Triolo looks down on the map underground (Heluzz with pinde): the light spreads over the whole area,
+# further than visible.c's 8x8 table of distances, and DOS reads the variables after it (Ultima VI's
+# CR-141)
+[peer-deep]
+feed = 40
+setup = "inprogress; party 1 9; teleport 205 151 3; give 9 0x56; give 9 0x37 5"
+keys = "space f2 u tab down enter tab right enter space space space"
+
 # Triolo's Secret Cheaters Menu (talk flag 6 of the Avatar, the debug commands'): things and flags
 [talk-cheat]
 feed = 40
