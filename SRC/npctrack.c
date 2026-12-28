@@ -56,6 +56,14 @@ typedef struct {
 	unsigned char /*_0c40*/PTH_resist[AREA_H][AREA_W];
 } t40x40;
 
+/*the cost of entering a square. PTH_FindPath looks at the squares past the area's edge too, which
+  PTH_Visit then refuses: DOS reads the bytes beside the row, the port nothing*/
+#ifdef __TURBOC__
+#define PTH_RESIST(y, x) _ScratchBuf->PTH_resist[y][x]
+#else
+#define PTH_RESIST(y, x) ((y) >= 0 && (y) < AREA_H && (x) >= 0 && (x) < AREA_W ? _ScratchBuf->PTH_resist[y][x] : 0xff)
+#endif
+
 /*console*/
 extern cdecl CON_printf(unsigned char far *format, ...);/*CON_printf*/
 /*map*/
@@ -447,6 +455,12 @@ extern int16 D_EBCA;/*PTH_Found*/
 	int16 isSmall;
 	int16 otherObj;
 	int16 canEnter;
+	/*never set when a big creature "moves" to the square it is on (EGG_hatches' random places): DOS
+	  tests the squares the stack says*/
+	STACK_JUNK_SET(ownSide_x, 0);
+	STACK_JUNK_SET(ownSide_y, 0);
+	STACK_JUNK_SET(destSide_x, 0);
+	STACK_JUNK_SET(destSide_y, 0);
 
 	canLeave = 0;
 	ownSideTerrain = -1;
@@ -1915,10 +1929,10 @@ c_0faa:
 		cost = _ScratchBuf->PTH_map[y][x];
 		flag_80 = cost & 0x80;
 		cost &= 0x7f;
-		PTH_Visit(cost + _ScratchBuf->PTH_resist[y][x - 1], x - 1, y, flag_80);
-		PTH_Visit(cost + _ScratchBuf->PTH_resist[y][x + 1], x + 1, y, flag_80);
-		PTH_Visit(cost + _ScratchBuf->PTH_resist[y - 1][x], x, y - 1, flag_80);
-		PTH_Visit(cost + _ScratchBuf->PTH_resist[y + 1][x], x, y + 1, flag_80);
+		PTH_Visit(cost + PTH_RESIST(y, x - 1), x - 1, y, flag_80);
+		PTH_Visit(cost + PTH_RESIST(y, x + 1), x + 1, y, flag_80);
+		PTH_Visit(cost + PTH_RESIST(y - 1, x), x, y - 1, flag_80);
+		PTH_Visit(cost + PTH_RESIST(y + 1, x), x, y + 1, flag_80);
 		/*bucket empty: advance to the next non-empty one*/
 		if(_ScratchBuf->PTH_rank[PTH_Cur] < 0) {
 			while(PTH_Cur < PTH_MaxCost && _ScratchBuf->PTH_rank[PTH_Cur] < 0)
@@ -2139,6 +2153,24 @@ c_0faa:
 	SubMov(objNum, 5);
 }
 
+#ifndef __TURBOC__
+/*the signed byte at DS:off, for __DoOnPath's DirIncrX[info] (DS:00AC) and DirIncrY[info]
+  (DS:00B4) with a whole path byte (4 and up): DirIncrY, DirNames' eight near pointers (the
+  names' offsets, 00E7 and on), then GAME.EXE's options. Past them are strings and tables, which
+  hold no offset a path can meet but by a goal 32 squares away: 127, no square's*/
+static int __DosPathByte(unsigned off) {
+	static const unsigned char dirNames[16] = {
+		0xe7,0,0xed,0,0xf7,0,0xfc,0,6,1,0xc,1,0x16,1,0x1b,1
+	};
+	signed char *p;
+
+	if(off >= 0xbc && off < 0xcc)
+		return (signed char)dirNames[off - 0xbc];
+	p = off < 0xe6 ? (signed char *)se_dos_near(off, 1) : 0;
+	return p ? *p : 127;
+}
+#endif
+
 /*follow the stored path one step (AI_ONPATH): slot = Leader[npc],
  PathCounter[slot] = current entry, PathTries[slot] = steps already done
  in it. At the end of the path the schedule action starts if the NPC is
@@ -2176,7 +2208,11 @@ c_0faa:
 		PathObject[index] = 0;
 		/*blocked right next to the goal: good enough
 		(note: DirIncrX[info] uses the raw path byte, not (info & 3) << 1)*/
+#ifndef __TURBOC__
+		if(GetX(objNum) + __DosPathByte(0xac + info) == x && GetY(objNum) + __DosPathByte(0xb4 + info) == y)
+#else
 		if(GetX(objNum) + DirIncrX[info] == x && GetY(objNum) + DirIncrY[info] == y)
+#endif
 			StartScheduleAction(objNum);
 	}
 }
@@ -2328,7 +2364,14 @@ c_0faa:
 			/*Leader[] holds the furniture kind (index in FurnitureTypes)*/
 			PTH_Index = __NewPathIndex();
 			if(PTH_Index < 8) {
+#ifndef __TURBOC__
+				/*one kind is left in the table: for the others DOS takes the variables after it
+				  (AllowNPCTeleport, StepMovesParts...)*/
+				int16 *p = (int16 *)se_dos_near(0xD34 + 2 * Leader[objNum], 2);
+				PTH_FindPath(objNum, -1, p ? *p : 0);
+#else
 				PTH_FindPath(objNum, -1, FurnitureTypes[Leader[objNum]]);
+#endif
 				SubMov(objNum, 5);
 			} else {
 				MovePts[objNum] = 0;
@@ -2460,7 +2503,12 @@ c_0faa:
 				schedEntry = SchedIndex[objNum] + SchedPointer[objNum];
 				xyz = Schedule[schedEntry].xyz;
 				PTH_FindPath(objNum, GetCoordX(xyz), GetCoordY(xyz));
+#ifndef __TURBOC__
+				/*the limit first: DOS reads the byte past the eight slots too, to no effect*/
+				while(PTH_Index < 8 && PathObject[PTH_Index])
+#else
 				while(PathObject[PTH_Index] && PTH_Index < 8)
+#endif
 					PTH_Index ++;
 				if(PTH_Index == 8)
 					break;

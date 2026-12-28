@@ -6,7 +6,7 @@ the port equal to DOS only in the code they run. A function listed under "Never 
 
 | Part | Functions run | Lines run |
 |---|---|---|
-| GAME.EXE's sources (`SRC/`) | 430 of 481 (89%) | 9188 of 12035 (76%) |
+| GAME.EXE's sources (`SRC/`) | 448 of 482 (92%) | 10062 of 12045 (83%) |
 | SAVAGE.EXE's sources (`SRC_S/`) | 106 of 143 (74%) | 1595 of 2674 (59%) |
 | the port's own C (`port/`) | 216 of 505 (42%) | 1914 of 10090 (18%) |
 | the shared runtime (`runtime/`) | 240 of 376 (63%) | 1816 of 3430 (52%) |
@@ -15,39 +15,38 @@ the port equal to DOS only in the code they run. A function listed under "Never 
 
 | File | Functions run | Lines run |
 |---|---|---|
-| `SRC/combat.c` | 59 of 66 (89%) | 1064 of 1506 (70%) |
-| `SRC/console.c` | 34 of 38 (89%) | 819 of 1053 (77%) |
+| `SRC/combat.c` | 65 of 66 (98%) | 1341 of 1510 (88%) |
+| `SRC/console.c` | 34 of 38 (89%) | 827 of 1053 (78%) |
 | `SRC/disk.c` | 4 of 7 (57%) | 52 of 123 (42%) |
-| `SRC/egg.c` | 6 of 7 (85%) | 126 of 150 (84%) |
-| `SRC/gameloop.c` | 13 of 16 (81%) | 548 of 809 (67%) |
-| `SRC/gfx.c` | 21 of 24 (87%) | 470 of 603 (77%) |
+| `SRC/egg.c` | 6 of 7 (85%) | 137 of 150 (91%) |
+| `SRC/gameloop.c` | 13 of 16 (81%) | 579 of 809 (71%) |
+| `SRC/gfx.c` | 21 of 24 (87%) | 472 of 603 (78%) |
 | `SRC/main.c` | 10 of 11 (90%) | 222 of 309 (71%) |
-| `SRC/map.c` | 12 of 13 (92%) | 292 of 361 (80%) |
-| `SRC/music.c` | 13 of 13 (100%) | 127 of 149 (85%) |
-| `SRC/npctrack.c` | 38 of 50 (76%) | 867 of 1326 (65%) |
-| `SRC/objcmd.c` | 96 of 101 (95%) | 2130 of 2515 (84%) |
-| `SRC/object.c` | 65 of 69 (94%) | 1061 of 1189 (89%) |
+| `SRC/map.c` | 13 of 13 (100%) | 329 of 361 (91%) |
+| `SRC/music.c` | 13 of 13 (100%) | 137 of 149 (91%) |
+| `SRC/npctrack.c` | 48 of 51 (94%) | 1201 of 1332 (90%) |
+| `SRC/objcmd.c` | 96 of 101 (95%) | 2133 of 2515 (84%) |
+| `SRC/object.c` | 65 of 69 (94%) | 1086 of 1189 (91%) |
 | `SRC/rest.c` | 7 of 7 (100%) | 184 of 201 (91%) |
-| `SRC/spell.c` | 10 of 12 (83%) | 245 of 333 (73%) |
+| `SRC/spell.c` | 11 of 12 (91%) | 264 of 333 (79%) |
 | `SRC/status.c` | 22 of 25 (88%) | 344 of 374 (91%) |
-| `SRC/talk.c` | 2 of 2 (100%) | 31 of 33 (93%) |
-| `SRC/talkdr.c` | 14 of 15 (93%) | 447 of 838 (53%) |
+| `SRC/talk.c` | 2 of 2 (100%) | 32 of 33 (96%) |
+| `SRC/talkdr.c` | 14 of 15 (93%) | 563 of 838 (67%) |
 | `SRC/visible.c` | 4 of 5 (80%) | 159 of 163 (97%) |
 
 ### Never run
 
-- `SRC/combat.c`: `ComputeLevel`, `DeviceBlast`, `TreeFallCrush`, `COMBAT_PickBlastTarget`, `COMBAT_AI_Like`, `COMBAT_AI_Unfriendly`, `COMBAT_AI_Immobile`
+- `SRC/combat.c`: `ComputeLevel`
 - `SRC/console.c`: `CON_PutStrAt`, `MouseInPartyView`, `MouseInPortraitView`, `mkMouseCommand`
 - `SRC/disk.c`: `DISK_NullCallback`, `DISK_Reconfirm`, `DISK_full`
 - `SRC/egg.c`: `EGG_CombatRange`
 - `SRC/gameloop.c`: `SetTileAnimation`, `DrawClockHands`, `ReadDecNumber`
 - `SRC/gfx.c`: `MagicWind`, `AnimWebs`, `AnimHailStorm`
 - `SRC/main.c`: `FileErrorHandler`
-- `SRC/map.c`: `GoThroughTeleporter`
-- `SRC/npctrack.c`: `IsHumanoid`, `FindAdjacentPlate`, `FindFurnitureHere`, `PTH_BuildPath`, `PTH_Visit`, `PTH_ReversePath`, `__DoOnPath`, `ApproachNearestMember`, `TalkToParty`, `IsHumanType`, `PTH_AddObjResist`, `__ComputeResistance`
+- `SRC/npctrack.c`: `IsHumanoid`, `FindAdjacentPlate`, `FindFurnitureHere`
 - `SRC/objcmd.c`: `FailsDexCheck`, `FailsIntCheck`, `UseLightSource`, `IsBridgeEndTile`, `CanLeaveVehicleAt`
 - `SRC/object.c`: `OBJ_getHead`, `OBJ_FindNPCAt`, `OBJ_SetInvObj`, `TransferObj`
-- `SRC/spell.c`: `SPELL_CountCarried`, `SPELL_ReviveNPC`
+- `SRC/spell.c`: `SPELL_CountCarried`
 - `SRC/status.c`: `STAT_InvenScrollDown`, `STAT_InvenScrollUp`, `STAT_FindEquipSlotByType`
 - `SRC/talkdr.c`: `TALK_ResolveAddress`
 - `SRC/visible.c`: `VIS_IsInViewSquare`

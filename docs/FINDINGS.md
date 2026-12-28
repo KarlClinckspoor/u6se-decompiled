@@ -112,6 +112,41 @@ are in `docs/GAME_NOTES.md`.
 - **Jimmy cannot read his own notes** (objcmd.c, `ReadJimmysNotes`): his answer is given when his
   shape is exactly 138h, but the shape word also has the frame (2538h in the saved game), so he
   too gets "You can't read Jimmy's shorthand." (session `use-party`).
+- **An NPC blocked beside its goal** (npctrack.c, `__DoOnPath`): after three blocked turns the game
+  asks whether the next square is the goal, and if so starts what the NPC came to do. It takes the
+  whole path byte (direction and length) as the index in `DirIncrX[]` and `DirIncrY[]`, not the
+  direction, so it reads past the eight entries of each and compares with a wrong square: the NPC
+  mostly gives the way up and searches again later. The port read other memory there; it
+  now reads DOS's bytes (session `path-blocked`).
+- **An object can be "dead"** (combat.c, `COMBAT_PickBlastTarget`): to place a grenade or a device,
+  an NPC looks at every square of the window that has something on it, and skips it if the first
+  thing there is dead. Mostly that is an object, and the test reads past `NPCStatus[]`'s 100h
+  entries: hit points, the talk flags and other tables. A square is skipped, or not, by what those
+  hold. The port's pointers are wider, so it read other bytes; it now reads DOS's (session
+  `ai-blast`).
+- **Seeking furniture** (npctrack.c, mode 82h): `FurnitureTypes[]` has one kind left of Ultima
+  VI's, and another number reads the variables after it. The type found is not searched for any
+  more, so it has no effect but in `PTH_object` (session `ai-modes-2`).
+- **Variables used before they are set.** DOS takes what its stack holds, which differs from turn
+  to turn; the replay DOS build and the port start them from 0 (`STACK_JUNK_SET`; nothing in
+  `GAME.EXE` itself). Clang's MemorySanitizer, run on all 99 sessions, named these four
+  and no other, and none since:
+  - `PassTime` (gameloop.c): when a sleeper wakes, the bed to straighten is looked for under an
+    object number never set, not under the sleeper (sessions `path-blocked`, `path-night`).
+  - `CanMoveTo` (npctrack.c): a big creature "moved" to the square it stands on has no direction,
+    and the squares at its side are never set. It happens when an egg hatches one and the random
+    place is the egg's own: whether it may stay depends on a square anywhere in the world
+    (session `foes-small`).
+  - `COMBAT_AI_Immobile` (combat.c): the target is picked at a position not yet set, so an
+    immobile fighter without explosives strikes only at what happens to be there (sessions
+    `ai-modes`, `attack-neutral`).
+  - `CmdGet` (objcmd.c): whether something was already named when a body is searched. In DOS the
+    stack holds something: "Searching the body, you find , a pile of diamonds, 5 arrows and
+    scissors." (session `get`). Here the port has DOS's value, not 0, and prints the same.
+- **Paxaptamac's offer names nobody** (talkdr.c): "I see you have some feathers, $Y..." uses the last
+  person a script named. If none has been named since the game was started, the string's pointer is null: DOS
+  finds a zero at the start of its data segment and prints nothing. The port crashed; it now
+  prints nothing too (`CON_PutsRaw`, session `talk-feathers`).
 - **Party death** (map.c, music.c): the party wakes in Intanya's hut at (0x19c, 0x123), seven
   days later. Entrances (types 0x14, 0xa3, 0x16, 0xe3, 0x103, 0xa0) and type-0x44 travel
   objects use destination tables.

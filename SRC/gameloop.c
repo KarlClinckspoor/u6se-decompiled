@@ -791,6 +791,7 @@ time-dependent state) and process everything that depends on it*/
 	int16 i, sunTileOrLight;
 	int16 minute, newMinutes, invObj, torchLit, wearsStormCloak;
 	int16 obj;/*never set (used once, see below)*/
+	STACK_JUNK_SET(obj, 0);/*DOS: what the stack held, not the same in every turn*/
 
 	/*spells*/
 	for(i = 0; i < 2; i ++) {

@@ -2522,6 +2522,15 @@ static int __CannotFire(int16 att_objNum, int16 i) {
 			ty = py + j - 4;
 			if((center = FindLoc(tx, ty, MapZ)) < 0)
 				continue;
+#ifndef __TURBOC__
+			/*center is mostly an object, and NPCStatus has 0x100 entries: the byte DOS reads past
+			  them, wherever the port keeps it (docs/FINDINGS.md)*/
+			if(!IsNPC(center)) {
+				unsigned char *p = (unsigned char *)se_dos_near(0x6CF0 + center, 1);
+				if(p && (*p & 0x10))
+					continue;
+			} else
+#endif
 			if(IsDead(center))
 				continue;
 			count = 0;
@@ -2898,6 +2907,8 @@ static int __CannotFire(int16 att_objNum, int16 i) {
 	int16 i;
 	int16 objAln, opp_x, opp_y;
 	int16 weapObj;
+	STACK_JUNK_SET(opp_x, 0);/*never set before the target is picked: DOS looks where the stack says*/
+	STACK_JUNK_SET(opp_y, 0);
 
 	SelectionObj = COMBAT_GetTargetAt(objNum, opp_x, opp_y);
 	weapObj = __PickWeapon(objNum, SelectionObj);

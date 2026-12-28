@@ -1347,6 +1347,11 @@ void FireSpreadQ1(int16, int16, int16);
 	int16 item, nextItem, found, x, y, objFrm, qty;
 	int16 actor, objTyp;
 
+#ifndef __TURBOC__
+	/*never set before a body's first item is named: DOS's stack holds something there (session
+	  get), so it prints "you find , a pile of diamonds"*/
+	found = 1;
+#endif
 	caught = 0;
 	nextItem = -1;
 	if(IN_VEHICLE) {

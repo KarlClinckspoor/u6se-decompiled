@@ -136,8 +136,8 @@ Ultima VI's other faults were checked against Savage Empire's code:
 - **orchid-xp (SE-009):** the `orchid-xp` session. The party goes to 0AF,1F3, ten tiles north
   of the egg at 0AF,1FD, which hatches a carnivorous orchid, then to 0AF,1FB beside its north
   tip. The Avatar's portrait (F1, the button row's head icon) shows his experience, 1600. Three
-  bare-handed attacks south follow. In DOS, and in the port with the fix off, it goes to 1613,
-  then 1616: the tip's hit points left after each hit. With `--fixes orchid-xp` it stays 1600.
+  bare-handed attacks south follow. In DOS, and in the port with the fix off, it goes to 1608,
+  1615 and 1620: the tip's hit points left after each hit. With `--fixes orchid-xp` it stays 1600.
   The runs keep in step, and the dumps differ in that one byte from the first hit on.
 - **menu-music (SE-010):** heard, not dumped: the fix changes only the sound. `tools/se/fixvideos.py
   --only SE-010` films SAVAGE.EXE run live twice, fix off and on. Each run shows the main menu

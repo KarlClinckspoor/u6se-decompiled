@@ -1895,6 +1895,12 @@ ch < 0 (-1): flush: draw the pending part of the line without ending it
 
 /*output string str (no escapes)*/
 /*C_05D0_2A8A*/CON_PutsRaw(unsigned char far *str) {
+#ifndef __TURBOC__
+	/*a VarStr never set ($Y in Paxaptamac's offer): DOS reads DS:0, zeros at the start of the
+	  C library's data, so it prints nothing*/
+	if(!str)
+		return;
+#endif
 	while(*str)
 		CON_putch0(*str++);
 }

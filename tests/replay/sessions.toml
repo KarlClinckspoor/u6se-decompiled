@@ -222,7 +222,7 @@ keys = "space space space space t:weatherproof enter space space space space t:b
 # north of the egg at 0AF,1FD, which hatches the orchid (its core, type 124h, and four tips,
 # 11Ah); then to 0AF,1FB, beside its north tip. The Avatar's portrait (F1, Tab to the button
 # row's head icon, Enter) shows his experience, 1600. Three bare-handed attacks south: each hit
-# that leaves the tip alive adds its hit points left (1613, then 1616): OrchidLoseHP falls off
+# that leaves the tip alive adds its hit points left (1608, 1615, 1620): OrchidLoseHP falls off
 # its end with them in AX, LoseHP returns them and __DoHit passes them to AddXP. With
 # --fixes orchid-xp it stays 1600
 [orchid-xp]
@@ -609,6 +609,274 @@ keys = "space u left space space space 1 u left space 0 u left space space"
 feed = 40
 setup = "inprogress; party 1; teleport 905 253 0; give avatar 0x2f 3"
 keys = "space f1 u tab right enter space space u pagedown space right down down u enter space u tab enter space u home space up up up u enter space left space"
+
+# Path finding (npctrack.c's PTH_*, __DoOnPath): at a schedule's hour the NPCs near the party search
+# a way to their next place. Kurak's village at 22:00, eleven of them going to bed
+[path-night]
+feed = 40
+setup = "inprogress; party 1; teleport 410 287 0; set Time_H 21; set Time_M 57"
+keys = "space space space space space space space space space space space space space space space space space space space space space space space space space space space space space space space space space space space space space space space space space space space space space"
+
+# A place off the 40x40 map of the search: Sahree (46) leaves her village at 12:00
+[path-out]
+feed = 40
+setup = "inprogress; party 1; teleport 585 322 0; set Time_H 11; set Time_M 57"
+keys = "space space space space space space space space space space space space space space space space space space space space space space space space space space space space space space space space space space space"
+
+# And searched from the place to the NPC: she comes to it at 14:00
+[path-in]
+feed = 40
+setup = "inprogress; party 1; teleport 438 300 0; set Time_H 13; set Time_M 57"
+keys = "space space space space space space space space space space space space space space space space space space space space space space space space space space space space space space space space space space space"
+
+# The Avatar in the way (__DoOnPath's three tries; then the path's byte itself is an index in
+# DirIncrX, past its eight entries)
+[path-blocked]
+feed = 40
+setup = "inprogress; party 1; teleport 410 292 0; set Time_H 21; set Time_M 57"
+keys = "space space space space space space space space space space space space space space space space space space space space space space space space space space space space space space space space space space space space space space space space space space space space space"
+
+# NPC_TakeTurn's modes that no schedule near a session has: like (0Ah), unfriendly (0Bh), immobile
+# (0Eh), dance (0Fh, 8Bh, 8Dh), seek an object (82h)
+[ai-modes]
+feed = 40
+setup = """inprogress; party 1; teleport 410 284 0; npc avatar hp 200;
+npc 104 mode 0x0a; npc 108 mode 0x0b; npc 110 mode 0x0e; npc 110 status |0x60; give 110 0x89 3; npc 16 mode 0x0e; npc 16 status |0x60; npc 51 mode 0x82; npc 51 leader 0; npc 105 mode 0x8b; npc 109 mode 0x0f; npc 33 mode 0x8d"""
+keys = "space space space space space space space space space space space space space space space space space space space space space space space space space space space space space space space space space space space space space space"
+
+# The brawl (99h), the other dances, other things sought; and the Avatar drunk (Hic!)
+[ai-modes-2]
+feed = 40
+setup = """inprogress; party 1 9; teleport 410 284 0; npc avatar hp 200; npc 9 hp 200; npc 9 status 0xc2; set DrunkCounter 10;
+npc 104 mode 0x99; npc 108 mode 0x99; npc 110 mode 0x8c; npc 16 mode 0x8e; npc 51 mode 0x10; npc 105 mode 0x82; npc 105 leader 1; npc 109 mode 0x82; npc 109 leader 2; npc 33 mode 0x0e; npc 33 status |0x20; give 33 0xf1 3"""
+keys = "space space space up right right down down left up right right down down left space space space space space space space space space space space space space space space space space space space space space space space space space"
+
+# The Avatar paralyzed: Triolo leads until he can move again (CheckActiveMember)
+[ai-asleep]
+feed = 40
+setup = "inprogress; party 1 9; teleport 483 405 0; npc avatar status |2; place 0x7f 484 404 0 1"
+keys = "space space space right right right space space space space space b space space space space space space space space space space space space space space b"
+
+# Fights with what two eggs beside the party hatch. The Kotl's ray (15h: a weapon with a range only
+# against Myrmidex) in every hand, with the combat modes assault, berserk and range
+[ai-myrmidex]
+feed = 40
+setup = """inprogress debug; party 1 9 4:Jimmy 2:Aiela; teleport 285 31 0; npc 4 status 0xc0; npc 2 status 0xc0; npc 4 commode 6; npc 2 commode 4; npc 9 commode 8;
+npc avatar hp 200; npc 9 hp 200; npc 4 hp 200; npc 2 hp 200;
+give avatar 0x15 1 0 0 equip; give 9 0x15 1 0 0 equip; give 4 0x15 1 0 0 equip; give 2 0x15 1 0 0 equip;
+place 0xe6 493 405 0 100; put 0x143 3; place 0xe6 473 405 0 100; put 0x12d 3"""
+keys = "space altnum+214 t:1e3 enter t:195 enter t:0 enter b a up up enter space space space space space space space space space space space space space space space space space space space space b"
+
+# Companions with grenades and the devices that hurt only Myrmidex (COMBAT_PickBlastTarget)
+[ai-blast]
+feed = 40
+setup = """inprogress debug; party 1 9 4:Jimmy 2:Aiela 11:Yunapotli; teleport 285 31 0; npc 4 status 0xc0; npc 2 status 0xc0; npc 11 status 0xc0; npc 4 commode 6; npc 2 commode 4; npc 11 commode 8; npc 9 commode 8;
+npc avatar hp 200; npc 9 hp 200; npc 4 hp 200; npc 2 hp 200; npc 11 hp 200;
+give 9 0x89 1 0 0 equip; give 9 0x89 5; give 4 0xf1 1 0 0 equip; give 4 0xf1 3; give 2 0xf0 1 0 0 equip; give 2 0xf0 5; give 11 0xf0 1 0 0 equip; give 11 0xf0 5;
+place 0xe6 493 405 0 100; put 0x143 3; place 0xe6 473 405 0 100; put 0x143 3"""
+keys = "space altnum+214 t:1e3 enter t:195 enter t:0 enter b space space space space space space space space space space space space space space space space space space space space space space space space space b"
+
+[ai-throwers]
+feed = 40
+setup = """inprogress debug; party 1 9 4:Jimmy 2:Aiela; teleport 285 31 0; npc 4 status 0xc0; npc 2 status 0xc0; npc 4 commode 6; npc 2 commode 4; npc 9 commode 6;
+npc avatar hp 200; npc 9 hp 200; npc 4 hp 200; npc 2 hp 200;
+give 9 0x89 1 0 0 equip; give 9 0x89 5; give 4 0xf0 1 0 0 equip; give 4 0xf0 5; give 2 0x89 1 0 0 equip; give 2 0x89 5;
+place 0xe6 493 405 0 100; put 0x143 3; place 0xe6 473 405 0 100; put 0x12d 3"""
+keys = "space altnum+214 t:1e3 enter t:195 enter t:0 enter b space space space space space space space space space space space space space space space space space space space space space space space space space b"
+
+# The creatures of several tiles: how they turn, what they reach, what bodies they leave
+[foes-big-1]
+feed = 40
+setup = """inprogress debug; party 1 9; teleport 285 31 0; npc avatar hp 250; npc 9 hp 250; npc 9 commode 8; npc avatar str 30; npc avatar dex 30; give avatar 0x19 1 0 0 equip; give 9 0x19 1 0 0 equip;
+place 0xe6 493 405 0 100; put 0x11b 1; place 0xe6 473 405 0 100; put 0x11c 1; place 0xe6 483 395 0 100; put 0x120 1; place 0xe6 483 415 0 100; put 0x121 1"""
+keys = "space altnum+214 t:1e3 enter t:195 enter t:0 enter b space space space space space space space space space space space space space space space space space space space space space space space space space space space space space space space space"
+
+[foes-big-2]
+feed = 40
+setup = """inprogress debug; party 1 9; teleport 285 31 0; npc avatar hp 250; npc 9 hp 250; npc 9 commode 6; npc avatar str 30; npc avatar dex 30; give avatar 0x19 1 0 0 equip; give 9 0x19 1 0 0 equip;
+place 0xe6 493 405 0 100; put 0x129 1; place 0xe6 473 405 0 100; put 0x12f 1; place 0xe6 483 395 0 100; put 0x131 1; place 0xe6 483 415 0 100; put 0x147 1"""
+keys = "space altnum+214 t:1e3 enter t:195 enter t:0 enter b space space space space space space space space space space space space space space space space space space space space space space space space space space space space space space space space"
+
+# The other creatures, and eggs that hold a boulder and thorns
+[foes-small]
+feed = 40
+setup = """inprogress debug; party 1 9; teleport 285 31 0; npc avatar hp 250; npc 9 hp 250; npc 9 commode 8; npc avatar str 30; npc avatar dex 30; give avatar 0x19 1 0 0 equip; give 9 0x19 1 0 0 equip;
+place 0xe6 493 405 0 100; put 0x123 1; put 0x128 1; put 0x12b 1; put 0x12c 1; place 0xe6 473 405 0 100; put 0x14a 1; put 0x14b 1; put 0x14c 1; put 0x14d 1; put 0x14e 1; put 0x14f 1; place 0xe6 483 395 0 100; put 0xa7 1; put 0x7f 1; put 0x12e 1"""
+keys = "space altnum+214 t:1e3 enter t:195 enter t:0 enter b space space space space space space space space space space space space space space space space space space space space space space space space space space space space space space space space"
+
+# The party dies, on the 24th of December, with Jimmy's body in the Avatar's pack: all wake in
+# Intanya's hut a week later, in January, Jimmy too (map.c's PartyResurrect)
+[party-death]
+feed = 40
+setup = """inprogress debug; party 1 9; teleport 285 31 0; npc avatar hp 2; npc 9 hp 9; npc 9 status |8; npc 4 status 0x90; npc 4 hp 0; give avatar 0xf9 0 4; set Date_D 24; set Date_M 12; npc avatar exp 4000;
+place 0xe6 493 405 0 100; put 0x143 3; place 0xe6 473 405 0 100; put 0x143 3"""
+keys = "space altnum+214 t:1e3 enter t:195 enter t:0 enter b space space space space space space space space space space space space space space space space space space space space space space space space space altnum+213 space"
+
+# Grenades: a tree falls (107h) on the Avatar who felled it
+[tree]
+feed = 40
+setup = """inprogress; party 1 9; teleport 484 405 0; npc avatar hp 200; npc 9 hp 200; give avatar 0x89 1 0 0 equip; give avatar 0x89 3;
+place 0x107 484 410 0 1; place 0x108 482 409 0; place 0x109 484 408 0; place 0x10a 482 407 0; place 0x7f 486 409 0 1"""
+keys = "space f1 b a down down down down enter space space f1 a down down down right right enter space b f10 space"
+
+# and boulders (A7h) roll: over a cliff to the west, to the north into the water, down a pit
+[boulder-west]
+feed = 40
+setup = "inprogress; party 1; teleport 513 15 0; npc avatar hp 200; give avatar 0x89 1 0 0 equip; give avatar 0x89 3; place 0xa7 508 15 0"
+keys = "space f1 b a left left left left enter space space b"
+
+[boulder-north]
+feed = 40
+setup = "inprogress; party 1; teleport 566 12 0; npc avatar hp 200; give avatar 0x89 1 0 0 equip; give avatar 0x89 3; place 0xa7 566 8 0"
+keys = "space f1 b a up up up enter space space b"
+
+[boulder-pit]
+feed = 40
+setup = "inprogress; party 1; teleport 478 11 0; npc avatar hp 200; give avatar 0x89 1 0 0 equip; give avatar 0x89 3; place 0xa7 481 14 0"
+keys = "space f1 b a right right down down enter space space b"
+
+# one onto Triolo, who has walked behind it, beside one that is stuck
+[boulder-push]
+feed = 40
+setup = """inprogress; party 1 9; teleport 483 406 0; npc avatar hp 200; npc 9 hp 200; give avatar 0x89 1 0 0 equip; give avatar 0x89 3; place 0xa7 483 402 0; place 0xa7 484 402 0 0 1"""
+keys = "space 2 left up up up up up up up right right 1 a up up up enter space 0 space"
+
+# and one plugs a waterfall
+[boulder-fall]
+feed = 40
+setup = """inprogress; party 1 9; teleport 487 403 0; npc avatar hp 200; npc 9 hp 200; give avatar 0x89 1 0 0 equip; give avatar 0x89 3; place 0xe6 483 402 0;
+place 0xa7 483 402 0; place 0x96 483 403 0; place 0x97 485 404 0; place 0xc3 484 404 0; place 0xc3 483 404 0; place 0x98 485 405 0"""
+keys = "space a left left left left enter space space"
+
+# Attack, one member after the other in solo mode: atlatl, blowgun, rifle, bow and flintlock with
+# nothing to shoot; then combat, where they choose them all the same
+[attack-empty]
+feed = 40
+setup = """inprogress; party 1 9 4:Jimmy 2:Aiela 11:Yunapotli; teleport 483 405 0; npc 4 status 0xc0; npc 2 status 0xc0; npc 11 status 0xc0;
+give avatar 0x25 1 0 0 equip; give 9 0x20 1 0 0 equip; give 4 0x28 1 0 0 equip; give 2 0x1f 1 0 0 equip; give 11 0x32 1 0 0 equip; give 11 0xcc 4; place 0xb7 483 402 0"""
+keys = "space 1 a up up enter 2 a up enter 3 a up enter 4 a up enter 5 a up enter a enter 0 b space space space space space space space space space space b"
+
+# The atlatl, the blowgun, the boomerang and the spear of Shamap, with what they need
+[attack-armed]
+feed = 40
+setup = """inprogress; party 1 9 4:Jimmy 2:Aiela 11:Yunapotli; teleport 483 405 0; npc 4 status 0xc0; npc 2 status 0xc0; npc 11 status 0xc0; npc 4 commode 6; npc 2 commode 4; npc 11 commode 8; npc 9 commode 6;
+npc avatar hp 200; npc 9 hp 200; npc 4 hp 200; npc 2 hp 200; npc 11 hp 200;
+give avatar 0x25 1 0 0 equip; give avatar 0x1a 5; give 9 0x20 1 0 0 equip; give 9 0x24 9; give 4 0x27 1 0 0 equip; give 2 0x01 1 0 0 equip; give 11 0x32 1 0 0 equip; give 11 0xcc 4;
+place 0xb7 483 402 0"""
+keys = "space 1 a up up up enter 2 a up up up enter 3 a up up up enter 4 a up up up enter 5 a up up up enter a enter 0 b space space space space space space space space space space space space space space space space space space space space b"
+
+# Loaded flintlocks, and the spear of Shamap in Jimmy's hands, against Myrmidex and an orchid. Jimmy
+# hits a tip of the orchid without killing it: fix SE-009, orchid-xp, shows here too
+[attack-flintlock]
+fix = "orchid-xp"
+feed = 40
+setup = """inprogress debug; party 1 9 4:Jimmy; teleport 285 31 0; npc 4 status 0xc0; npc 4 commode 8; npc 9 commode 4;
+npc avatar hp 250; npc 9 hp 250; npc 4 hp 250; npc avatar dex 30;
+give avatar 0x32 1 0 1 equip; give avatar 0xcc 9; give avatar 0x72 9; give 9 0x32 1 0 1 equip; give 9 0x15 1 0 0 equip; give 4 0x01 1 0 0 equip;
+place 0xe6 493 405 0 100; put 0x143 3; place 0xe6 473 405 0 100; put 0x124 1; place 0xb7 483 402 0"""
+keys = "space altnum+214 t:1e3 enter t:195 enter t:0 enter a up up up enter b a up up up enter space space space space space space space space space space space space space space space b"
+
+# Two weapons in turn at oneself, at a web and at a tree (refused), out of range; combat in solo mode
+[attack-odd]
+feed = 40
+setup = """inprogress; party 1 9; teleport 483 405 0; give avatar 0x19 1 0 0 equip; give avatar 0x77 1 0 0 equip; place 0x11 483 404 0; place 0x107 484 405 0 9; place 0xb7 480 405 0"""
+keys = "space a enter enter a up enter up enter a right enter right enter a left left left enter enter a left space b 2 a enter enter 1 b"
+
+# From the turtle's back, and aboard the raft (refused, as solo mode, rest and combat are)
+[attack-turtle]
+feed = 40
+setup = "inprogress; party 1; teleport 905 253 0; give avatar 0x2f 3; npc avatar hp 200"
+keys = "space f1 u tab right enter space space u pagedown space right down down u enter space a enter enter a up enter b space space space space space space b"
+
+[attack-raft]
+feed = 40
+setup = """inprogress; party 1 9 4:Jimmy 7:Rafkin; npc 4 status 0xc0; npc 7 status 0xc0; npc 4 mode 1; npc 7 mode 1; teleport 285 31 0; place 0xe9 284 31 0 0 0 3;
+give avatar 0x0c; give 9 0x0c; give 4 0x0c; give 7 0x0c"""
+keys = "space u left space up up down down down u enter space a left enter b 1 r t left enter space space space space space space space space space space"
+
+# A chieftain who had nothing against the Avatar (COMBAT_ProvokeNeutral), then Triolo
+[attack-neutral]
+feed = 40
+setup = """inprogress; party 1 9; teleport 410 284 0; npc avatar hp 200; npc 9 hp 200; npc avatar str 30; npc avatar dex 30; npc 9 commode 6; give avatar 0x19 1 0 0 equip; npc 33 mode 0x0e; npc 33 status |0x20; npc 104 mode 0; npc 108 mode 0; npc 110 mode 0; npc 16 mode 0; npc 51 mode 0; npc 109 mode 0"""
+keys = "space a up enter a up left enter a left enter b space space space space space a up enter a left enter a right enter a down enter space space space space space b space"
+
+# Teleporters (object 44h): on the surface by quality, refused in solo mode; left from combat;
+# underground to the other one of the same quality
+[teleport-up]
+feed = 40
+setup = "inprogress; party 1 9; teleport 483 405 0; place 0x44 483 404 0 1 1; place 0x44 485 405 0 1 6"
+keys = "space 1 up down 0 up space altnum+214 t:1e3 enter t:195 enter t:0 enter"
+
+[teleport-combat]
+feed = 40
+setup = "inprogress; party 1 9; teleport 483 405 0; place 0x44 482 405 0 1 1"
+keys = "space b left space b space"
+
+[teleport-down]
+feed = 40
+setup = "inprogress; party 1 9; teleport 205 151 3; place 0x44 205 150 3 1 5; place 0x44 200 148 3 1 5; place 0x44 201 146 3 1 7"
+keys = "space up space up up space"
+
+# A way up of quality 102, which the game reads before its table (GoThroughEntrance)
+[stairs-up]
+feed = 40
+setup = "inprogress; party 1 9; teleport 205 151 3; place 0xe3 205 150 3 0 102; give avatar 0x15 1"
+keys = "space up space space"
+
+# Conversations (talkdr.c). Cleese the parrot speaks first (mode 96h)
+[talk-converse]
+feed = 40
+setup = "inprogress; party 1; teleport 549 528 0"
+keys = "space space space space space t:name enter t:bye enter space space space space"
+
+# Atlipacta sells weapons for emeralds (numbers typed; one too many); Paxaptamac buys feathers,
+# and his offer names $Y, which nothing has set
+[talk-trade]
+feed = 40
+setup = "inprogress; party 1; teleport 578 570 0; npc 18 mode 0; give avatar 0x49 20"
+keys = "space t up enter space t:trade enter t:bow enter t:1 enter space y t:arrows enter t:2 enter space y t:knife enter t:0 enter y t:sword enter t:9 enter y t:armor enter t:1 enter y t:shield enter t:2 enter n t:job enter space t:bye enter space f1"
+
+[talk-feathers]
+feed = 40
+setup = "inprogress; party 1; teleport 578 555 0; npc 57 mode 0; give avatar 0x30 27"
+keys = "space t up enter space t:name enter space t:bye enter space t up enter space y y space t:bye enter space f1"
+
+# Kunawo revives Jimmy, cannot revive a stranger, trades with Triolo, heals and cures
+[talk-healer]
+feed = 40
+setup = "inprogress; party 1 9; teleport 580 124 0; npc 56 mode 0; npc avatar hp 20; npc 9 hp 31; npc 9 status |8; npc 4 status 0x90; npc 4 hp 0; give avatar 0xf9 0 4; give avatar 0xf9 0 0x20; give 9 0xd2 23"
+keys = "space t up enter space space t:heal enter space space space space space space space t:trade enter space space p t:2 enter y t:9 enter c t:1 enter f t:heal enter space space space space t:bye enter f10 space"
+
+# Triolo's Secret Cheaters Menu (talk flag 6 of the Avatar, the debug commands'): things and flags
+[talk-cheat]
+feed = 40
+setup = "inprogress debug; party 1; teleport 410 290 0; npc 9 mode 0"
+keys = "space t down enter space space t:cheat enter t:other enter 1 t:102 enter t:0 enter t:3 enter 1 t:58 enter t:0 enter t:200 enter space 2 t:25 enter 3 3 8 t:0 enter 3 space"
+
+# Conversations that end in a fight (TALK_Event): Chizzztl calls the hive; the queen faints and
+# her guards come, then Spector's
+[talk-hive]
+feed = 40
+setup = "inprogress; party 1 9; teleport 68 79 1; npc 21 mode 0; give avatar 0xf0 1 0 0 equip; give avatar 0xf0 3; give 9 0xf0 1 0 0 equip; give 9 0xf0 3; npc 9 commode 4; npc avatar hp 200; npc 9 hp 200"
+keys = "space t up enter space space space b space space space space space space space space space space space space b"
+
+[talk-guards]
+feed = 40
+setup = "inprogress debug; party 1; teleport 546 531 0; npc 49 mode 0; npc 31 mode 0; npc 55 mode 0; npc 36 mode 0; npc 22 mode 0; npc avatar hp 200"
+keys = "space t up enter space y space space space space altnum+214 t:221 enter t:21c enter t:0 enter t up enter space space space n space t:insane enter space space space space"
+
+# Seggalion loses patience, Apaton counts three swords of ten, Grugorr takes the shield from
+# Triolo, Intanya heals him unasked
+[talk-tour]
+feed = 40
+setup = "inprogress debug; party 1 9; teleport 381 67 0; npc 58 mode 0; npc 17 mode 0; npc 17 talkflags |0x41; npc 27 mode 0; npc 33 mode 0; npc 33 talkflags |1; npc 27 talkflags |0x41; give avatar 0x21 1; give avatar 0x21 1; give avatar 0x21 1; give 9 0x02 1; npc 9 hp 20"
+keys = "space t down enter space space t:dog enter space t down enter space space t:mitchell enter space altnum+214 t:256 enter t:145 enter t:0 enter t up enter space space t:ally enter space y space space space t:bye enter space altnum+214 t:8d enter t:28 enter t:2 enter t up enter space space y space space space t:bye enter space altnum+214 t:19b enter t:127 enter t:0 enter t up enter space space space space space t:heal enter space space t:bye enter space"
+
+# Nobody answers: asleep, oneself, in solo mode
+[talk-refused]
+feed = 40
+setup = "inprogress; party 1 9; teleport 411 295 0; npc 33 mode 0; npc 33 status |4"
+keys = "space t up enter t enter down left left left 2 t up enter t right enter t down enter t left enter 0 space"
 
 # The whole quest, from a new game to the ending, on day 3: every tribe won, Aiela freed, the city
 # of the Kotl, the drum, the black moonstone (2141 checkpoints). Its keys are in quest.keys, whose

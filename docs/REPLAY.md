@@ -140,13 +140,18 @@ made with `rp.py check` when missing, or for all with `--dos`). Each is replayed
 fixes off, which must be identical to DOS. Then it runs with the fix the session shows (its
 `fix` in `sessions.toml`) and with `--fixes all`, which must differ from DOS; a session without
 a fix must stay identical with `--fixes all`. The ending sessions must give their `ending`, then
-`ending_fixed`. It prints a table and fails if any check does: 126 checks over 59 sessions.
+`ending_fixed`. It prints a table and fails if any check does: 207 checks over 99 sessions.
 
 The session `quest` is the whole game, from a new character to the ending (2141 checkpoints). Its
 keys are in `tests/replay/quest.keys` (`keys_file` in `sessions.toml`), with notes on each part of
 the story; the debug teleport skips 36 of the ways between places. Its dumps are 1.1 GB a run. The
 port replays it in a few seconds, but comparing two sets of dumps takes about 5 minutes and 3 GB of
 memory, twice in `suite` and at least once in `golden`. `--only` leaves it out.
+
+A recording holds how much memory the game found free, which depends on the size of the replay DOS
+build: when that build grows by a paragraph (a `STACK_JUNK_SET` is enough), an older recording
+hangs in it until the time limit, and every session must be recorded again (`rp.py check`, then
+`golden`). `[replay.segments]` in `exhume.toml` and `rp.py port-dgroup` must follow too.
 
 ### Goldens: the checks without DOS
 

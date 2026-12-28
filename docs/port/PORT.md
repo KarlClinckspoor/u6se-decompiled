@@ -162,8 +162,9 @@ MSVC's own compiler does not take the game's C89; MinGW and clang do. Cross-comp
 ## How it is checked
 
 The port is proved equal to the original DOS program, not just tested by playing:
-- **59 recorded sessions** of `GAME.EXE` (walking, looking, getting, dropping, moving, readying,
-  throwing, resting, using things of every kind, the raft and the turtle, combat, Triolo's
+- **99 recorded sessions** of `GAME.EXE` (walking, looking, getting, dropping, moving, readying,
+  throwing, resting, using things of every kind, the raft and the turtle, combat, the creatures
+  and how they behave, grenades, trees and boulders, conversations, the paths people take, Triolo's
   spells, crafting, the inventory, saving, a long run across the map, the endgame,
   the whole quest from start to end, and one session for each fault a fix corrects) were
   recorded in DOS. Each replays in the port with the same game state, memory, screen and
