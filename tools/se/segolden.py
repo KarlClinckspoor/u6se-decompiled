@@ -3,9 +3,10 @@ with this project's additions. tools/se/rp.py's `golden` and `verify` run it; it
 its own because Exhume's tools read exhume.toml when they are imported. Ultima VI's
 tools/u6golden.py is the model.
 
-    python3 tools/se/segolden.py write NAME DOSRUN STAGE
+    python3 tools/se/segolden.py write NAME DOSRUN STAGE [port]
         write tests/replay/golden/NAME/golden.json from DOSRUN (a DOS replay's directory, which
-        rp.py has compared with a second one: identical), the session starting from STAGE
+        rp.py has compared with a second one: identical), the session starting from STAGE; with
+        port, a session of the port's enhancements (NAME enhanced/...), from the port's replay
     python3 tools/se/segolden.py verify NAME RUN STAGE [KIND]
         compare RUN (a port replay's directory, or a DOS one with KIND dos) with the golden;
         exit 1 with the differences, 2 when the golden is missing or stale
@@ -116,8 +117,11 @@ def files_sha(d):
     return dict(sorted(out.items()))
 
 
-def write(name, run, stage):
-    meta = G.golden_meta(name, run, 'dosbox-x', None)
+def write(name, run, stage, backend='dosbox-x'):
+    meta = G.golden_meta(name, run, backend, None)
+    if backend == 'port':     # a session with enhancements: DOS has no such run
+        meta['dos'] = None
+        meta['made_by'] = 'the port (rp.py enhanced): its recording names the enhancements it was played with'
     meta['se_stage'] = {'files': files_sha(stage)}
     meta['segslots_sha256'] = SLOTS_DIGEST
     n = G.write_golden(name, run, meta)
@@ -181,7 +185,7 @@ def slots(pairs):
 
 def main(a):
     if len(a) >= 4 and a[0] == 'write':
-        return write(a[1], os.path.abspath(a[2]), os.path.abspath(a[3]))
+        return write(a[1], os.path.abspath(a[2]), os.path.abspath(a[3]), *a[4:5])
     if len(a) >= 4 and a[0] == 'verify':
         return verify(a[1], os.path.abspath(a[2]), os.path.abspath(a[3]), a[4] if len(a) > 4 else 'port')
     if len(a) >= 2 and a[0] == 'slots':

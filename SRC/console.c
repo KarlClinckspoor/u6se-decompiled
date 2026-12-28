@@ -1651,6 +1651,28 @@ once since Selection is already filled*/
 				DrawSlotCursor(1);
 			break;
 			case 0xa7:/*Ready*/
+#ifndef __TURBOC__
+				/*enhancement click-use: an item that has no slot ("Can't be readied!") but a use: the
+				  Use command on it, as if U had been pressed and the item chosen (Selection is
+				  already the item)*/
+				if(SE_FIX(ENH_CLICK_USE)) {
+					extern IsUsableType(int16);
+					extern STAT_GetEquipSlot(int16);
+
+					if(STAT_GetEquipSlot(SelectionObj) == -1 && IsUsableType(GetType(SelectionObj))) {
+						DrawSlotCursor(0);
+						FreeAimMode = 0;
+						SelectMode = 1;
+						AimX =
+						AimY = 5;
+						SelectRange = -1;
+						ch = 0x84;
+						PendingSelect = 1;
+						endLoop = 1;
+						break;
+					}
+				}
+#endif
 				STAT_Ready();
 				DrawSlotCursor(1);
 			break;

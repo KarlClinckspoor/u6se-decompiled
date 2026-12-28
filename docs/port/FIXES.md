@@ -166,3 +166,34 @@ Ultima VI's other faults were checked against Savage Empire's code:
 
 Ultima VI's critical and high faults, CR-001 to CR-022, have all been checked against Savage
 Empire's code. The review's 39 medium and 85 low ones (CR-023 on) are still to look at.
+
+## Enhancements
+
+Changes to what the original does by design, off by default, with the same machinery: `--enhance`,
+`enhance=` in `seport.cfg`, the settings screen's **Enhance** tab. `--fixes all` leaves them off. A
+recording names those it was played with (format 5) and a replay turns them on from it. A name's
+behaviour must not change once released: recordings made with it would no longer replay. Changed
+behaviour gets a new name.
+
+The code is in port-only lines (`#ifndef __TURBOC__`, `SE_FIX(ENH_...)`), so both DOS programs still
+build byte for byte.
+
+| Name | What it does | Where |
+|---|---|---|
+| `grouped-finds` | Look's search of a container, and Get's of a body, name identical single items (same type and frame) once, with their count. Stacks keep their own number. Names without a plural of their own get English's; "scissors" and "bones" stay, and "bottle of liquor" gives "bottles of liquor". | `SearchObj`, `CmdGet` (`SRC/objcmd.c`) |
+| `look-tile` | After the usual answer, "Here: ..." lists what is on the square when it is more than one thing, top first, grouped the same way. Not listed: creatures, eggs, invisible things, blood stains. | `CmdLook` |
+| `get-list` | Get next to the party on a square with several things: the arrow keys step through them, each on its own line, Enter or Space takes the one shown, Esc gives up. What nobody can take (a boulder) is left out while there is anything else. | `EnhChooseGet` |
+| `get-to-bag` | With a bag open in the inventory view, Get puts the item in it, if Move could. The bag's owner must be the one who gets, and what he can carry in all still limits it. As before: a lit torch goes to a hand; bodies, and what Get turns into something else (diamonds, skins, eggs, bulbs), go to the pack. A jar is not filled: its picture shows what it holds, which only Move sets. | `EnhOpenBag`, `CmdGet` |
+| `bump-doors` | A straight step into a closed door (type EAh, frames 5 and 7) opens it, as Use does and for the same 5 movement points; the next step goes through. A diagonal step does not, nor an open door's leaf. The doors of the story are left alone: Aiela's (113h), the city's (A1h), and the one at 184,235 whose opening frees a prisoner, until it has. | `EnhBumpDoor`, `PartyAdvance` (`SRC/npctrack.c`) |
+| `click-use` | Clicking an item in the inventory readies it. One that has no place to be worn or held ("Can't be readied!") but has a use is used instead. A knife, which has both, is readied. | `CON_getch` (`SRC/console.c`) |
+
+Ultima VI's port has two more. `choose-get` is what `get-list` replaced there. `moonstone-guard`
+guards the moonstones a quest needs, which this game does not have. Its `click-keys` (a click on a
+key uses it) became `click-use` here.
+
+**How they are tested.** Each has a session, `enh-...` in `tests/replay/sessions.toml`, recorded in
+DOS as every other: with the enhancements off, the port must do what DOS does. The same keys were
+recorded in the port with the enhancement on (`rp.py enhanced`: `tests/replay/enhanced/NAME/`), its
+screens looked at, and what it left kept as a golden of its own. `rp.py verify` replays both, and
+fails if the second is the same as DOS, since it would then show nothing. `enh-door-story` holds the
+opposite: with `bump-doors` on, walking into the prisoner's door is still exactly DOS's run.

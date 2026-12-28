@@ -805,6 +805,7 @@ def savage_port(name, out, timeout=600):
 
 
 PORT_FIXES = None      # rp.py port --fixes LIST: the port's fixes on in the replay (tests)
+PORT_ENHANCE = None    # the port's enhancements on in the replay of a DOS recording (verify)
 PORT_VIDEO = None      # rp.py port --video FILE: the replay as an .mp4 too (the port's --video)
 
 
@@ -832,6 +833,8 @@ def port_replay(rec, out, timeout=1800, stage=None, args=None):
     a = ['--data', gamedata(), '--home', home, '--hidden', '--dos-replay', os.path.abspath(rec)]
     if PORT_FIXES:
         a += ['--fixes', PORT_FIXES]              # where no fix is reached the run stays DOS's
+    if PORT_ENHANCE:
+        a += ['--enhance', PORT_ENHANCE]
     if args:
         a += ['--game-args', args]                # GAME.EXE's command line, the recording's
     video = os.path.join(out, 'replay.mp4')
@@ -1067,16 +1070,118 @@ def golden(only=None, timeout=1800):
     return 0 if all(v.startswith('ok') for v in res.values()) else 1
 
 
+# ---- the enhancements' sessions ----
+# A session with `enhance = "names"` is recorded twice: in DOS like every other (the enhancements
+# off: the port must do what DOS does), and in the port with them on, from the same stage and the
+# same keys. DOS has no such run, so that recording (format 5: it names the enhancements, and a
+# replay turns them on from it) and its golden are the port's own: they keep what an enhancement
+# does as it was looked at when it was made.
+def enhanced_name(name):
+    return 'enhanced/' + name
+
+
+def enhanced_rec(name):
+    return os.path.join(ROOT, 'tests', 'replay', 'enhanced', name, 'session.rec')
+
+
+def checkpoints_of(name):
+    return json.load(open(os.path.join(GOLDEN, name, 'golden.json')))['checkpoints']
+
+
+def port_record(name, s, out, timeout=600):
+    """session NAME played in the port with its `enhance` on: its keys typed as KEYFEED.COM types
+    them in DOS (--feed), at DOS's clock (the seed), from its stage; OUT/rec gets RECORD.OUT and
+    the dumps, OUT/SAVEGAME the saved game left"""
+    shutil.rmtree(out, ignore_errors=True)
+    home = os.path.join(out, 'home')
+    os.makedirs(home)
+    sg = [n for n in os.listdir(gamedata()) if n.upper() == 'SAVEGAME']
+    if sg:
+        shutil.copytree(os.path.join(gamedata(), sg[0]), os.path.join(home, 'SAVEGAME'))
+    shutil.copytree(stage_for(s.get('setup', '')), home, dirs_exist_ok=True)
+    os.makedirs(os.path.join(out, 'rec'))
+    script = keyfeed.parse_keys(session_keys(s) + ' f9', s.get('feed') or 40, 'bios')
+    a = ['--data', gamedata(), '--home', home, '--hidden', '--no-audio', '--game', '--record', os.path.join(out, 'rec'),
+         '--date', '1990-01-01', '--enhance', s['enhance'], '--feed', ' '.join('%d:%X' % (g, ax) for g, ax in script)]
+    if s.get('args'):
+        a += ['--game-args', s['args']]
+    r = run_port(port_build(), a, timeout)
+    open(os.path.join(out, 'port.log'), 'w').write(r.stdout + r.stderr)
+    rec = os.path.join(out, 'rec', 'RECORD.OUT')
+    if r.returncode or not os.path.exists(rec):
+        print('rp: the port exited with %d, no recording (%s)' % (r.returncode, os.path.join(out, 'port.log')))
+        return 1
+    shutil.copytree(os.path.join(home, 'SAVEGAME'), os.path.join(out, 'rec', 'SAVEGAME'))
+    return 0
+
+
+def enhanced(only=None, timeout=600):
+    """the recordings and goldens of the sessions with `enhance`, from the port: recorded with the
+    enhancements on, replayed (they come from the recording), the replay identical to the run
+    recorded, and different from DOS's golden of the same keys. Look at the screens after
+    (rp.py show build/enhanced-work/NAME/rec/STATE.OUT PNGDIR): the golden keeps what is there"""
+    global PORT_FIXES
+    PORT_FIXES = None
+    res = {}
+    for name, s in public_sessions(only).items():
+        if 'enhance' not in s:
+            continue
+        print('\n== %s: --enhance %s' % (name, s['enhance']))
+        o = os.path.join(ROOT, 'build', 'enhanced-work', name)
+        if port_record(name, s, o, timeout):
+            res[name] = 'recording failed'
+            continue
+        made, stage = os.path.join(o, 'rec', 'RECORD.OUT'), stage_for(s.get('setup', ''))
+        rp = os.path.join(o, 'replay')
+        if port_replay(made, rp, timeout, stage, s.get('args', '')):
+            res[name] = 'the replay failed'
+            continue
+        if exhume('compare', os.path.join(o, 'rec'), rp, '--same-build') or exhume('saves', os.path.join(o, 'rec'), rp):
+            res[name] = 'the replay differs from the run recorded'
+            continue
+        os.makedirs(os.path.dirname(enhanced_rec(name)), exist_ok=True)
+        shutil.copy(made, enhanced_rec(name))
+        r = segolden('write', enhanced_name(name), rp, stage, 'port')
+        res[name] = 'ok' if r == 0 else 'not written'
+        if r == 0 and os.path.exists(os.path.join(GOLDEN, name, 'golden.json')) and \
+                checkpoints_of(name) == checkpoints_of(enhanced_name(name)):
+            res[name] = 'NOTHING CHANGED: the same as DOS without it'
+    print('\n== enhanced')
+    for n, v in res.items():
+        print('  %-24s %s' % (n, v))
+    return 0 if res and all(v == 'ok' for v in res.values()) else 1
+
+
+def verify_enhanced(name, s, out, timeout):
+    """[(what, ok)] for a session with `enhance`: its port recording replayed, identical to its
+    golden; and that golden is not DOS's"""
+    rec, stage = enhanced_rec(name), stage_for(s.get('setup', ''))
+    label = '--enhance ' + s['enhance']
+    if not os.path.exists(rec):
+        return [(label + ': no recording (rp.py enhanced)', False)]
+    o = os.path.join(out, name, 'enhanced')
+    ok = port_replay(rec, o, timeout, stage, s.get('args', '')) == 0 and \
+        segolden('verify', enhanced_name(name), o, stage) == 0
+    if ok:
+        os.remove(os.path.join(o, 'STATE.OUT'))
+        if checkpoints_of(name) == checkpoints_of(enhanced_name(name)):
+            return [(label + ': its golden is DOS\'s: it shows nothing', False)]
+    return [(label + ': identical to its golden, not DOS\'s', ok)]
+
+
 def verify(out, only=None, timeout=1800):
     """the port against the goldens, no DOS needed (the checks of `suite`, with each session's
     golden in place of its DOS recording's dumps):
       - each session with fixes off: identical to its golden (and its `ending`);
       - with its own fix, then --fixes all: different from it (the fault shown), or identical
         for a session without a fix (and with `ending_fixed` at the last cut scene);
+      - a session with `enhance`: also its recording made with the enhancements, identical to
+        that one's golden (the port's own), which must not be DOS's; one with `enhance_same`:
+        its DOS recording with those enhancements on, still identical to DOS's golden;
       - SAVAGE.EXE's screen sessions: every frame's digest the golden's;
       - port-chargen and port-switch: the character DOS makes ([_chargen] objlist_sha1).
     Prints a table; returns 1 if anything is not as expected"""
-    global PORT_FIXES
+    global PORT_FIXES, PORT_ENHANCE
     out = os.path.abspath(out)
     results = []
     for name, s in public_sessions(only).items():
@@ -1104,6 +1209,17 @@ def verify(out, only=None, timeout=1800):
                 for f in (os.path.join(o, 'STATE.OUT'),):
                     if os.path.exists(f):
                         os.remove(f)
+        PORT_FIXES = None
+        if 'enhance_same' in s:
+            PORT_ENHANCE = s['enhance_same']
+            o = os.path.join(out, name, 'enhance')
+            ok = port_replay(rec, o, timeout, stage, s.get('args', '')) == 0 and segolden('verify', name, o, stage) == 0
+            PORT_ENHANCE = None
+            results.append((name, '--enhance %s: identical to the golden' % s['enhance_same'], ok))
+            if ok:
+                os.remove(os.path.join(o, 'STATE.OUT'))
+        if 'enhance' in s:
+            results += [(name, what, ok) for what, ok in verify_enhanced(name, s, out, timeout)]
     PORT_FIXES = None
     for name in SAVAGE_SESSIONS:
         if only and name not in only:
@@ -1173,6 +1289,8 @@ def main():
     p.add_argument('--timeout', type=int, default=600)
     p = sub.add_parser('golden'); p.add_argument('--only', nargs='+', help='these sessions only')
     p.add_argument('--timeout', type=int, default=1800)
+    p = sub.add_parser('enhanced'); p.add_argument('--only', nargs='+', help='these sessions only')
+    p.add_argument('--timeout', type=int, default=600)
     p = sub.add_parser('verify'); p.add_argument('out', nargs='?', default=os.path.join(ROOT, 'build', 'verify'))
     p.add_argument('--only', nargs='+', help='these sessions only (no port-chargen and port-switch then)')
     p.add_argument('--timeout', type=int, default=1800)
@@ -1180,7 +1298,7 @@ def main():
     p = sub.add_parser('compare'); p.add_argument('a'); p.add_argument('b')
     p = sub.add_parser('show'); p.add_argument('state'); p.add_argument('pngdir', nargs='?')
     p = sub.add_parser('log'); p.add_argument('rec')
-    for name in ('port', 'suite', 'verify', 'port-build', 'port-chargen', 'port-switch', 'savage-screens', 'golden'):
+    for name in ('port', 'suite', 'verify', 'port-build', 'port-chargen', 'port-switch', 'savage-screens', 'golden', 'enhanced'):
         sub.choices[name].add_argument('--variant', choices=PORT_VARIANTS,
                                        help='the port build (default %s)' % PORT_VARIANT)
     a = ap.parse_args()
@@ -1188,6 +1306,8 @@ def main():
         PORT_VARIANT = a.variant
     if a.cmd == 'golden':
         return golden(a.only, a.timeout)
+    if a.cmd == 'enhanced':
+        return enhanced(a.only, a.timeout)
     if a.cmd == 'verify':
         return verify(os.path.join(a.out, PORT_VARIANT), a.only, a.timeout)
     if a.cmd == 'port-build':

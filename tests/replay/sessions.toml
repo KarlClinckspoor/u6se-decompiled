@@ -314,6 +314,80 @@ setup = """teleport 483 405 0;
 give avatar 0xb7; put 0x34; put 0x6c 2; give avatar 0x6c 10; give avatar 0x61; give avatar 0x3b; give avatar 0x7b 6; give avatar 0xbc; give avatar 0x07 1 0 0 equip"""
 keys = "space space space space t:weatherproof enter space space space space t:bye enter space f1 m tab enter 2 m tab enter tab right right right enter m tab left left enter t:4 enter 2 m tab enter t:2 enter tab left enter m tab right enter t:3 enter tab right enter m tab left down enter tab enter m tab left enter t:1 enter tab up right right enter m tab left left left enter tab right enter m tab down enter t:1 enter f2 tab enter f1 tab up enter m tab enter tab up enter tab up enter"
 
+# The port's enhancements (docs/port/FIXES.md), each `enhance` session recorded in DOS, which the
+# port must follow with them off, and again in the port with them on (`rp.py enhanced`; its
+# recording and golden: enhanced/NAME and golden/enhanced/NAME). The keys are chosen for the run
+# with the enhancement; in DOS some of them walk instead.
+
+# grouped-finds: a basket with ladles, scissors, bottles, corn (a stack) and a crate looked into;
+# one with a single ladle; a body taken with two notebooks, a ladle and three ladles after it
+[enh-finds]
+feed = 40
+enhance = "grouped-finds"
+setup = """teleport 483 405 0;
+place 0xb7 483 404 0 0 0 0 status=1; put 0x59; put 0x34; put 0x59; put 0x5f; put 0x6c 5; put 0x34; put 0x5f; put 0x59;
+place 0xb7 482 405 0 0 0 0 status=1; put 0x59;
+place 0xf9 484 405 0; put 0x31; put 0x59; put 0x31; put 0x59; put 0x6c 3; put 0x59"""
+keys = "space space space space t:weatherproof enter space space space space t:bye enter space l up enter space l left enter space g right space l up enter space"
+
+# look-tile: a tile with ladles, corn, a bottle and scissors; one with a single thing; one with a
+# basket and scissors, the basket then searched; a boulder with blood on it
+[enh-look]
+feed = 40
+enhance = "look-tile"
+setup = """teleport 483 405 0;
+place 0x59 483 404 0; place 0x6c 483 404 0 4; place 0x5f 483 404 0; place 0x59 483 404 0; place 0x34 483 404 0;
+place 0x59 484 405 0;
+place 0x34 482 405 0; place 0xb7 482 405 0 0 0 0 status=1; put 0x31;
+place 0xa7 483 406 0; place 0xf8 483 406 0"""
+keys = "space space space space t:weatherproof enter space space space space t:bye enter space l up enter space l right enter space l left enter space l down enter space"
+
+# get-list: from a tile with four things and a boulder: the third, by two steps down; given up
+# with Esc; the one before the first, by a step up; then Enter at once; the last, with no list
+[enh-get]
+feed = 40
+enhance = "get-list"
+setup = """teleport 483 405 0;
+place 0xa7 483 404 0; place 0x59 483 404 0; place 0x34 483 404 0; place 0x6c 483 404 0 4; place 0x31 483 404 0"""
+keys = "space space space space t:weatherproof enter space space space space t:bye enter space f1 g up down down enter g up right esc g up up space g up x enter g up space"
+
+# get-to-bag: with the basket in the pack open: scissors, corn, corn again (it joins the first),
+# a crate (a basket cannot hold it: beside it), a lit torch (to a hand)
+[enh-bag]
+feed = 40
+enhance = "get-to-bag"
+setup = """teleport 483 405 0; npc avatar str 30;
+give avatar 0x59; give avatar 0xb7; put 0x31;
+place 0x34 483 404 0; place 0x6c 484 405 0 3; place 0x6c 483 406 0 2; place 0xb7 482 405 0; place 0xd1 484 404 0"""
+keys = "space space space space t:weatherproof enter space space space space t:bye enter space f1 tab right right enter tab g up g right g down g left g pageup space"
+
+# bump-doors: a step up into a closed door (frame 5) opens it, the next goes through, and back;
+# a door on the way east (frame 7), the same; an open door's leaf (frame 1) blocks as before; a
+# diagonal step into a closed door leaves it shut
+[enh-doors]
+feed = 40
+enhance = "bump-doors"
+setup = """teleport 483 405 0;
+place 0xea 483 404 0 0 0 5; place 0xea 486 405 0 0 0 7; place 0xea 487 404 0 0 0 1; place 0xea 488 404 0 0 0 5"""
+keys = "space space space space t:weatherproof enter space space space space t:bye enter space up up down right right right right right up pageup space"
+
+# bump-doors, not the door that frees NPC 4 (its opening starts a conversation): it stays shut.
+# `enhance_same`: with the enhancement on, the DOS recording must still be DOS's run
+[enh-door-story]
+feed = 40
+enhance_same = "bump-doors"
+setup = "teleport 388 566 0"
+keys = "space space space space t:weatherproof enter space space space space t:bye enter space up up space"
+
+# click-use: in the pack, the Avatar's own knife (it has a use, but it is readied), then what
+# follows it, corn (eaten), and a ladle (no use: "Can't be readied!")
+[enh-click]
+feed = 40
+enhance = "click-use"
+setup = """teleport 483 405 0;
+give avatar 0x6c 5; give avatar 0x59; give avatar 0x19"""
+keys = "space space space space t:weatherproof enter space space space space t:bye enter space f1 tab enter enter space tab right enter tab space"
+
 # Move the giant gem onto its stand: the cut scene at high noon
 [gem-stand]
 feed = 40

@@ -54,10 +54,13 @@ usual GOG folders on Windows.
 - **F11**: the settings screen. The game is paused while it is open.
   - Display: fullscreen (also Alt+Enter), window scale, 4:3 aspect, whole-number scaling.
   - Sound: the sound effects and their volume; the music and its volume.
-  - Game: the game folder, recording on/off, the Hero's journey on/off, the main menu at start.
-  - Fixes: each fix on or off (below).
+  - Game: the game folder, recording on/off, the Hero's journey on/off, "Open in Cartographer"
+    (below), the main menu at start, and New game: it moves your saved game to `backups/` in the
+    home folder and starts from the title, with the game folder's own saved game.
+  - Replay: the newest ten recordings; Enter plays one (below).
+  - Fixes and Enhance: each fix and each enhancement on or off (below).
 
-  To start over, use the main menu's Create New Character, as in DOS.
+  To start over, use New game, or the main menu's Create New Character, as in DOS.
 
 ## Fixes of the original's faults
 
@@ -80,6 +83,21 @@ them. The choice applies from the next start.
 | `menu-music` | The main menu, character creation and the ending are silent. |
 
 What each one does, how it is built and how it is tested: [FIXES.md](FIXES.md).
+
+## Enhancements
+
+Six changes to how the original plays, also **off by default**: the settings screen's Enhance tab,
+`--enhance all` or `--enhance NAME,NAME`, or `enhance=` in `seport.cfg`. `--fixes all` does not
+turn them on. All but the last are Ultima VI's port's.
+
+| Name | What it does |
+|---|---|
+| `grouped-finds` | Searching a body or a container lists identical items once: "ladles (3x)". |
+| `look-tile` | Look also lists everything on the square: "Here: scissors, ladles (2x) and 4 corn." |
+| `get-list` | Get on a square with several things: the arrow keys choose which, Enter takes it, Esc gives up. |
+| `get-to-bag` | Get puts the item in the bag open in the inventory view, not beside it. |
+| `bump-doors` | Walking into a closed door opens it (not the doors of the story). |
+| `click-use` | Clicking an item that can't be readied uses it, if it has a use: food is eaten. |
 
 ## Recordings and the Hero's journey
 
@@ -111,6 +129,23 @@ one entry, with the same fields as Ultima VI's log:
 What differs from Ultima VI's log: there is no `moongate`, `redgate` or `orb`; `new` tells a new
 game apart; and a save is one `save`, though this game loads the saved game again right after it.
 
+**Open in Cartographer** (the settings screen's Game tab) opens
+[Ultima Cartographer](https://karlclinckspoor.github.io/UltimaCartographer/) in the browser on this
+game's map, with the journey of the whole playthrough: the logs of every session since the last new
+game, the one being played included. The port joins them in a small page, `cartographer.html` in the
+home folder, which packs them into the address after its `#`, a part browsers do not send to the
+server: the log stays on this computer. (`runtime/ui/cartographer.c`; the site's side is its
+`docs/journey.md`, "A log in a link".) About 100,000 turns fit; a longer journey is to be opened on
+the site by hand, and the page says so. A browser that may not read the home folder (a snap's, when
+that folder is a hidden one) cannot show the page.
+
+**To watch a recording**, choose it in the settings screen's Replay tab, or start with
+`se --replay NAME`. The port starts again and plays it from the saved game it began with, in a
+temporary folder, so your own saved game is not touched; it has the fixes and enhancements it was
+played with. During it, F11's Replay tab sets the speed (1, 2, 4, 8 times, or as fast as possible)
+and has **Take over**: the replay stops and you play on from that moment. What you save after that
+is kept in `backups/SAVEGAME-takeover-...` when you leave, apart from your own game.
+
 Any recording gives its journey later, also one made with the journey off. Copy its `stage/` as
 `SAVEGAME` into an empty folder HOME, and give what `args.txt` holds, if anything, as `--game-args`:
 
@@ -131,6 +166,8 @@ or its replay.
     --home DIR          where settings and saved games go
     --game              start with GAME.EXE (a saved game with a character), not SAVAGE.EXE
     --fixes LIST        fix the original's faults: all, none, or names (--fixes list); off by default
+    --enhance LIST      the enhancements: all, none, or names (--enhance list); off by default
+    --replay NAME       watch a recording of recordings/ (--speed N: 1, 2, 4, 8, or 0 for full speed)
     --no-recording      do not record this time
     --journey FILE      write the Hero's journey to FILE, of a replay too
     --scale N, --fullscreen, --no-aspect, --no-integer, --no-audio
@@ -162,14 +199,17 @@ MSVC's own compiler does not take the game's C89; MinGW and clang do. Cross-comp
 ## How it is checked
 
 The port is proved equal to the original DOS program, not just tested by playing:
-- **99 recorded sessions** of `GAME.EXE` (walking, looking, getting, dropping, moving, readying,
+- **106 recorded sessions** of `GAME.EXE` (walking, looking, getting, dropping, moving, readying,
   throwing, resting, using things of every kind, the raft and the turtle, combat, the creatures
   and how they behave, grenades, trees and boulders, conversations, the paths people take, Triolo's
   spells, crafting, the inventory, saving, a long run across the map, the endgame,
-  the whole quest from start to end, and one session for each fault a fix corrects) were
+  the whole quest from start to end, and one session for each fault a fix corrects and for each
+  enhancement) were
   recorded in DOS. Each replays in the port with the same game state, memory, screen and
   saved games as in DOS, at every step. A few masked ranges the port has no counterpart for,
   such as Turbo C's run-time data, are left out of the comparison.
+- **The enhancements**: DOS has no such run, so each session of theirs is also recorded in the port
+  with the enhancement on, and later builds must still play that recording to the same state.
 - **SAVAGE.EXE**: character creation writes DOS's character byte for byte, and the menu's pages,
   character creation and the whole ending are DOS's screens, frame by frame.
 - **Builds**: the checks run on Linux (gcc, clang, and gcc with AddressSanitizer), Windows (gcc,

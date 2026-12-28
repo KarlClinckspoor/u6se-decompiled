@@ -13,5 +13,11 @@ const RtFlag rt_flags[FLAG_COUNT] = {
 	{"full-object-table", "SE-008", "objects that do not fit when an area loads stay in its file (no longer lost)"},
 	{"orchid-xp", "SE-009", "hitting a carnivorous orchid without killing it gives no experience (it gave its hit points left)"},
 	{"menu-music", "SE-010", "the main menu, character creation and the ending play their music (they were silent)"},
+	{"grouped-finds", "", "searching a body or a container lists identical items once, as (2x), (3x)"},
+	{"look-tile", "", "Look on a tile with several objects also lists them all, repeats as (2x), (3x)"},
+	{"get-list", "", "Get on a tile with several objects: the arrow keys choose which, Enter takes it"},
+	{"get-to-bag", "", "Get puts the item in the bag open in the inventory view, not beside it"},
+	{"bump-doors", "", "walking into a closed door opens it (not the doors of the story)"},
+	{"click-use", "", "clicking an item that can't be readied uses it, if it has a use"},
 };
 const int rt_fix_count = FIX_COUNT, rt_flag_count = FLAG_COUNT;

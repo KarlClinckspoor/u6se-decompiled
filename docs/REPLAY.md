@@ -140,7 +140,8 @@ made with `rp.py check` when missing, or for all with `--dos`). Each is replayed
 fixes off, which must be identical to DOS. Then it runs with the fix the session shows (its
 `fix` in `sessions.toml`) and with `--fixes all`, which must differ from DOS; a session without
 a fix must stay identical with `--fixes all`. The ending sessions must give their `ending`, then
-`ending_fixed`. It prints a table and fails if any check does: 207 checks over 99 sessions.
+`ending_fixed`. It prints a table and fails if any check does: 221 checks over 106 sessions.
+(`verify` has 13 more: 7 of the enhancements and 6 of SAVAGE.EXE.)
 
 The session `quest` is the whole game, from a new character to the ending (2141 checkpoints). Its
 keys are in `tests/replay/quest.keys` (`keys_file` in `sessions.toml`), with notes on each part of
@@ -171,6 +172,15 @@ file. SAVAGE.EXE's screen sessions get a digest of each frame, `golden/screens/N
   session's fix and `--fixes all` different from it; the four screen sessions; `port-chargen`
   and `port-switch`. A golden is stale, and fails, when its recording, its stage, the slots, or
   for a screen session its settings or SAVAGE.EXE, have changed since it was made.
+- `python tools/se/rp.py enhanced [--only NAME ...]` makes the recordings and goldens of the
+  sessions with `enhance` (docs/port/FIXES.md, "Enhancements"). DOS has no such run, so they are the
+  port's: the session's keys typed as KEYFEED.COM types them (`--feed`), at DOS's clock, with the
+  enhancements on (`--record`); then a replay, which must be identical to it. They go to
+  `tests/replay/enhanced/NAME/session.rec` and `golden/enhanced/NAME/`. A recording is made at the
+  game's own pace, about 40 s each: run several `--only` at once. Look at the screens afterwards
+  (`rp.py show build/enhanced-work/NAME/rec/STATE.OUT PNGDIR`): the golden keeps whatever is there.
+  `verify` checks them too, and that they differ from DOS's golden of the same keys. A session with
+  `enhance_same` is its DOS recording with those enhancements on, which must stay DOS's run.
 - `--variant` (on `port`, `suite`, `verify`, `port-chargen`, `port-switch`, `savage-screens`,
   `port-build`) picks the port's build: `linux-gcc` (default), `linux-clang`, `linux-asan` (gcc
   with AddressSanitizer), all three in WSL from Windows; `win-gcc` and `win-clang` with MSYS2;

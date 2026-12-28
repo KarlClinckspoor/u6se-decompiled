@@ -24,6 +24,7 @@
 #include "video.h"
 #include "blackbox.h"
 #include "jrnfile.h"
+#include "session.h"
 
 #include <setjmp.h>
 #ifdef _WIN32
@@ -37,6 +38,7 @@ int game_main(int argc, char **argv);
 void se_rp_set_off(void);
 void se_rp_set_record(const char *dir);
 void se_rp_set_replay(const char *file, const char *out_dir);
+void se_rp_set_watch(const char *file, const char *out_dir);
 void se_rp_set_blackbox(const char *file);
 
 static uint8_t font[2048];
@@ -250,6 +252,7 @@ void port_exit(int code)
 		write_screenshot(screenshot_path);
 	video_pump();	/* the frames up to the end */
 	video_close();
+	session_end();
 	plat_shutdown();
 	exit(code);
 }
@@ -356,6 +359,9 @@ static void usage(void)
 		"  --record DIR        record this session into DIR, with the dumps; F9 ends it (tests)\n"
 		"  --dos-replay FILE   replay a RECORD.OUT (of the replay DOS build, or the port's) from the\n"
 		"                      saved game in --home, writing STATE.OUT there (tests)\n"
+		"  --replay NAME       watch a recording: a folder of recordings/ in the home folder, or a\n"
+		"                      path (also the settings screen's Replay tab); your own saved game\n"
+		"                      is not touched\n"
 		"  --no-recording      no black box recording this time (each GAME.EXE session goes\n"
 		"                      to recordings/ in the home folder, all kept with the Hero's\n"
 		"                      journey on, else the newest five)\n"
@@ -367,13 +373,14 @@ static void usage(void)
 		"  --video FILE        the session as a video (ffmpeg, or SE_FFMPEG), at the game's pace\n"
 		"  --run-ms N          end the session after N ms (tests)\n"
 		"  --keys SCRIPT       type keys at given times (tests): \"1500:up 2000:a\"\n"
-		"  --speed N           with --dos-replay: 1, 2, 4, 8 times the game's pace, or 0 (default)\n"
-		"                      for as fast as possible\n"
+		"  --speed N           of a replay: 1, 2, 4, 8 times the game's pace, or 0 for as fast as\n"
+		"                      possible (--replay starts at 1, --dos-replay at 0)\n"
 		"  --cpuspeed N        CpuSpeed, the delay loop's calibration (tests: DOS's under DOSBox-X)\n"
 		"  --game              start with GAME.EXE (a saved game with a character), not SAVAGE.EXE\n"
 		"  --fixes LIST        fix the original game's faults: all, none, or names (--fixes list);\n"
 		"                      off by default (fixes= in seport.cfg, or the settings screen)\n"
-		"  --enhance LIST      changes to the original's design (none yet; --enhance list)\n"
+		"  --enhance LIST      changes to the original's design: all, none, or names (--enhance\n"
+		"                      list); off by default (enhance= in seport.cfg, or the settings)\n"
 		"  --feed SCRIPT       keys typed at GAME.EXE's polls, KEYFEED's mode bios: \"GAP:AX ...\" (tests)\n"
 		"  --feed-dos SCRIPT   keys typed at SAVAGE.EXE's polls, its mode dos: \"GAP:BYTE ...\" (tests)\n"
 		"  --exit-on-exec      end the run where one program would run the other (tests)\n"
@@ -394,7 +401,7 @@ static void overlay_idle(void);
 
 int main(int argc, char **argv)
 {
-	const char *data = 0, *home = 0, *record = 0, *dos_replay = 0;
+	const char *data = 0, *home = 0, *record = 0, *dos_replay = 0, *watch = 0;
 	int audio = 1, i;
 	int scale = 0, fullscreen = -1, aspect = -1, integer = -1;
 	PlatConfig cfg;
@@ -413,6 +420,7 @@ int main(int argc, char **argv)
 		else if (!strcmp(a, "--home")) home = ARG;
 		else if (!strcmp(a, "--record")) record = ARG;
 		else if (!strcmp(a, "--dos-replay")) dos_replay = ARG;
+		else if (!strcmp(a, "--replay")) watch = ARG;
 		else if (!strcmp(a, "--journey")) journey = ARG;
 		else if (!strcmp(a, "--hidden")) hidden = 1;
 		else if (!strcmp(a, "--screenshot")) screenshot_path = ARG;
@@ -470,12 +478,22 @@ int main(int argc, char **argv)
 	hostfs_mkdirs(game_home);
 	settings_load(game_home);
 	/* the black box: the player's sessions, not the tests' or a replay's */
-	bb_init(!record && !dos_replay && (recording == 1 || (!test_run && (recording < 0 ? settings.recording : recording))),
+	bb_init(!record && !dos_replay && !watch && (recording == 1 || (!test_run && (recording < 0 ? settings.recording : recording))),
 		game_home, argc, argv, se_rp_set_blackbox);
 	{
 		char logp[1100];
 		hostfs_join(logp, sizeof logp, game_home, "seport.log");
 		plat_log_to(logp);
+	}
+	if (watch) {	/* a replay like --dos-replay's, in a temporary home, without the dumps */
+		const char *temp, **args;
+		int n;
+		dos_replay = session_begin_replay(watch, &temp, &args, &n);
+		if (!dos_replay)
+			return 2;
+		snprintf(game_home, sizeof game_home, "%s", temp);
+		for (i = 0; i < n && n_game_arg < 6; i++)
+			game_arg[n_game_arg++] = args[i];
 	}
 	memset(&cfg, 0, sizeof cfg);
 	cfg.scale = scale ? scale : settings.scale;
@@ -516,11 +534,14 @@ int main(int argc, char **argv)
 	}
 
 	{
-		/* the fixes (fixes.h): set before the game starts, for the whole run. A DOS recording
-		 * has none: a replay of one takes only --fixes and --enhance (tests: where no fix is
-		 * reached the run must stay DOS's); otherwise the settings' fixes= and enhance=, then
-		 * the options. replay.c's --record writes them in the recording's header */
+		/* the fixes and the enhancements (fixes.h): set before the game starts, for the whole
+		 * run. A replay's are its recording's (format 5; a DOS recording has none), and --fixes
+		 * and --enhance (tests: where no fix is reached the run must stay DOS's); otherwise the
+		 * settings' fixes= and enhance=, then the options. replay.c's --record writes them in
+		 * the recording */
 		uint32_t m = 0;
+		if (dos_replay && fixes_from_recording(dos_replay, &m) != 0)
+			return 2;
 		if ((!dos_replay && (fixes_parse(settings.fixes, &m, KIND_FIX) != 0 ||
 				fixes_parse(settings.enhance, &m, KIND_ENHANCE) != 0)) ||
 				(fixes_opt && fixes_parse(fixes_opt, &m, KIND_FIX) != 0) ||
@@ -555,13 +576,15 @@ int main(int argc, char **argv)
 	plat_set_pump_hook(pump_hook_chain);
 	overlay_set_idle_hook(overlay_idle);
 
-	if (dos_replay)
+	if (watch)
+		se_rp_set_watch(dos_replay, game_home);
+	else if (dos_replay)
 		se_rp_set_replay(dos_replay, game_home);
 	else if (record)
 		se_rp_set_record(record);
 	osi_set_replay(dos_replay != 0);
 	if (dos_replay)
-		osi_set_replay_speed(speed >= 0 ? speed : 0);
+		osi_set_replay_speed(speed >= 0 ? speed : watch ? 1 : 0);
 	dos_set_exec_handler(on_exec);
 	dos_exit_hook = port_exit;
 	if (video_path && video_open(video_path) != 0)
@@ -620,29 +643,12 @@ int main(int argc, char **argv)
 	return 0;
 }
 
-/* what the settings screen asks of the session (runtime/ui/overlay.h): the black box's state; no
- * recordings to list or play from it yet */
-int session_is_replaying(void) { return osi_replaying(); }
-int session_is_recording(void) { return bb_recording(); }
-const char *session_status(void)
+/* "Take over" (session.c): the game is the player's from here, and may run SAVAGE.EXE */
+void session_left_replay(void)
 {
-	static char buf[64];
-	if (osi_replaying())
-		return "Replaying a recording";
-	if (bb_recording()) {
-		snprintf(buf, sizeof buf, "Recording %.20s", bb_name());
-		return buf;
-	}
-	return "Not recording";
+	replaying = 0;
+	session_only_game = 0;
 }
-int session_recordings(char names[][64], int max) { (void)names; (void)max; return 0; }
-void session_play_recording(const char *name) { (void)name; }
-void session_take_over(void) {}
-int session_replay_speed(void) { return osi_replay_speed(); }
-void session_set_replay_speed(int speed) { osi_set_replay_speed(speed); }
-void session_apply_settings(void) {}
-int session_can_start_new_game(void) { return 0; }
-void session_new_game(void) {}
 
 /* the overlay's pump hook runs first, then the timer's interrupt (the music, runtime/wou/pit.c), then
  * the test options */

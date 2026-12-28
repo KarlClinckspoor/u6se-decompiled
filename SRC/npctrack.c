@@ -1475,6 +1475,20 @@ c_0faa:
 			}
 		}
 	}
+#ifndef __TURBOC__
+	/*enhancement bump-doors: a straight step into a closed door opens it; the next one goes
+	  through (a held mouse button walks on)*/
+	if(AdvanceBlocked && SE_FIX(ENH_BUMP_DOORS) && !IN_VEHICLE && !(tmp_dir & 1)) {
+		extern int EnhBumpDoor(int16 x, int16 y, int16 dir);/*objcmd.c*/
+
+		if(EnhBumpDoor(new_x, new_y, tmp_dir)) {
+			PromptFlag = 1;
+			AdvanceBlocked = 0;
+			ShowQuestBarrierMsg = 0;
+			return;
+		}
+	}
+#endif
 	if(AdvanceBlocked) {
 		MapX = GetX(obj);
 		MapY = GetY(obj);

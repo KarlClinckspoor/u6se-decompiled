@@ -941,12 +941,180 @@ void FireSpreadQ1(int16, int16, int16);
 	return other;
 }
 
+#ifndef __TURBOC__
+/*---- the port's enhancements (port/sys/fixes.h, docs/port/FIXES.md), Ultima VI's ----*/
+
+extern int16 CookedInput;/*console.c: 0 = CON_getch returns raw keys*/
+extern CON_putch0(int16);
+
+#define ENH_LIST 64/*the objects listed at most*/
+
+/*the objects at (x, y) that a player sees as items, top first (FindLoc's order, the one Get
+  takes): not creatures, eggs, invisible or "ignore" tiles; at most ENH_LIST*/
+static int16 EnhTileObjs(int16 x, int16 y, int16 *list) {
+	int16 obj, n;
+
+	n = 0;
+	for(obj = FindLoc(x, y, MapZ); obj >= 0 && n < ENH_LIST; obj = NextLoc()) {
+		if(obj < 0x100 || IsInvisible(obj) || GetType(obj) == 0xe6 || IsTileIg(TILE_FRAME(obj)))
+			continue;
+		list[n ++] = obj;
+	}
+	return n;
+}
+
+/*can Get ever take obj, whoever tries (CmdGet's "Not possible" test)?*/
+static int16 EnhCanTake(int16 obj) {
+	int16 objTyp = GetType(obj), weight = GetWeight(obj);
+
+	if(objTyp != 0xf9)
+		weight += Encumbrance(obj);
+	return !WEIGHT_IMMOVABLE(weight, objTyp) && (weight != 0 || IsWeightPer10Type(objTyp));
+}
+
+/*obj with its count or article, as the original's lists print it*/
+static void EnhPrintObj(int16 obj) {
+	if(QuanType(GetType(obj)) && GetQuan(obj) == 0)
+		SetQuan(obj, 1);
+	PrintObjCountOrArticle(obj);
+	CON_printf(GetObjectString(obj));
+}
+
+/*the n objects of list as one phrase, in order, identical single items (same type and frame,
+  not a stack) folded into one with their count: "a knife, baskets (3x) and 12 corn"*/
+static void EnhPrintGrouped(int16 *list, int16 n) {
+	int16 rep[ENH_LIST], cnt[ENH_LIST];
+	int16 i, j, groups;
+
+	groups = 0;
+	for(i = 0; i < n; i ++) {
+		for(j = 0; j < groups; j ++) {
+			if(QuanType(GetType(list[i])) == 0 && ObjShapeType[rep[j]] == ObjShapeType[list[i]])
+				break;
+		}
+		if(j < groups) {
+			cnt[j] ++;
+		} else {
+			rep[groups] = list[i];
+			cnt[groups ++] = 1;
+		}
+	}
+	for(j = 0; j < groups; j ++) {
+		if(j)
+			CON_printf(j == groups - 1 ? " and " : ", ");
+		if(cnt[j] == 1) {
+			EnhPrintObj(rep[j]);
+		} else {
+			/*the plural: the name's own endings ('/' and '\' escapes), else English's: +s, +es
+			  after ss x z ch sh, y to ies, and "scissors", "bones" as they are; of "bottle of
+			  liquor", the bottle's*/
+			char name[84];
+			const char *of, *rest = "";
+			int16 len;
+
+			strncpy(name, GetObjectString(rep[j]), sizeof name - 4);
+			name[sizeof name - 4] = 0;
+			if(!strchr(name, '/') && !strchr(name, '\\') && name[0]) {
+				char last, prev;
+
+				of = strstr(name, " of ");
+				len = (int16)(of && of != name ? of - name : strlen(name));
+				if(of && of != name)
+					rest = GetObjectString(rep[j]) + len;
+				name[len] = 0;
+				last = name[len - 1];
+				prev = len > 1 ? name[len - 2] : 0;
+				if(last == 'x' || last == 'z' || (last == 's' && prev == 's') || (last == 'h' && (prev == 'c' || prev == 's')))
+					strcat(name, "es");
+				else if(last == 'y' && prev && !strchr("aeiou", prev))
+					strcpy(name + len - 1, "ies");
+				else if(last != 's')
+					strcat(name, "s");
+			}
+			LastNumberPlural = 1;
+			CON_printf(name);
+			CON_printf(rest);
+			CON_printf(" (%dx)", cnt[j]);
+		}
+	}
+}
+
+/*enhancement get-list: with several objects on the tile Get points at, the arrow keys step
+  through them, each on a line of its own, Enter or Space takes the one shown, Esc gives up. The
+  objects nobody can take are left out while there is anything else. Returns 0 to go on as the
+  original does (SelectionObj may have changed), 1 when SelectionObj was chosen, and is printed,
+  -1 when the player gave up*/
+static int16 EnhChooseGet(void) {
+	int16 here[ENH_LIST], numHere, numTake, k, key, mask, savedCooked;
+
+	mask = MapZ ? 0xff : 0x3ff;
+	/*the tile pointed at: a large object's own coordinates may be another tile's*/
+	numHere = EnhTileObjs(SelectionX & mask, SelectionY & mask, here);
+	numTake = 0;
+	for(k = 0; k < numHere; k ++) {
+		if(EnhCanTake(here[k]))
+			here[numTake ++] = here[k];
+	}
+	if(numTake == 0)
+		return 0;
+	if(numTake == 1) {
+		SelectionObj = here[0];
+		return 0;
+	}
+	for(k = 0; k < numTake && here[k] != SelectionObj; k ++);
+	if(k == numTake)
+		k = 0;
+	savedCooked = CookedInput;
+	CookedInput = 0;/*raw keys, as the "more" prompt reads them*/
+	for(;;) {
+		EnhPrintObj(here[k]);
+		CON_putch0(-1);/*draw the pending line: CON_getch does not for raw keys*/
+		do
+			key = CON_getch();
+		while(key != '\r' && key != ' ' && key != 27 && key != 0x80);
+		CON_putch('\n');
+		if(key != 0x80)
+			break;
+		/*up and left: the one before*/
+		if(AdvanceDir == 0 || AdvanceDir == 6)
+			k = (k + numTake - 1) % numTake;
+		else
+			k = (k + 1) % numTake;
+	}
+	CookedInput = savedCooked;
+	if(key == 27) {
+		CON_printf(NothingMsg);
+		return -1;
+	}
+	SelectionObj = here[k];
+	return 1;
+}
+
+/*enhancement get-to-bag: the open container of actor's that the inventory view shows, if obj may
+  go into it (CmdMove's rules); -1 if none. Not a jar, whose picture shows what it holds, and
+  not what Get changes into something else, a lit torch (it goes in a hand) or a body*/
+static int16 EnhOpenBag(int16 actor, int16 obj) {
+	int16 bag = InvenOwner, objTyp = GetType(obj);
+
+	if(StatusDisplay != 0x92 || Party[StatusMember] != actor || bag < 0x100 || GetType(bag) == 0x61)
+		return -1;
+	if(objTyp == 0xf9 || objTyp == 0xd1 || objTyp == 0x6f || objTyp == 0xf5 || objTyp == 0x47 || objTyp == 0x4e)
+		return -1;
+	if(GetCoordUse(bag) == LOCXYZ || !OBJ_IsInside(bag, actor) || !CanPutInContainer(bag, obj))
+		return -1;
+	return bag;
+}
+#endif
+
 /*search objNum at (x, y) (after looking at something adjacent): empties
  an open container on the ground and lists what was found*/
 /*C_1DBD_10BA*/void SearchObj(int16 objNum, int16 x, int16 y) {
 	register int16 item;
 	int16 actor, actorX, actorY, objTyp, objFrm;
 	int16 found, nextItem;
+#ifndef __TURBOC__
+	int16 finds[ENH_LIST], numFinds = 0;
+#endif
 
 	found = 0;
 	actor = Party[Active];
@@ -976,6 +1144,15 @@ void FireSpreadQ1(int16, int16, int16);
 		VIS_UpdateView();
 		DisplayTick();
 		nextItem = FindInv(objNum);
+#ifndef __TURBOC__
+		/*enhancement grouped-finds: the list is printed at the end, grouped*/
+		if(SE_FIX(ENH_GROUPED_FINDS)) {
+			if(numFinds < ENH_LIST)
+				finds[numFinds ++] = item;
+			item = nextItem;
+			continue;
+		}
+#endif
 		if(found && nextItem >= 0)
 			CON_printf(", ");
 		else if(found && nextItem == -1)
@@ -987,6 +1164,10 @@ void FireSpreadQ1(int16, int16, int16);
 		found = 1;
 		item = nextItem;
 	}
+#ifndef __TURBOC__
+	if(numFinds)
+		EnhPrintGrouped(finds, numFinds);
+#endif
 	CON_printf(".\n");
 }
 
@@ -1074,6 +1255,19 @@ void FireSpreadQ1(int16, int16, int16);
 			else
 				CON_printf("%d:%02d P.M.\n", Time_H - 12, Time_M);
 		}
+#ifndef __TURBOC__
+		/*enhancement look-tile: everything on that tile, top first, repeats grouped*/
+		if(SE_FIX(ENH_LOOK_TILE) && GetCoordUse(SelectionObj) == LOCXYZ) {
+			int16 here[ENH_LIST], numHere;
+
+			numHere = EnhTileObjs(GetX(SelectionObj), GetY(SelectionObj), here);
+			if(numHere > 1) {
+				CON_printf("\nHere: ");
+				EnhPrintGrouped(here, numHere);
+				CON_printf(".\n");
+			}
+		}
+#endif
 		if(IsContainerType(objTyp) || objTyp == 0xf9 && (objTyp != 0xbc || GetFrame(SelectionObj) == 0))
 			SearchObj(SelectionObj, SelectionX, SelectionY);
 	}
@@ -1350,6 +1544,8 @@ void FireSpreadQ1(int16, int16, int16);
 #ifndef __TURBOC__
 	/*never set before a body's first item is named: DOS's stack holds something there (session
 	  get), so it prints "you find , a pile of diamonds"*/
+	int16 finds[ENH_LIST], numFinds = 0, bag = -1, chosen = 0;
+
 	found = 1;
 #endif
 	caught = 0;
@@ -1375,11 +1571,22 @@ void FireSpreadQ1(int16, int16, int16);
 		UpdateMoveFrame(actor, dir);
 		VIS_UpdateView();
 	}
+#ifndef __TURBOC__
+	if(SE_FIX(ENH_GET_LIST) && CLOSE_ENOUGH(1, SelectionX, SelectionY, actorX, actorY)) {
+		chosen = EnhChooseGet();
+		if(chosen < 0)
+			return;
+	}
+	if(!chosen) {
+#endif
 	if(QuanType(GetType(SelectionObj)) && GetQuan(SelectionObj) == 0)
 		SetQuan(SelectionObj, 1);
 	PrintObjCountOrArticle(SelectionObj);
 	CON_printf(GetObjectString(SelectionObj));
 	CON_putch('\n');
+#ifndef __TURBOC__
+	}
+#endif
 	if(!CLOSE_ENOUGH(1, SelectionX, SelectionY, actorX, actorY)) {
 		CON_printf(OutOfRangeMsg);
 		return;
@@ -1393,6 +1600,13 @@ void FireSpreadQ1(int16, int16, int16);
 	strength = STREN[Party[Active]];
 	if(Active != StatusMember || StatusDisplay != 0x92)
 		STAT_ComputeWeights(actor);
+#ifndef __TURBOC__
+	if(SE_FIX(ENH_GET_TO_BAG)) {
+		bag = EnhOpenBag(actor, SelectionObj);
+		if(bag >= 0)
+			STAT_ComputeWeights(actor);/*(they are the shown bag's: the limit is on all he carries)*/
+	}
+#endif
 	/*weight 0 (except the types weighed per 10) or 255 means "can not be
 	taken"; a character carries 2 x STR stones (weights are in tenths of
 	stones)*/
@@ -1402,6 +1616,17 @@ void FireSpreadQ1(int16, int16, int16);
 		CON_printf("\nThe total is too heavy.\n");
 	} else {
 		SubMov(actor, 3);
+#ifndef __TURBOC__
+		if(bag >= 0) {
+			/*InsertObj for a stack too: AddInvObj would charge the bag movement points
+			  (docs/FINDINGS.md). It returns the stack it added to, if any: this one is then spent*/
+			item = InsertObj(SelectionObj, bag, CONTAINED);
+			if(item == -1)
+				CON_printf(TooMuchMsg);
+			else if(item != SelectionObj)
+				DeleteObj(SelectionObj);
+		} else
+#endif
 		if(QuanType(objTyp)) {
 			/*stackable: merge into the inventory*/
 			if(AddInvObj(GetType(SelectionObj) | objFrm << 10, INVEN, GetQuan(SelectionObj), actor) == -1)
@@ -1421,6 +1646,15 @@ void FireSpreadQ1(int16, int16, int16);
 					VIS_UpdateView();
 					DisplayTick();
 					nextItem = FindInv(SelectionObj);
+#ifndef __TURBOC__
+					/*enhancement grouped-finds, as in SearchObj*/
+					if(SE_FIX(ENH_GROUPED_FINDS)) {
+						if(numFinds < ENH_LIST)
+							finds[numFinds ++] = item;
+						item = nextItem;
+						continue;
+					}
+#endif
 					if(found && nextItem >= 0)
 						CON_printf(", ");
 					else if(found && nextItem == -1)
@@ -1432,6 +1666,10 @@ void FireSpreadQ1(int16, int16, int16);
 					found = 1;
 					item = nextItem;
 				}
+#ifndef __TURBOC__
+				if(numFinds)
+					EnhPrintGrouped(finds, numFinds);
+#endif
 				CON_printf(".\n");
 			} else {
 				CON_printf("\nSearching the body, you find nothing.\n");
@@ -3780,6 +4018,37 @@ void FireSpreadQ1(int16, int16, int16);
 		SetFrame(objNum, 3);
 	}
 }
+
+#ifndef __TURBOC__
+/*enhancement bump-doors: the party's leader walked (in dir) into (x, y), which is blocked. A closed
+  door there (type 0xea, frame 5 or 7; opening it moves it off the square, frame 1 or 3) is opened,
+  as Use does. Not the doors of the story: Aiela's (0x113), the city's (0xa1), and the one whose
+  opening frees NPC 4, who then talks (UseDoor), until that has happened. Returns 1 if it was opened*/
+int EnhBumpDoor(int16 x, int16 y, int16 dir) {
+	int16 door, mask, frm;
+
+	mask = MapZ ? 0xff : 0x3ff;
+	x &= mask;
+	y &= mask;
+	if(x == 0x184 && y == 0x235 && MapZ == 0 && (TalkFlags[4] & 0x10) == 0)
+		return 0;
+	for(door = FindLoc(x, y, MapZ); door >= 0; door = NextLoc()) {
+		frm = GetFrame(door);
+		/*its own square, not the one its picture covers beside it, which FindLoc gives too*/
+		if(GetType(door) == 0xea && (frm == 5 || frm == 7) && GetX(door) == x && GetY(door) == y)
+			break;
+	}
+	if(door < 0)
+		return 0;
+	UpdateMoveFrame(Party[Active], dir);
+	CON_printf("Open-%s\n", GetObjectString(door));
+	UseDoor(door);
+	SubMov(Party[Active], 5);
+	VIS_UpdateView();
+	DisplayTick();
+	return 1;
+}
+#endif
 
 /*use the doors 0xa1 objNum: they slide open (are deleted) when Yunapotli
  (NPC 11) is in the party and within 5x4 tiles of the view's centre*/

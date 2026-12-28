@@ -217,6 +217,12 @@ void se_rp_set_replay(const char *file, const char *out_dir)
 	rp_request = 2;
 	rp_blackbox = 0;
 }
+/* the same, for the player to watch: no dumps */
+void se_rp_set_watch(const char *file, const char *out_dir)
+{
+	se_rp_set_replay(file, out_dir);
+	rp_blackbox = 1;
+}
 
 /* portable.h's FAR_COPY, which replay.c's dump_far copies through: the port's far pointers are
  * host pointers already */

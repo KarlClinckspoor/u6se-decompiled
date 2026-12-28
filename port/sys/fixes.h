@@ -23,7 +23,17 @@ enum {
 	FIX_ORCHID_XP,          /* SE-009: a hit on an orchid that lives on gives no experience */
 	FIX_MENU_MUSIC,         /* SE-010: SAVAGE.EXE's menu and ending play their song */
 	FIX_COUNT,
-	FLAG_COUNT = FIX_COUNT  /* no enhancements yet */
+	/* the enhancements: changes to what the original does by design (--enhance, enhance= in
+	 * seport.cfg), off by default like the fixes, recorded and replayed the same way. All but
+	 * click-use are Ultima VI's. A recording names the flags it was played with, so new behaviour
+	 * gets a new name: changing what an old one does would break the recordings made with it */
+	ENH_GROUPED_FINDS = FIX_COUNT,  /* a search lists identical items once: "knives (3x)" */
+	ENH_LOOK_TILE,          /* Look: every object on the tile, repeats grouped */
+	ENH_GET_LIST,           /* Get: the arrow keys choose among a tile's objects */
+	ENH_GET_TO_BAG,         /* Get puts the item in the container shown in the inventory */
+	ENH_BUMP_DOORS,         /* walking into a door opens it */
+	ENH_CLICK_USE,          /* an item that cannot be readied is used when it is clicked */
+	FLAG_COUNT
 };
 
 #endif
