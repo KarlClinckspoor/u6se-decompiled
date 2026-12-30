@@ -1,0 +1,53 @@
+name: Bug report
+description: Something in the native port of The Savage Empire does not work, or does not work as in the DOS game
+labels: [bug]
+body:
+  - type: markdown
+    attributes:
+      value: >
+        The port records your sessions, and a recording replays what happened exactly. It is the most
+        useful thing you can send. This page is public, so leave out anything you typed in the game that
+        you would not want read. Please do not attach the game's own files.
+  - type: input
+    id: version
+    attributes:
+      label: Version
+      description: The release you downloaded, for example port-v1.1
+    validations:
+      required: true
+  - type: input
+    id: system
+    attributes:
+      label: System
+      description: Windows, Linux or macOS, and its version
+    validations:
+      required: true
+  - type: textarea
+    id: what
+    attributes:
+      label: What happened
+      description: What you did, what you saw, what you expected, and about how long into the session it happened
+    validations:
+      required: true
+  - type: textarea
+    id: recording
+    attributes:
+      label: Recording of the bug
+      description: |
+        1. Close the port, then open the `recordings` folder in its home folder:
+           - Windows: `%APPDATA%\seport\recordings`
+           - Linux: `~/.local/share/seport/recordings`
+           - macOS: `~/Library/Application Support/seport/recordings`
+        2. Each session is a folder named by the date and time it started. Zip the whole folder of the session with the bug (`RECORD.OUT`, `stage` and the rest).
+        3. Drag the zip into this box, and `seport.log` from the home folder too if you have not started the port since. The log can show folder names, which may include your user name.
+
+        Sessions are recorded since 1.1; 1.0 does not record them. If you have 1.0, please try to make it happen again in 1.1. The title, the introduction and character creation are not recorded.
+        No recording? Say why, and attach a video or screenshots and your `SAVEGAME` folder, zipped.
+      placeholder: Drag the zip here
+    validations:
+      required: true
+  - type: textarea
+    id: extra
+    attributes:
+      label: Anything else
+      description: Fixes or enhancements you had turned on (F11), and whether the DOS game does the same, if you know
