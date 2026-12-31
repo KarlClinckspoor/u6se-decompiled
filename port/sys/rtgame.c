@@ -24,4 +24,6 @@ const RtGame rt_game = {
 	bb_open_map,                            /* open_map */
 	.map_limit_help = "Water, lights and people move once a frame. Off: as before, about 8 a second. 10 to 70: a steady pace.",
 	.version = PORT_VERSION,
+	.save_size = 0x1D73,                    /* OBJLIST as GAME_Save writes it, at least */
+	.save_mark = 0x1D72,                    /* and the byte that says there is a character */
 };

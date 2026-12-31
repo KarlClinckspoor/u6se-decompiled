@@ -16,6 +16,7 @@
 #include "overlay.h"
 #include "plat.h"
 #include "rtgame.h"
+#include "savekeep.h"
 #include "settings.h"
 #include "strax.h"
 
@@ -235,6 +236,18 @@ void session_new_game(void)
 	hostfs_join(src, sizeof src, bb_home(), DELETED_LIST);
 	if (hostfs_exists(src))
 		remove(src);
+	savekeep_forget();
 	plat_log("new game: the saved game before it is in %s", kept);
 	restart("--menu", 0);	/* the title, also with "Main menu at start" off */
+}
+
+/* the backup of the save before (runtime/sys/savekeep.c), then the game again from it: what is in
+ * memory belongs to the saved game that was put away */
+void session_previous_save(void)
+{
+	if (savekeep_restore() != 0) {
+		plat_message("The save before could not be put back: see seport.log in the home folder. Your saved game is as it was.");
+		return;
+	}
+	restart("--game", 0);
 }

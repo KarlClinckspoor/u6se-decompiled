@@ -29,6 +29,11 @@ original game and six enhancements, off by default. The port is checked against 
 sessions, one of them the whole quest, replay in it with the same game state, memory, screen and
 saved games, at every step.
 Downloads are on the Releases page; you need your own copy of the game.
+
+**One save back.** The port keeps the last complete save before your newest one, in the home folder's
+`backups/last-save.tar`. F11, Game tab, "Back to previous save" returns to it. If the port or the PC stops
+in the middle of a save, the next start offers it by itself.
+
 - [`docs/port/PORT.md`](docs/port/PORT.md): playing, options, building, how it is checked.
 - [`docs/port/FIXES.md`](docs/port/FIXES.md): the fixes, and the sessions that show each fault.
 - [`docs/REPLAY.md`](docs/REPLAY.md): recording the DOS game and replaying it in the port.

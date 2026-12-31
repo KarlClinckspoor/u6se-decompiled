@@ -53,12 +53,22 @@ usual GOG folders on Windows.
   provides it, as a DOS machine with EMS does.
 - **Saving and loading** are the game's own: Ctrl+S saves (it asks first). Quitting or closing
   the window does not save.
+- **Back to previous save** (F11's Game tab). The game writes a save file by file over the one before, so a
+  crash, a power cut or a full disk in the middle leaves files of two saves, in DOS too. Before each save
+  the port therefore copies the complete save that is there to `backups/last-save.tar` in the home folder.
+  There is one such copy: it is replaced only by another complete save, never by half of one. The row
+  shows when that save was made, and asks before it goes back. The port then starts again from it. What you
+  did since is lost, but the saved game it replaces is moved to `backups/SAVEGAME-DATE/`.
+  After a save that was cut short, the settings screen opens by itself on that row: at the next start, or
+  at once when the disk was full. Close it to play on with the saved game as it is; if you then save, the
+  copy also stays as `backups/last-save-DATE.tar`. By hand: any archive program opens the `.tar`; its
+  `SAVEGAME` folder goes in the home folder, in place of the one there.
 - **F11**: the settings screen, in the title and menu too. The game is paused while it is open.
   Display and Sound changes take effect at once; a row that waits for the next start says so.
   - Display: fullscreen (also Alt+Enter), window scale, 4:3 aspect, whole-number scaling; the port's version.
   - Sound: the sound effects and their volume; the music and its volume.
   - Game: the map animation limit (below), the game folder, recording on/off, the Hero's journey on/off, "Open in Cartographer"
-    (below), the main menu at start, and New game: it moves your saved game to `backups/` in the
+    (below), the main menu at start, Back to previous save (above), and New game: it moves your saved game to `backups/` in the
     home folder and starts from the title, with the game folder's own saved game.
   - Replay: the newest ten recordings; Enter plays one (below).
   - Fixes and Enhance: each fix and each enhancement on or off (below).
