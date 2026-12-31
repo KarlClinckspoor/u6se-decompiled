@@ -7,6 +7,7 @@
 #endif
 
 int se_command_wait(void);              /* port/game/gamekeys.c */
+int se_command_aimed(int key);
 
 /* the keys that SRC/gameloop.c's GameLoop and SRC/console.c's CON_ReadCommand act on. Not here: Esc
  * (another Pass, and what leaves the choice of a key), the other keys for one command (F10, Ctrl+E, Ctrl+Q, ~), and
@@ -91,4 +92,5 @@ const RtGame rt_game = {
 	.save_mark = 0x1D72,                    /* and the byte that says there is a character */
 	.commands = commands,
 	.command_wait = se_command_wait,
+	.command_aimed = se_command_aimed,
 };

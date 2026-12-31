@@ -66,8 +66,11 @@ usual GOG folders on Windows.
 - **Your own keys** (F11's Game tab, Keys). A list of the game's commands, each with its key. Choose one, press
   Enter, then the new key. If another command has that key, the two are swapped; if none has it, the
   command's old key does nothing. Delete gives a command its original key again, "Original keys" gives them all.
-  Your keys count only where the game waits for a command: names and conversations, yes/no questions, aiming,
-  "more" prompts and menus keep the original ones. So to confirm a target, press Enter or the command's original letter.
+  Your keys count only where the game waits for a command: names and conversations, yes/no questions,
+  "more" prompts and menus keep the original ones. While a command waits for its target, its key again confirms
+  the target, as in the original; Enter and the command's original letter do too. A key that already does
+  something there goes on doing that, so confirm with Enter or the original letter: the directions, Space, Tab,
+  digits, F1 to F10, `*` `/` `+` `-` `` ` `` `~`, Alt with a command's letter, and Y and N.
   F11, Alt+Enter, Alt+F4 and Esc cannot be given to a command. Recordings hold the original keys, so a replay does
   not depend on yours. The changes are the `keys=` line of the settings file.
 - **Known limit: typed text assumes a US keyboard.** On another layout, letters come out right, but some punctuation
