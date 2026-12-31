@@ -585,6 +585,7 @@ int main(int argc, char **argv)
 	overlay_set_idle_hook(overlay_idle);
 	if (!video_path)	/* --video's music is at full volume, whatever the settings */
 		session_apply_music();
+	osi_set_map_limit(settings.map_limit);
 	if (!hidden && !dos_replay && !record && !restarted && (settings_now || settings.settings_at_start))
 		overlay_run_modal();
 

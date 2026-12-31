@@ -2,6 +2,10 @@
 #include "rtgame.h"
 #include "blackbox.h"
 
+#ifndef PORT_VERSION     /* CMakeLists.txt gives it, from RELEASE_NOTES.md; without it F11 has no row */
+#define PORT_VERSION 0
+#endif
+
 const RtGame rt_game = {
 	"se",                                   /* name */
 	"The Savage Empire",                    /* title */
@@ -18,4 +22,6 @@ const RtGame rt_game = {
 	"Logs your path, for a map, and keeps every recording. Needs Record sessions. Next start.",     /* journey_help */
 	"Inputs go to recordings/. Keeps the newest five, or all with Hero's journey on. Next start.",  /* recording_help */
 	bb_open_map,                            /* open_map */
+	.map_limit_help = "Water, lights and people move once a frame. Off: as before, about 8 a second. 10 to 70: a steady pace.",
+	.version = PORT_VERSION,
 };

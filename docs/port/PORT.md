@@ -55,15 +55,33 @@ usual GOG folders on Windows.
   the window does not save.
 - **F11**: the settings screen, in the title and menu too. The game is paused while it is open.
   Display and Sound changes take effect at once; a row that waits for the next start says so.
-  - Display: fullscreen (also Alt+Enter), window scale, 4:3 aspect, whole-number scaling.
+  - Display: fullscreen (also Alt+Enter), window scale, 4:3 aspect, whole-number scaling; the port's version.
   - Sound: the sound effects and their volume; the music and its volume.
-  - Game: the game folder, recording on/off, the Hero's journey on/off, "Open in Cartographer"
+  - Game: the map animation limit (below), the game folder, recording on/off, the Hero's journey on/off, "Open in Cartographer"
     (below), the main menu at start, and New game: it moves your saved game to `backups/` in the
     home folder and starts from the title, with the game folder's own saved game.
   - Replay: the newest ten recordings; Enter plays one (below).
   - Fixes and Enhance: each fix and each enhancement on or off (below).
 
   To start over, use New game, or the main menu's Create New Character, as in DOS.
+
+## Map animation
+
+**Map animation limit** (`map-limit=` in `seport.cfg`, the Game tab): on the map the game draws a picture, looks for a key and
+starts again, with no wait of its own, so its water, lights and people move as fast as the machine draws. In the port that
+is 7 or 8 pictures a second in a window: the game looks at the mouse at each of the map's 121 tiles, and the port rests a
+millisecond at each (hundreds a second with no mouse, as in a run with no window). Off, the default, leaves that as it is.
+At 10 to 70 the port draws that many a second, evenly, if the PC can. A key or a click never waits for the next picture.
+
+Idle pictures draw from the game's random numbers, as in DOS, where a faster PC or a longer wait gives other dice rolls.
+The creatures of object type 0x149 also take their steps by counting pictures (`D_020C` and `D_020E` in
+`SRC/gameloop.c`), so they walk faster at a higher setting, as they did on a faster PC.
+Recordings are not affected: a session played at any setting, or with the setting changed on the way, replays the same.
+
+The code is in `runtime/wou/kbd.c` (`osi_set_map_limit`).
+
+There is no Game speed row, as in the other two ports: `GAME.EXE` waits a fixed time only at a text prompt with the
+map still (`SRC/console.c`) and for a jingle to reach its mark (`SRC/music.c`), which must not be cut short.
 
 ## Fixes of the original's faults
 

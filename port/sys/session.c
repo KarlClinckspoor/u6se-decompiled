@@ -209,6 +209,7 @@ void session_apply_settings(void)
 	c.title = rt_game.title;
 	plat_apply_config(&c);
 	session_apply_music();
+	osi_set_map_limit(settings.map_limit);
 }
 
 void session_apply_music(void)

@@ -131,6 +131,13 @@ endif()
 # links too ----
 file(GLOB PORT_C sys/*.c gfx/*.c)
 list(APPEND PORT_C ${RT_WOU_C})
+# the version that F11 shows (Display tab): the first line of RELEASE_NOTES.md, the one place that has it
+file(STRINGS ${CMAKE_CURRENT_SOURCE_DIR}/RELEASE_NOTES.md RELEASE_LINE LIMIT_COUNT 1 ENCODING UTF-8)
+if(NOT RELEASE_LINE MATCHES "^Version ([0-9][0-9.]*( (alpha|beta|rc) [0-9]+)?) of ")
+	message(FATAL_ERROR "RELEASE_NOTES.md does not start with \"Version N of\"")
+endif()
+set_property(SOURCE sys/rtgame.c APPEND PROPERTY COMPILE_DEFINITIONS "PORT_VERSION=\"${CMAKE_MATCH_1}\"")
+set_property(DIRECTORY APPEND PROPERTY CMAKE_CONFIGURE_DEPENDS ${CMAKE_CURRENT_SOURCE_DIR}/RELEASE_NOTES.md)
 add_executable(se ${PORT_C} $<TARGET_OBJECTS:rt> $<TARGET_OBJECTS:segame> $<TARGET_OBJECTS:ssavage>
 	$<TARGET_OBJECTS:ssavport>)
 target_include_directories(se PRIVATE ${CMAKE_CURRENT_SOURCE_DIR} ${CMAKE_CURRENT_SOURCE_DIR}/sys ${RT_WOU_DIR}
