@@ -40,6 +40,9 @@ jobs:
         run: brew install sdl2 ninja
       - run: cmake -S port -B build -G Ninja -DCMAKE_C_COMPILER=${{ matrix.cc }} -DCMAKE_BUILD_TYPE=Release
       - run: cmake --build build
+      - name: No result depends on an order of evaluation that C leaves open
+        if: runner.os == 'Linux' && matrix.cc == 'clang'
+        run: python3 runtime/tools/argorder.py
       - run: ./build/se --help > /dev/null
 
   assets:

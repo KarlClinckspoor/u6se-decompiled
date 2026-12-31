@@ -1,0 +1,23 @@
+# Where the order of evaluation does not matter: runtime/tools/argorder.py reads this (its own help has the format).
+function | dg_init | the list of the data segment's variables, made at the first use
+variable | D_B4FA | TerrainType: allocated at the start (main.c) and never moved; only its elements are read here
+SRC/combat.c | COMBAT_FireRangedWeapon | THROWN_SLOT(slot) = AddInvObj(typ, 0x18, 1, att_objNum) | the slot is at a fixed address: AddInvObj does not move it
+SRC/combat.c | __TryHit | FireSpread(GetX(opp_objNum), GetY(opp_objNum), AddMapObj(0xf2, 0x20, 0, GetX(opp_objNum), GetY(opp_objNum), MapZ)) | the new fire takes a free slot and is linked in: the opponent keeps its place
+SRC/combat.c | COMBAT_pickOpponent | MonsterDamage[GetMonsterClass(GetType(i)) + 1] > MonsterDamage[GetMonsterClass(GetType(ret)) + 1] | the function only remembers its last answer: each answer is the same in either order
+SRC/console.c | DrawSlotCursor | OBJ_MakeDirFrame(objType, 4) + BaseTile[objType] | the parts of a creature are read into variables of the caller; the table of tiles stays as loaded
+SRC/egg.c | mkRandom | (val - half) + OSI_rand(0, half) + OSI_rand(0, half) | the same draw twice, added: either order gives the same sum
+SRC/gameloop.c | AnimateTilesAndActors | SetFrame(OBJ_FindTypeAt(0x11e, GetX(i) - 2, GetY(i)), 1) | OBJ_FindTypeAt looks and changes no object: the frame is the same in either order
+SRC/gameloop.c | AnimateTilesAndActors | SetFrame(OBJ_FindTypeAt(0x11e, GetX(i) - 2, GetY(i)), frm + 2) | OBJ_FindTypeAt looks and changes no object: the frame is the same in either order
+SRC/gfx.c | AnimHailStorm | TIL2SCR(x) + OSI_rand(1, 30) + OSI_rand(1, 30) | the same draw twice, added: either order gives the same sum
+SRC/gfx.c | AnimHailStorm | TIL2SCR(y) + OSI_rand(1, 30) + OSI_rand(1, 30) | the same draw twice, added: either order gives the same sum
+SRC/object.c | AddInvObj | OBJ_CountInv(owner) - OBJ_CountEquipped(owner) | both walk the same list to its end, from its start, and leave the same cursor
+SRC/object.c | InsertObj | OBJ_CountInv(destNum) - OBJ_CountEquipped(destNum) | both walk the same list to its end, from its start, and leave the same cursor
+SRC/status.c | STAT_ShowParty | OBJ_MakeDirFrame(objTyp, 4) + BaseTile[objTyp] | the parts of a creature are read into variables of the caller; the table of tiles stays as loaded
+SRC/status.c | STAT_DrawInventory | OBJ_MakeDirFrame(objTyp, 4) + BaseTile[objTyp] | the parts of a creature are read into variables of the caller; the table of tiles stays as loaded
+port/savage/supertm.c | bb_rot | s[0] * rmul(grow, cs16(0x544), 1) | rmul leaves the high half in R.dx, which none of the factors reads
+port/savage/supertm.c | bb_rot | s[1] * rmul(grow, cs16(0x544), 0) | rmul leaves the high half in R.dx, which none of the factors reads
+port/savage/supertm.c | bb_rot | s[2] * rmul(grow, cs16(0x542), 0) | rmul leaves the high half in R.dx, which none of the factors reads
+port/savage/supertm.c | bb_rot | s[3] * rmul(grow, cs16(0x542), 1) | rmul leaves the high half in R.dx, which none of the factors reads
+port/savage/tm.c | movs | wr8(d, (*di)++, rd8(s, (*si)++)) | di, si and the byte itself are three different places
+port/savage/tm.c | draw_shape | lodsw(ds, &si) + cs16(O_SX) | lodsw moves si only; the other part is a word of the driver's own data
+port/savage/tm.c | draw_shape | lodsw(ds, &si) + cs16(O_SY) | lodsw moves si only; the other part is a word of the driver's own data
