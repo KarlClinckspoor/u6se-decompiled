@@ -34,6 +34,9 @@ Downloads are on the Releases page; you need your own copy of the game.
 `backups/last-save.tar`. F11, Game tab, "Back to previous save" returns to it. If the port or the PC stops
 in the middle of a save, the next start offers it by itself.
 
+**Your own keys.** F11, Game tab, Keys: every command of the game can have the key you like. The original keys
+are the default. (Typed text still assumes a US keyboard.)
+
 - [`docs/port/PORT.md`](docs/port/PORT.md): playing, options, building, how it is checked.
 - [`docs/port/FIXES.md`](docs/port/FIXES.md): the fixes, and the sessions that show each fault.
 - [`docs/REPLAY.md`](docs/REPLAY.md): recording the DOS game and replaying it in the port.

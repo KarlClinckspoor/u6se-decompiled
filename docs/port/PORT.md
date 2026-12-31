@@ -63,12 +63,21 @@ usual GOG folders on Windows.
   at once when the disk was full. Close it to play on with the saved game as it is; if you then save, the
   copy also stays as `backups/last-save-DATE.tar`. By hand: any archive program opens the `.tar`; its
   `SAVEGAME` folder goes in the home folder, in place of the one there.
+- **Your own keys** (F11's Game tab, Keys). A list of the game's commands, each with its key. Choose one, press
+  Enter, then the new key. If another command has that key, the two are swapped; if none has it, the
+  command's old key does nothing. Delete gives a command its original key again, "Original keys" gives them all.
+  Your keys count only where the game waits for a command: names and conversations, yes/no questions, aiming,
+  "more" prompts and menus keep the original ones. So to confirm a target, press Enter or the command's original letter.
+  F11, Alt+Enter, Alt+F4 and Esc cannot be given to a command. Recordings hold the original keys, so a replay does
+  not depend on yours. The changes are the `keys=` line of the settings file.
+- **Known limit: typed text assumes a US keyboard.** On another layout, letters come out right, but some punctuation
+  is wrong or missing.
 - **F11**: the settings screen, in the title and menu too. The game is paused while it is open.
   Display and Sound changes take effect at once; a row that waits for the next start says so.
   - Display: fullscreen (also Alt+Enter), window scale, 4:3 aspect, whole-number scaling; the port's version.
   - Sound: the sound effects and their volume; the music and its volume.
   - Game: the map animation limit (below), the game folder, recording on/off, the Hero's journey on/off, "Open in Cartographer"
-    (below), the main menu at start, Back to previous save (above), and New game: it moves your saved game to `backups/` in the
+    (below), the main menu at start, Keys and Back to previous save (above), and New game: it moves your saved game to `backups/` in the
     home folder and starts from the title, with the game folder's own saved game.
   - Replay: the newest ten recordings; Enter plays one (below).
   - Fixes and Enhance: each fix and each enhancement on or off (below).

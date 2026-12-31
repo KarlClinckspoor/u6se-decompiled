@@ -40,6 +40,7 @@ Ten faults of the original game, each shown in a recorded DOS session. Turn them
 
 **Known limits**
 - Not ported: sound cards other than the AdLib, video modes other than VGA.
+- Typed text (names, conversations) assumes a US keyboard: on another layout some punctuation comes out wrong or missing.
 - A recording is only sure to replay exactly on the version of the port that made it.
 - The macOS build is for Apple Silicon only, and is not signed by a registered developer (see below).
 
